@@ -32,6 +32,7 @@ com.ogos.apprandomizador
     ├── fingers/      domain/, ui/
     ├── hub/          ui/           ← ModeCatalog (catálogo de modos)
     ├── oracle/       domain/, ui/
+    ├── oracle_history/  domain/, data/, ui/   ← histórico do Oráculo (lê o mesmo banco)
     ├── randomize/    data/, domain/, ui/
     └── tarot/        data/, domain/, ui/
 ```
@@ -63,6 +64,7 @@ Regra de dentro para fora: `ui` → `data` → `domain`. Nunca o contrário. `do
 | `IRepository` / `IRouletteSource` | `core/data` | `features/randomize/data/ItemListRepository` |
 | `IDefaultInitialization` | `core/data` | `features/randomize/data/DefaultInitialize` |
 | `IOracleRepository` | `core/outcome` | `core/outcome/OracleRepository` |
+| `IOracleHistoryRepository` | `features/oracle_history/domain` | `features/oracle_history/data/OracleHistoryRepositoryImpl` |
 | `LlmClient` | `core/ai/domain` | `core/ai/data/OpenAiCompatibleClient` |
 | `AiSettingsRepository` | `core/ai/domain` | `core/ai/data/AiSettingsRepositoryImpl` |
 | `SecretStore` | `core/ai/domain` | `core/ai/data/KeystoreSecretStore` |
@@ -88,7 +90,8 @@ Estes valores são contrato com dados já gravados no aparelho do usuário. Reno
 
 - `Routes.*` — strings fixas: `home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.
 - `ModeCatalog` — o modo Sim/Não usa `id = "yes_no"`.
-- `StoredOutcome` — chaves `@SerialName("yes_no")`, `"oracle"`, `"tarot"`, `"fingers"`.
+- `StoredOutcome` — chaves `@SerialName("yes_no")`, `"oracle"`, `"tarot"`, `"fingers"`. Campos novos de `Oracle` (`question`, `answerColor`, `aiReading`) são opcionais: registros antigos continuam válidos.
+- `ORACLE_MODE_ID` (`"yes_no"`) — identificador do modo Sim ou Não, também usado pelo histórico.
 - `DataStoreManager` — nomes de arquivo e chaves de preferência.
 - `KEY_ALIAS` do Keystore.
 
