@@ -137,4 +137,24 @@
     <string name="fingers_exit">Sair</string>
     <string name="fingers_finger_description">Dedo %1$d</string>
     <string name="close">Fechar</string>
+
+    <!-- Histórico do Oráculo -->
+    <string name="oracle_question_saved">Opcional: sua pergunta fica salva apenas neste aparelho.</string>
+    <string name="oracle_history_action">Abrir histórico do Oráculo</string>
+    <string name="oracle_history_title">Histórico do Oráculo</string>
+    <string name="oracle_history_clear_all">Limpar histórico</string>
+    <string name="oracle_history_empty_title">Nenhuma consulta ainda</string>
+    <string name="oracle_history_empty_body">Suas perguntas e leituras do Oráculo aparecerão aqui.</string>
+    <string name="oracle_history_no_question">Pergunta não registrada</string>
+    <string name="oracle_history_section_today">Hoje</string>
+    <string name="oracle_history_section_yesterday">Ontem</string>
+    <string name="oracle_history_section_this_week">Esta semana</string>
+    <string name="oracle_history_section_older">Anteriores</string>
+    <string name="oracle_history_ai_badge">IA</string>
+    <string name="oracle_history_ai_label">Leitura da IA</string>
+    <string name="oracle_history_quick_reading">Resposta rápida sem leitura complementar de IA.</string>
+    <string name="oracle_history_delete">Excluir</string>
+    <string name="oracle_history_clear_title">Limpar histórico?</string>
+    <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente. A contagem de usos do Oráculo no hub também será zerada.</string>
+    <string name="oracle_history_clear_confirm">Limpar tudo</string>
 </resources>

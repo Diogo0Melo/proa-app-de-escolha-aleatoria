@@ -1,0 +1,148 @@
+package com.ogos.apprandomizador.features.oracle_history.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.features.oracle_history.ui.components.ClearConfirmDialog
+import com.ogos.apprandomizador.features.oracle_history.ui.components.HistoryCard
+import com.ogos.apprandomizador.features.oracle_history.ui.components.HistoryEmptyState
+import com.ogos.apprandomizador.features.oracle_history.ui.components.OracleHistoryDetailSheet
+import java.time.Instant
+import java.time.ZoneId
+
+@Composable
+fun OracleHistoryRoute(
+    viewModel: OracleHistoryViewModel,
+    showClearConfirm: Boolean,
+    onDismissClearConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OracleHistoryScreen(
+        state = state,
+        onDelete = viewModel::delete,
+        showClearConfirm = showClearConfirm,
+        onClearAll = viewModel::clearAll,
+        onDismissClearConfirm = onDismissClearConfirm,
+        modifier = modifier
+    )
+}
+
+/**
+ * Lista do histórico. O botão de limpar fica na barra superior, controlado pela navegação;
+ * aqui só se mostra a confirmação. A seleção do item é estado de tela, não do ViewModel.
+ */
+@Composable
+fun OracleHistoryScreen(
+    state: OracleHistoryUiState,
+    onDelete: (Long) -> Unit,
+    showClearConfirm: Boolean,
+    onClearAll: () -> Unit,
+    onDismissClearConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val isEmpty = state.items.isEmpty()
+
+    // Sem nada para apagar, a confirmação não faz sentido: fecha em vez de ficar pendente
+    // e aparecer de surpresa quando um novo item chegar.
+    LaunchedEffect(showClearConfirm, isEmpty) {
+        if (showClearConfirm && isEmpty) onDismissClearConfirm()
+    }
+
+    val zone = remember { ZoneId.systemDefault() }
+    val now = remember(state.items) { Instant.now() }
+    val groups = remember(state.items, now, zone) { groupHistory(state.items, now, zone) }
+    // Derivado da lista atual: se o item sumir, a folha fecha sozinha.
+    val selected = state.items.firstOrNull { it.id == selectedId }
+
+    when {
+        state.isLoading -> Unit
+        isEmpty -> HistoryEmptyState(
+            icon = Icons.Filled.History,
+            title = stringResource(R.string.oracle_history_empty_title),
+            body = stringResource(R.string.oracle_history_empty_body),
+            modifier = modifier.fillMaxSize()
+        )
+        else -> LazyColumn(
+            modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            groups.forEach { group ->
+                item(key = "section-${group.section.name}") {
+                    Text(
+                        text = stringResource(sectionTitleRes(group.section)),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, top = 8.dp)
+                            .semantics { heading() }
+                    )
+                }
+                items(group.items, key = { it.id }) { item ->
+                    HistoryCard(
+                        item = item,
+                        timeLabel = historyTimeLabel(item.drawnAt, now, zone),
+                        onClick = { selectedId = item.id }
+                    )
+                }
+            }
+        }
+    }
+
+    selected?.let { item ->
+        OracleHistoryDetailSheet(
+            item = item,
+            timeLabel = historyFullTimeLabel(item.drawnAt, zone),
+            onDelete = {
+                onDelete(item.id)
+                selectedId = null
+            },
+            onDismiss = { selectedId = null }
+        )
+    }
+
+    if (showClearConfirm && !isEmpty) {
+        ClearConfirmDialog(
+            onConfirm = {
+                onClearAll()
+                onDismissClearConfirm()
+                selectedId = null
+            },
+            onDismiss = onDismissClearConfirm
+        )
+    }
+}
+
+private fun sectionTitleRes(section: HistorySection): Int = when (section) {
+    HistorySection.TODAY -> R.string.oracle_history_section_today
+    HistorySection.YESTERDAY -> R.string.oracle_history_section_yesterday
+    HistorySection.THIS_WEEK -> R.string.oracle_history_section_this_week
+    HistorySection.OLDER -> R.string.oracle_history_section_older
+}

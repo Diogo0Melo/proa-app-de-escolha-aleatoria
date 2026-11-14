@@ -13,6 +13,7 @@ import com.ogos.apprandomizador.core.outcome.OracleRepository
 import com.ogos.apprandomizador.features.randomize.data.ItemListRepository
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
+import com.ogos.apprandomizador.features.oracle_history.data.OracleHistoryRepositoryImpl
 
 /** Grafo de dependências da aplicação (composition root dos serviços). */
 class AppContainer(context: Context) {
@@ -28,6 +29,7 @@ class AppContainer(context: Context) {
     }
     val dataStoreManager by lazy { DataStoreManager(appContext) }
     val oracleRepository by lazy { OracleRepository(database.oracleDao()) }
+    val oracleHistoryRepository by lazy { OracleHistoryRepositoryImpl(database.oracleDao()) }
     val aiSettingsRepository by lazy {
         AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore())
     }

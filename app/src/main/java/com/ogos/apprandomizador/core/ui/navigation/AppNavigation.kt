@@ -11,14 +11,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
@@ -44,6 +48,8 @@ import com.ogos.apprandomizador.features.hub.ui.ModesHubRoute
 import com.ogos.apprandomizador.features.hub.ui.ModesHubViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
 import com.ogos.apprandomizador.features.oracle.ui.YesNoOracleRoute
+import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryRoute
+import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryViewModel
 import com.ogos.apprandomizador.features.randomize.ui.HomeRandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.HomeShuffleViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewRoute
@@ -69,6 +75,7 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
+    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val randomizeListTopic = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
@@ -120,7 +127,23 @@ fun AppNavigation(
             currentRoute == Routes.MODE_ORACLE -> TopBarState(
                 titleRes = R.string.mode_oracle,
                 showBackButton = true,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                actions = listOf(
+                    TopBarAction(Icons.Filled.History, R.string.oracle_history_action) {
+                        navController.navigate(Routes.MODE_ORACLE_HISTORY)
+                    }
+                )
+            )
+
+            currentRoute == Routes.MODE_ORACLE_HISTORY -> TopBarState(
+                titleRes = R.string.oracle_history_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() },
+                actions = listOf(
+                    TopBarAction(Icons.Filled.DeleteSweep, R.string.oracle_history_clear_all) {
+                        showClearHistoryConfirm = true
+                    }
+                )
             )
 
             currentRoute == Routes.MODE_TAROT -> TopBarState(
@@ -265,6 +288,29 @@ fun AppNavigation(
                 val viewModel: OracleViewModel = viewModel(factory = factory)
                 YesNoOracleRoute(
                     viewModel = viewModel,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.MODE_ORACLE_HISTORY,
+                enterTransition = {
+                    slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
+                },
+                exitTransition = {
+                    slideOutHorizontally(targetOffsetX = { it / 4 }) + fadeOut(tween(150))
+                },
+                popEnterTransition = {
+                    slideInHorizontally(initialOffsetX = { -it / 4 }) + fadeIn(tween(200))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut(tween(150))
+                }
+            ) {
+                val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
+                OracleHistoryRoute(
+                    viewModel = viewModel,
+                    showClearConfirm = showClearHistoryConfirm,
+                    onDismissClearConfirm = { showClearHistoryConfirm = false },
                     modifier = Modifier.padding(paddingValues)
                 )
             }

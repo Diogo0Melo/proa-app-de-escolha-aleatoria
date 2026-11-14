@@ -50,7 +50,7 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
         AlertDialog(
             onDismissRequest = { showConsent = false },
             title = { Text("Privacidade da leitura por IA") },
-            text = { Text("Ao testar, a chave e o model ID serão enviados para ${state.baseUrlAuthority ?: "o provedor informado"}. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. A chave é enviada diretamente por HTTPS; a resposta da IA não é salva no aparelho. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?") },
+            text = { Text("Ao testar, a chave e o model ID serão enviados para ${state.baseUrlAuthority ?: "o provedor informado"}. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. A chave é enviada diretamente por HTTPS. A leitura da IA do Oráculo fica salva no histórico deste aparelho; a do Tarô não é salva. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?") },
             confirmButton = { TextButton(onClick = { showConsent = false; viewModel.acceptConsentAndTest() }) { Text("Aceitar e testar") } },
             dismissButton = { TextButton(onClick = { showConsent = false }) { Text("Agora não") } }
         )
@@ -159,7 +159,7 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Privacidade", style = MaterialTheme.typography.titleLarge)
-                Text("Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline.")
+                Text("Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.")
             }
         }
         Spacer(Modifier.height(12.dp))

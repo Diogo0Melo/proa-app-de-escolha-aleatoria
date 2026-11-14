@@ -12,6 +12,7 @@ import com.ogos.apprandomizador.core.entropy.nextIntInRange
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
+import com.ogos.apprandomizador.core.outcome.ORACLE_MODE_ID
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.core.ui.ai.AiAction
 import com.ogos.apprandomizador.core.ui.ai.aiActionFor
@@ -22,6 +23,7 @@ import com.ogos.apprandomizador.features.oracle.domain.OracleDrawer
 import com.ogos.apprandomizador.features.oracle.domain.OracleReading
 import com.ogos.apprandomizador.features.oracle.domain.OracleSource
 import com.ogos.apprandomizador.features.oracle.domain.asOracleSource
+import com.ogos.apprandomizador.features.oracle.domain.toStored
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +53,9 @@ data class OracleUiState(
     val aiLoading: Boolean = false,
     val aiAttempt: Int = 0,
     val aiError: String? = null,
-    val aiCancelled: Boolean = false
+    val aiCancelled: Boolean = false,
+    /** Id do uso gravado nesta tiragem. Nulo se a gravação falhou; a leitura da IA só é anexada quando existe. */
+    val recordId: Long? = null
 ) {
     /** Resposta visível. Só existe depois da revelação, nunca durante a animação. */
     val revealedAnswer: RaffleItem? get() = answer.takeIf { phase == OraclePhase.Revealed }
@@ -176,6 +180,7 @@ class OracleViewModel(
             phase = OraclePhase.Revealing,
             answer = answer,
             requestId = requestId,
+            recordId = null,
             durationMillis = duration.toLong(),
             aiReading = null,
             aiModel = null,
@@ -193,20 +198,26 @@ class OracleViewModel(
         val answer = current.answer ?: return
         _uiState.value = current.copy(phase = OraclePhase.Recording)
         viewModelScope.launch {
-            try {
+            val recordId = try {
                 oracleRepository?.record(
-                    MODE_ID,
-                    StoredOutcome.Oracle(answer = answer.name, sourceTopic = current.source.topic)
+                    ORACLE_MODE_ID,
+                    StoredOutcome.Oracle(
+                        answer = answer.name,
+                        sourceTopic = current.source.topic,
+                        question = current.question.trim().ifBlank { null },
+                        answerColor = answer.color
+                    )
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 java.util.logging.Logger.getLogger("OracleViewModel")
                     .log(java.util.logging.Level.WARNING, "Não foi possível registrar o uso do oráculo", error)
+                null
             }
             val latest = _uiState.value
             if (latest.phase == OraclePhase.Recording && latest.requestId == requestId) {
-                _uiState.value = latest.copy(phase = OraclePhase.Revealed)
+                _uiState.value = latest.copy(phase = OraclePhase.Revealed, recordId = recordId)
                 if (latest.aiEnabled) onDeepenWithAi()
             }
         }
@@ -242,6 +253,7 @@ class OracleViewModel(
                             aiModel = result.modelId,
                             aiError = null
                         )
+                        latest.recordId?.let { recordId -> attachReading(recordId, result.reading, result.modelId) }
                     }
                 }
                 is OracleAiResult.Failure -> {
@@ -270,6 +282,7 @@ class OracleViewModel(
             question = "",
             phase = OraclePhase.Idle,
             answer = null,
+            recordId = null,
             aiReading = null,
             aiModel = null,
             aiLoading = false,
@@ -277,6 +290,19 @@ class OracleViewModel(
             aiError = null,
             aiCancelled = false
         )
+    }
+
+    /** Grava a leitura no uso já salvo. Falha aqui não apaga a leitura que a tela já mostra. */
+    private suspend fun attachReading(recordId: Long, reading: OracleReading, model: String) {
+        val repository = oracleRepository ?: return
+        try {
+            repository.attachAiReading(recordId, reading.toStored(model))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            java.util.logging.Logger.getLogger("OracleViewModel")
+                .log(java.util.logging.Level.WARNING, "Não foi possível salvar a leitura da IA", error)
+        }
     }
 
     private fun clearAiState() {
@@ -293,7 +319,7 @@ class OracleViewModel(
 
     companion object {
         /** Mantém o identificador do modo: as estatísticas do hub já salvas continuam válidas. */
-        const val MODE_ID = "yes_no"
+        const val MODE_ID = ORACLE_MODE_ID
         const val MAX_QUESTION = 140
         /** Revelação mais longa: dá tempo para a animação criar o momento. */
         const val MIN_REVEAL_MILLIS = 1_500

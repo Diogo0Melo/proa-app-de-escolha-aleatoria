@@ -19,7 +19,7 @@ Se for sugerir código, siga estas regras sem exceção.
 | Tema, navegação, formatação, TTS, utilitário de UI | `core/ui/` |
 | Aleatoriedade, entropia, relógio | `core/entropy/` |
 
-Features existentes: `ai_settings`, `fingers`, `hub`, `oracle`, `randomize`, `tarot`.
+Features existentes: `ai_settings`, `fingers`, `hub`, `oracle`, `oracle_history`, `randomize`, `tarot`.
 Nome de pasta de feature usa **underscore** (`ai_settings`), nunca hífen.
 
 ## 2. O que NUNCA fazer

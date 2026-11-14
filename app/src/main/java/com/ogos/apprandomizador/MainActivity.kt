@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = application as RandomApplication
             val factory = remember {
-                ViewModelFactory(app.container.repository, app.container.dataStoreManager, DefaultInitialize(), app.container.entropySource, oracleRepository = app.container.oracleRepository, aiSettingsRepository = app.container.aiSettingsRepository, aiReadingService = app.container.aiReadingService, aiClient = app.container.llmClient, oracleAiService = app.container.oracleAiService)
+                ViewModelFactory(app.container.repository, app.container.dataStoreManager, DefaultInitialize(), app.container.entropySource, oracleRepository = app.container.oracleRepository, aiSettingsRepository = app.container.aiSettingsRepository, aiReadingService = app.container.aiReadingService, aiClient = app.container.llmClient, oracleAiService = app.container.oracleAiService, oracleHistoryRepository = app.container.oracleHistoryRepository)
             }
             val mainViewModel: MainViewModel = viewModel(factory = factory)
             val isReady by mainViewModel.isReady.collectAsStateWithLifecycle()

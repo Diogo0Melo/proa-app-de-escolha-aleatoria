@@ -10,6 +10,7 @@ import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
+import com.ogos.apprandomizador.core.outcome.StoredAiReading
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.core.ui.ai.AiAction
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
@@ -40,11 +41,17 @@ class OracleViewModelTest {
     private class FakeOracleRepository(private val fail: Boolean = false) : IOracleRepository {
         var modeId: String? = null
         var outcome: StoredOutcome? = null
+        val attached = mutableListOf<Pair<Long, StoredAiReading>>()
+        private var lastId = 0L
         override val stats: Flow<List<OracleModeStats>> = emptyFlow()
-        override suspend fun record(modeId: String, outcome: StoredOutcome) {
+        override suspend fun record(modeId: String, outcome: StoredOutcome): Long {
             if (fail) error("database unavailable")
             this.modeId = modeId
             this.outcome = outcome
+            return ++lastId
+        }
+        override suspend fun attachAiReading(recordId: Long, reading: StoredAiReading) {
+            attached += recordId to reading
         }
     }
 
@@ -233,5 +240,57 @@ class OracleViewModelTest {
         vm.onRevealFinished(vm.uiState.value.requestId)
         advanceUntilIdle()
         assertNotNull(vm.uiState.value.visibleReflection)
+    }
+
+    @Test fun `grava a pergunta digitada sem espacos e a cor da resposta`() = runTest(mainDispatcher.dispatcher) {
+        val repository = FakeOracleRepository()
+        val vm = OracleViewModel(FakeEntropySource(), oracleRepository = repository)
+        vm.onQuestionChange("  Devo mudar?  ")
+        vm.onAsk()
+        vm.onRevealFinished(vm.uiState.value.requestId)
+        advanceUntilIdle()
+        val outcome = repository.outcome as StoredOutcome.Oracle
+        assertEquals("Devo mudar?", outcome.question)
+        assertEquals(vm.uiState.value.answer?.color, outcome.answerColor)
+    }
+
+    @Test fun `pergunta so com espacos e gravada como ausente`() = runTest(mainDispatcher.dispatcher) {
+        val repository = FakeOracleRepository()
+        val vm = OracleViewModel(FakeEntropySource(), oracleRepository = repository)
+        vm.onQuestionChange("   ")
+        vm.onAsk()
+        vm.onRevealFinished(vm.uiState.value.requestId)
+        advanceUntilIdle()
+        assertNull((repository.outcome as StoredOutcome.Oracle).question)
+    }
+
+    @Test fun `a leitura da IA e anexada ao uso gravado da mesma tiragem`() = runTest(mainDispatcher.dispatcher) {
+        val settings = FakeSettings()
+        val client = CountingClient("""{"title":"Título","essence":"Abertura","reading":"Leitura","affirmation":"Confie"}""")
+        val service = OracleAiService(client, settings, retryDelaysMillis = emptyList())
+        val repository = FakeOracleRepository()
+        val vm = OracleViewModel(FakeEntropySource(), oracleRepository = repository, aiSettingsRepository = settings, aiService = service)
+        advanceUntilIdle()
+        vm.onAsk()
+        vm.onRevealFinished(vm.uiState.value.requestId)
+        advanceUntilIdle()
+        val (recordId, reading) = repository.attached.single()
+        assertEquals(1L, recordId)
+        assertEquals("Leitura", reading.reading)
+        assertEquals("model", reading.model)
+    }
+
+    @Test fun `se a gravacao falhou, a leitura aparece na tela mas nada e anexado`() = runTest(mainDispatcher.dispatcher) {
+        val settings = FakeSettings()
+        val client = CountingClient("""{"title":"Título","essence":"Abertura","reading":"Leitura","affirmation":"Confie"}""")
+        val service = OracleAiService(client, settings, retryDelaysMillis = emptyList())
+        val repository = FakeOracleRepository(fail = true)
+        val vm = OracleViewModel(FakeEntropySource(), oracleRepository = repository, aiSettingsRepository = settings, aiService = service)
+        advanceUntilIdle()
+        vm.onAsk()
+        vm.onRevealFinished(vm.uiState.value.requestId)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.aiReading)
+        assertTrue(repository.attached.isEmpty())
     }
 }
