@@ -44,18 +44,6 @@ class OracleHistoryGroupingTest {
         assertTrue(groupHistory(emptyList(), now, zone).isEmpty())
     }
 
-    @Test fun `busca pega so perguntas, sem diferenciar maiusculas e ignorando espacos nas bordas`() {
-        val items = listOf(
-            item(1, at(14, 9), "Devo aceitar a PROPOSTA?"),
-            item(2, at(14, 10), "Vale a pena insistir?"),
-            item(3, at(14, 11), question = null),
-        )
-
-        assertEquals(listOf(1L), filterByQuery(items, "  proposta ").map { it.id })
-        assertEquals(3, filterByQuery(items, "").size)
-        assertTrue(filterByQuery(items, "sem resultado").isEmpty())
-    }
-
     @Test fun `hora de hoje e so o horario, dias anteriores mostram dia e hora`() {
         assertEquals("09:00", historyTimeLabel(at(14, 9), now, zone))
         val older = historyTimeLabel(at(11, 18, 5), now, zone)

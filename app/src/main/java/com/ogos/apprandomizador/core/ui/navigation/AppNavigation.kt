@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
@@ -19,7 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
@@ -72,6 +75,7 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
+    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val randomizeListTopic = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
@@ -134,7 +138,12 @@ fun AppNavigation(
             currentRoute == Routes.MODE_ORACLE_HISTORY -> TopBarState(
                 titleRes = R.string.oracle_history_title,
                 showBackButton = true,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                actions = listOf(
+                    TopBarAction(Icons.Filled.DeleteSweep, R.string.oracle_history_clear_all) {
+                        showClearHistoryConfirm = true
+                    }
+                )
             )
 
             currentRoute == Routes.MODE_TAROT -> TopBarState(
@@ -300,6 +309,8 @@ fun AppNavigation(
                 val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
                 OracleHistoryRoute(
                     viewModel = viewModel,
+                    showClearConfirm = showClearHistoryConfirm,
+                    onDismissClearConfirm = { showClearHistoryConfirm = false },
                     modifier = Modifier.padding(paddingValues)
                 )
             }

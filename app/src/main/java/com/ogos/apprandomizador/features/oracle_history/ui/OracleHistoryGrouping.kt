@@ -47,13 +47,6 @@ private fun sectionOf(
     else -> HistorySection.OLDER
 }
 
-/** Busca simples nas perguntas, sem diferenciar maiúsculas. Itens sem pergunta só aparecem sem busca. */
-fun filterByQuery(items: List<OracleHistoryItem>, query: String): List<OracleHistoryItem> {
-    val term = query.trim()
-    if (term.isEmpty()) return items
-    return items.filter { it.question?.contains(term, ignoreCase = true) == true }
-}
-
 /** Hora apenas para tiragens de hoje; datas anteriores mostram dia e mês junto da hora. */
 fun historyTimeLabel(drawnAt: Instant, now: Instant, zone: ZoneId): String {
     val local = drawnAt.atZone(zone)

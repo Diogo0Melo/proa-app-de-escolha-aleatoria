@@ -142,10 +142,7 @@
     <string name="oracle_question_saved">Opcional: sua pergunta fica salva apenas neste aparelho.</string>
     <string name="oracle_history_action">Abrir histórico do Oráculo</string>
     <string name="oracle_history_title">Histórico do Oráculo</string>
-    <string name="oracle_history_search">Buscar nas suas perguntas…</string>
     <string name="oracle_history_clear_all">Limpar histórico</string>
-    <string name="oracle_history_clear_search">Limpar busca</string>
-    <string name="oracle_history_search_empty">Nada encontrado para “%1$s”.</string>
     <string name="oracle_history_empty_title">Nenhuma consulta ainda</string>
     <string name="oracle_history_empty_body">Suas perguntas e leituras do Oráculo aparecerão aqui.</string>
     <string name="oracle_history_no_question">Pergunta não registrada</string>
