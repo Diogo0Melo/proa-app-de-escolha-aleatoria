@@ -194,7 +194,7 @@ fun YesNoOracleScreen(
             enabled = idle,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.optional_question)) },
-            supportingText = { Text(stringResource(R.string.question_not_saved)) },
+            supportingText = { Text(stringResource(R.string.oracle_question_saved)) },
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

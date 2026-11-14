@@ -6,6 +6,7 @@ object Routes {
     const val HOME_FINGERS = "home_fingers"
     const val HOME_MODES = "home_modes"
     const val MODE_ORACLE = "mode_oracle"
+    const val MODE_ORACLE_HISTORY = "mode_oracle_history"
     const val MODE_TAROT = "mode_tarot"
     const val MODE_AI_SETTINGS = "mode_ai_settings"
     const val RANDOMIZE_ROUTE = "randomize_route"

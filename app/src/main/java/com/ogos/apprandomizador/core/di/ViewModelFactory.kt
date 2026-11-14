@@ -22,6 +22,8 @@ import com.ogos.apprandomizador.features.hub.ui.ModesHubViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
+import com.ogos.apprandomizador.features.oracle_history.domain.IOracleHistoryRepository
+import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryViewModel
 
 class ViewModelFactory(
     private val repository: IRepository,
@@ -34,7 +36,8 @@ class ViewModelFactory(
     private val aiSettingsRepository: com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository,
     private val aiReadingService: com.ogos.apprandomizador.features.tarot.domain.AiReadingService,
     private val aiClient: com.ogos.apprandomizador.core.ai.domain.LlmClient,
-    private val oracleAiService: OracleAiService
+    private val oracleAiService: OracleAiService,
+    private val oracleHistoryRepository: IOracleHistoryRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
@@ -61,6 +64,8 @@ class ViewModelFactory(
                 TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository) as T
             modelClass.isAssignableFrom(com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel::class.java) ->
                 com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel(aiSettingsRepository, aiClient) as T
+            modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
+                OracleHistoryViewModel(oracleHistoryRepository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class")
         }
     }

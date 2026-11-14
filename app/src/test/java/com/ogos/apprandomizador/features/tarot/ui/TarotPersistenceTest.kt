@@ -7,6 +7,7 @@ import com.ogos.apprandomizador.core.ai.domain.LlmClient
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
+import com.ogos.apprandomizador.core.outcome.StoredAiReading
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.features.tarot.data.FullTarotDeck
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
@@ -126,10 +127,12 @@ class TarotPersistenceTest {
         var modeId: String? = null
         var outcome: StoredOutcome? = null
         override val stats: Flow<List<OracleModeStats>> = emptyFlow()
-        override suspend fun record(modeId: String, outcome: StoredOutcome) {
+        override suspend fun record(modeId: String, outcome: StoredOutcome): Long {
             if (fail) error("database unavailable")
             this.modeId = modeId
             this.outcome = outcome
+            return 1L
         }
+        override suspend fun attachAiReading(recordId: Long, reading: StoredAiReading) = Unit
     }
 }

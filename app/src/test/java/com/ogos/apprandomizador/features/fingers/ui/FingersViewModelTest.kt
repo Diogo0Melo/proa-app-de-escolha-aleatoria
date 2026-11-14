@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
+import com.ogos.apprandomizador.core.outcome.StoredAiReading
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.core.testing.MainDispatcherRule
 import com.ogos.apprandomizador.features.fingers.domain.FingersPalette
@@ -32,16 +33,17 @@ class FingersViewModelTest {
     private class FakeRepo : IOracleRepository {
         val recorded = mutableListOf<Pair<String, StoredOutcome>>()
         override val stats: Flow<List<OracleModeStats>> = emptyFlow()
-        override suspend fun record(modeId: String, outcome: StoredOutcome) {
+        override suspend fun record(modeId: String, outcome: StoredOutcome): Long {
             recorded += modeId to outcome
+            return recorded.size.toLong()
         }
+        override suspend fun attachAiReading(recordId: Long, reading: StoredAiReading) = Unit
     }
 
     private class FailingRepo : IOracleRepository {
         override val stats: Flow<List<OracleModeStats>> = emptyFlow()
-        override suspend fun record(modeId: String, outcome: StoredOutcome) {
-            error("disco cheio")
-        }
+        override suspend fun record(modeId: String, outcome: StoredOutcome): Long = error("disco cheio")
+        override suspend fun attachAiReading(recordId: Long, reading: StoredAiReading) = Unit
     }
 
     private fun FingersViewModel.down(id: Long) = onFingerDown(id, Offset(id * 100f, 300f))
