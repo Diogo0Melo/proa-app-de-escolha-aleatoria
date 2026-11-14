@@ -11,8 +11,24 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface OracleDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insert(reading: OracleReadingEntity)
+    suspend fun insert(reading: OracleReadingEntity): Long
 
     @Query("SELECT modeId, COUNT(*) AS uses, MAX(drawnAt) AS lastUsedAt FROM oracle_readings GROUP BY modeId")
     fun observeStats(): Flow<List<OracleModeStats>>
+
+    @Query("SELECT * FROM oracle_readings WHERE modeId = :modeId ORDER BY drawnAt DESC, id DESC")
+    fun observeByMode(modeId: String): Flow<List<OracleReadingEntity>>
+
+    @Query("SELECT * FROM oracle_readings WHERE id = :id")
+    suspend fun getById(id: Long): OracleReadingEntity?
+
+    @Query("UPDATE oracle_readings SET outcomeJson = :outcomeJson WHERE id = :id")
+    suspend fun updateOutcomeJson(id: Long, outcomeJson: String)
+
+    /** Só apaga se o registro for do modo informado: o histórico do oráculo nunca toca tarô ou dedos. */
+    @Query("DELETE FROM oracle_readings WHERE id = :id AND modeId = :modeId")
+    suspend fun deleteByIdAndMode(id: Long, modeId: String)
+
+    @Query("DELETE FROM oracle_readings WHERE modeId = :modeId")
+    suspend fun deleteByMode(modeId: String)
 }

@@ -32,4 +32,37 @@ class StoredOutcomeTest {
         assertTrue(encoded.contains("YES"))
         assertFalse(encoded.contains("question"))
     }
+
+    @Test fun `oracle com pergunta, cor e leitura da IA sobrevive ao codec`() {
+        val original = StoredOutcome.Oracle(
+            answer = "SIM",
+            sourceTopic = "Carreira",
+            question = "Devo mudar?",
+            answerColor = 0xFF009600L,
+            aiReading = StoredAiReading(
+                title = "A ponte já está firme",
+                essence = "movimento consciente",
+                reading = "Leitura curta",
+                affirmation = "Avance",
+                model = "gpt-test"
+            )
+        )
+        assertEquals(original, StoredOutcomeCodec.decode(StoredOutcomeCodec.encode(original)))
+    }
+
+    @Test fun `oracle sem pergunta nem leitura nao escreve esses campos no banco`() {
+        val encoded = StoredOutcomeCodec.encode(StoredOutcome.Oracle(answer = "NÃO"))
+        assertFalse(encoded.contains("question"))
+        assertFalse(encoded.contains("aiReading"))
+        assertFalse(encoded.contains("answerColor"))
+    }
+
+    @Test fun `registro antigo do oracle, sem os campos novos, continua legivel`() {
+        val decoded = StoredOutcomeCodec.decode("""{"type":"oracle","answer":"SIM"}""")
+        assertEquals(StoredOutcome.Oracle(answer = "SIM"), decoded)
+    }
+
+    @Test fun `json ilegivel vira nulo em vez de derrubar a leitura`() {
+        assertNull(StoredOutcomeCodec.decode("{isto não é json"))
+    }
 }

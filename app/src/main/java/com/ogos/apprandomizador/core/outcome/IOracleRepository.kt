@@ -6,5 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface IOracleRepository {
     val stats: Flow<List<OracleModeStats>>
-    suspend fun record(modeId: String, outcome: StoredOutcome)
+
+    /** Grava um uso e devolve o id do registro, para que a leitura da IA possa ser anexada depois. */
+    suspend fun record(modeId: String, outcome: StoredOutcome): Long
+
+    /** Anexa a leitura da IA a um registro de oráculo já gravado. Sem efeito se o registro não existir. */
+    suspend fun attachAiReading(recordId: Long, reading: StoredAiReading)
 }

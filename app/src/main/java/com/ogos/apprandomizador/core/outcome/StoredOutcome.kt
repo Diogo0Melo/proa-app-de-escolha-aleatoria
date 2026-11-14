@@ -9,9 +9,22 @@ sealed interface StoredOutcome {
     @Serializable @SerialName("yes_no")
     data class YesNo(val answer: String) : StoredOutcome
 
-    /** Resposta do oráculo. [sourceTopic] é nulo no oráculo clássico. A pergunta nunca é salva. */
+    /**
+     * Resposta do oráculo.
+     * - [sourceTopic] é nulo no oráculo clássico.
+     * - [question] existe só quando o usuário escreveu ou ditou uma pergunta. Registros antigos não a têm.
+     * - [answerColor] é a cor ARGB da resposta na revelação. Nulo em registros antigos.
+     * - [aiReading] é anexada depois da revelação, quando a IA entrega a leitura.
+     * Campos novos são opcionais: o JSON antigo continua válido sem migração.
+     */
     @Serializable @SerialName("oracle")
-    data class Oracle(val answer: String, val sourceTopic: String? = null) : StoredOutcome
+    data class Oracle(
+        val answer: String,
+        val sourceTopic: String? = null,
+        val question: String? = null,
+        val answerColor: Long? = null,
+        val aiReading: StoredAiReading? = null
+    ) : StoredOutcome
 
     @Serializable @SerialName("tarot")
     data class Tarot(val spread: String, val cards: List<StoredTarotCard>) : StoredOutcome
@@ -31,3 +44,13 @@ sealed interface StoredOutcome {
 
 @Serializable
 data class StoredTarotCard(val cardId: String, val reversed: Boolean)
+
+/** Leitura da IA guardada junto de um uso do oráculo. [model] é o id do modelo que respondeu. */
+@Serializable
+data class StoredAiReading(
+    val title: String? = null,
+    val essence: String? = null,
+    val reading: String,
+    val affirmation: String? = null,
+    val model: String? = null
+)
