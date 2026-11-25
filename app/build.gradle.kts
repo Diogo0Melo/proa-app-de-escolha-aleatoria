@@ -48,6 +48,28 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Orçamento de teste: tripwire de dano silencioso, não cobertura.
+// Se estourar, remove o caso de menor risco — não suba o limite.
+tasks.register("verifyTestBudget") {
+    val testRoot = layout.projectDirectory.dir("src/test/java").asFile
+    val budget = 60                                    // <-- orçamento fechado (doc/prática)
+    doLast {
+        val count = testRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sumOf { file ->
+                Regex("""(?m)^\s*@Test\b""").findAll(file.readText()).count()
+            }
+        check(count <= budget) {
+            "Suíte com $count casos; o orçamento é $budget. Remova cobertura, não aumente o limite."
+        }
+        println("Orçamento de teste ok: $count/$budget")
+    }
+}
+
+tasks.named("check") {
+    dependsOn("verifyTestBudget")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
