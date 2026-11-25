@@ -36,6 +36,7 @@ class OracleViewModelTest {
     private class FakeEntropySource : EntropySource {
         private var seed = 0
         override fun nextSeed(): ByteArray = ByteArray(32) { (it + seed++).toByte() }
+        override fun fallbackNextInt(bound: Int): Int = seed % bound
     }
 
     private class FakeOracleRepository(private val fail: Boolean = false) : IOracleRepository {

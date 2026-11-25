@@ -11,6 +11,7 @@ class TarotViewModelTest {
     private class FakeEntropySource : EntropySource {
         private var seed = 0
         override fun nextSeed(): ByteArray = ByteArray(32) { (it + seed++).toByte() }
+        override fun fallbackNextInt(bound: Int): Int = seed % bound
     }
 
     @Test fun `draw enters revealing with selected spread and no duplicate cards`() {

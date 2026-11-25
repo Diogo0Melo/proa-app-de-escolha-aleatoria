@@ -13,8 +13,13 @@ import org.junit.Test
 class TarotRevealSequenceTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
+    private class FakeEntropySource(private val next: () -> ByteArray) : EntropySource {
+        override fun nextSeed(): ByteArray = next()
+        override fun fallbackNextInt(bound: Int): Int = 0
+    }
+
     private fun viewModelWithThreeCards() = TarotViewModel(
-        entropySource = EntropySource { ByteArray(32) { (it * 3).toByte() } },
+        entropySource = FakeEntropySource { ByteArray(32) { (it * 3).toByte() } },
         deckProvider = FullTarotDeck
     ).also { vm ->
         vm.onSpreadChange(Spread.PAST_PRESENT_FUTURE)

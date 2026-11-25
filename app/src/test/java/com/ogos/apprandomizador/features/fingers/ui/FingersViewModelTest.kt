@@ -28,6 +28,7 @@ class FingersViewModelTest {
         private var calls = 0
         override fun nextSeed(): ByteArray =
             ByteArray(32) { (it + calls).toByte() }.also { calls++ }
+        override fun fallbackNextInt(bound: Int): Int = calls % bound
     }
 
     private class FakeRepo : IOracleRepository {

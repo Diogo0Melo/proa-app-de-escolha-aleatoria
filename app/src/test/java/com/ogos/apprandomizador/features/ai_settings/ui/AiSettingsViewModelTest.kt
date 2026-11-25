@@ -6,6 +6,7 @@ import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.LlmClient
 import com.ogos.apprandomizador.core.ai.domain.LlmHttpException
 import com.ogos.apprandomizador.core.ai.domain.Secret
+import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import com.ogos.apprandomizador.core.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,7 @@ class AiSettingsViewModelTest {
     @Test fun `connection test lists models and stores masked key type`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeSettingsRepository()
         val client = FakeLlmClient(models = listOf("chat-model", "text-embedding-model"))
-        val vm = AiSettingsViewModel(repository, client)
+        val vm = AiSettingsViewModel(repository, client, AndroidMonotonicClock)
         advanceUntilIdle()
         vm.updateApiKey("my-secret")
         vm.updateModel("chat-model")
@@ -35,7 +36,7 @@ class AiSettingsViewModelTest {
     @Test fun `404 from models endpoint falls back to model ping`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeSettingsRepository()
         val client = FakeLlmClient(failListModels = 404)
-        val vm = AiSettingsViewModel(repository, client)
+        val vm = AiSettingsViewModel(repository, client, AndroidMonotonicClock)
         advanceUntilIdle()
         vm.updateApiKey("key")
         vm.updateModel("model-x")
@@ -48,7 +49,7 @@ class AiSettingsViewModelTest {
     @Test fun `changing provider authority requires fresh consent`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeSettingsRepository()
         val client = FakeLlmClient(models = listOf("model"))
-        val vm = AiSettingsViewModel(repository, client)
+        val vm = AiSettingsViewModel(repository, client, AndroidMonotonicClock)
         advanceUntilIdle()
         vm.updateBaseUrl("https://openrouter.ai/api/v1")
         vm.updateApiKey("key")
@@ -60,7 +61,7 @@ class AiSettingsViewModelTest {
 
     @Test fun `invalid key error is presented`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeSettingsRepository()
-        val vm = AiSettingsViewModel(repository, FakeLlmClient(failListModels = 401))
+        val vm = AiSettingsViewModel(repository, FakeLlmClient(failListModels = 401), AndroidMonotonicClock)
         advanceUntilIdle()
         vm.updateApiKey("bad")
         vm.testConnection()

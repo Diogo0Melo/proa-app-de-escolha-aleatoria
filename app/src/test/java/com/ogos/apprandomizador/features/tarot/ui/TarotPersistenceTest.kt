@@ -28,7 +28,7 @@ class TarotPersistenceTest {
     @Test fun `records only drawn card ids and publishes offline reading`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeOracleRepository()
         val vm = TarotViewModel(
-            entropySource = EntropySource { ByteArray(32) { it.toByte() } },
+            entropySource = FakeEntropySource { ByteArray(32) { it.toByte() } },
             deckProvider = FullTarotDeck,
             oracleRepository = repository
         )
@@ -47,7 +47,7 @@ class TarotPersistenceTest {
     @Test fun `database failure does not hide offline interpretation`() = runTest(mainDispatcher.dispatcher) {
         val repository = FakeOracleRepository(fail = true)
         val vm = TarotViewModel(
-            entropySource = EntropySource { ByteArray(32) { (it + 1).toByte() } },
+            entropySource = FakeEntropySource { ByteArray(32) { (it + 1).toByte() } },
             deckProvider = FullTarotDeck,
             oracleRepository = repository
         )
@@ -67,7 +67,7 @@ class TarotPersistenceTest {
             override suspend fun complete(baseUrl: String, apiKey: String, model: String, prompt: String): String = error("provider unavailable")
         }, settings)
         val vm = TarotViewModel(
-            entropySource = EntropySource { ByteArray(32) { (it + 2).toByte() } },
+            entropySource = FakeEntropySource { ByteArray(32) { (it + 2).toByte() } },
             deckProvider = FullTarotDeck,
             aiReadingService = aiService,
             aiSettingsRepository = settings
@@ -93,7 +93,7 @@ class TarotPersistenceTest {
             override suspend fun complete(baseUrl: String, apiKey: String, model: String, prompt: String): String = error("provider unavailable")
         }, settings)
         val vm = TarotViewModel(
-            entropySource = EntropySource { ByteArray(32) { (it + 3).toByte() } },
+            entropySource = FakeEntropySource { ByteArray(32) { (it + 3).toByte() } },
             deckProvider = FullTarotDeck,
             aiReadingService = aiService,
             aiSettingsRepository = settings
@@ -121,6 +121,11 @@ class TarotPersistenceTest {
         override suspend fun removeCredentials() = Unit
         override suspend fun apiKey(): String? = "fake-key"
         override suspend fun saveConsent(authority: String) = Unit
+    }
+
+    private class FakeEntropySource(private val next: () -> ByteArray) : EntropySource {
+        override fun nextSeed(): ByteArray = next()
+        override fun fallbackNextInt(bound: Int): Int = 0
     }
 
     private class FakeOracleRepository(private val fail: Boolean = false) : IOracleRepository {
