@@ -1,8 +1,8 @@
 package com.ogos.apprandomizador.core.ui.navigation
 
 import android.annotation.SuppressLint
-import android.os.SystemClock
 import androidx.compose.animation.core.tween
+import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -194,7 +194,7 @@ fun AppNavigation(
                 HomeRandomizeViewRoute(
                     viewModel = viewModel,
                     onNavigateToActive = { itemID ->
-                        val now = SystemClock.uptimeMillis()
+                        val now = AndroidMonotonicClock.nowMillis()
                         if (now - lastRandomizeNavTime >= 800L) {
                             lastRandomizeNavTime = now
                             navController.navigate(Routes.randomizeWithId(itemID)) {

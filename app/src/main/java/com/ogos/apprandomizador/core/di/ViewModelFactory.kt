@@ -8,6 +8,8 @@ import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.data.IRepository
 import com.ogos.apprandomizador.core.datastore.DataStoreManager
 import com.ogos.apprandomizador.core.entropy.EntropySource
+import com.ogos.apprandomizador.core.entropy.MonotonicClock
+import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
 import com.ogos.apprandomizador.core.ui.MainViewModel
 import com.ogos.apprandomizador.features.fingers.ui.FingersViewModel
@@ -37,7 +39,8 @@ class ViewModelFactory(
     private val aiReadingService: com.ogos.apprandomizador.features.tarot.domain.AiReadingService,
     private val aiClient: com.ogos.apprandomizador.core.ai.domain.LlmClient,
     private val oracleAiService: OracleAiService,
-    private val oracleHistoryRepository: IOracleHistoryRepository
+    private val oracleHistoryRepository: IOracleHistoryRepository,
+    private val monotonicClock: MonotonicClock = AndroidMonotonicClock
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
@@ -63,7 +66,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(TarotViewModel::class.java) ->
                 TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository) as T
             modelClass.isAssignableFrom(com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel::class.java) ->
-                com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel(aiSettingsRepository, aiClient) as T
+                com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel(aiSettingsRepository, aiClient, monotonicClock) as T
             modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
                 OracleHistoryViewModel(oracleHistoryRepository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class")

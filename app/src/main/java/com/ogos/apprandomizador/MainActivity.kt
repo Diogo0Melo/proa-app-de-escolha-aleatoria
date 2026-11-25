@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ogos.apprandomizador.core.di.ViewModelFactory
+import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import com.ogos.apprandomizador.core.ui.MainViewModel
 import com.ogos.apprandomizador.core.ui.navigation.AppNavigation
 import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = application as RandomApplication
             val factory = remember {
-                ViewModelFactory(app.container.repository, app.container.dataStoreManager, DefaultInitialize(), app.container.entropySource, oracleRepository = app.container.oracleRepository, aiSettingsRepository = app.container.aiSettingsRepository, aiReadingService = app.container.aiReadingService, aiClient = app.container.llmClient, oracleAiService = app.container.oracleAiService, oracleHistoryRepository = app.container.oracleHistoryRepository)
+                ViewModelFactory(app.container.repository, app.container.dataStoreManager, DefaultInitialize(), app.container.entropySource, oracleRepository = app.container.oracleRepository, aiSettingsRepository = app.container.aiSettingsRepository, aiReadingService = app.container.aiReadingService, aiClient = app.container.llmClient, oracleAiService = app.container.oracleAiService, oracleHistoryRepository = app.container.oracleHistoryRepository, monotonicClock = AndroidMonotonicClock)
             }
             val mainViewModel: MainViewModel = viewModel(factory = factory)
             val isReady by mainViewModel.isReady.collectAsStateWithLifecycle()

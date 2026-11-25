@@ -17,6 +17,8 @@ internal class SecureEntropySource(
             threadId = threadId()
         )
 
+    override fun fallbackNextInt(bound: Int): Int = secureRandom.nextInt(bound)
+
     private companion object {
         const val SECURITY_SEED_BYTES = 32
     }
