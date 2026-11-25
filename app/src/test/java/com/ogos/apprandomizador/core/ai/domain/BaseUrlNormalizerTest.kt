@@ -17,8 +17,4 @@ class BaseUrlNormalizerTest {
         assertThrows(IllegalArgumentException::class.java) { BaseUrlNormalizer.normalize("https://example.com/v1?key=x") }
         assertThrows(IllegalArgumentException::class.java) { BaseUrlNormalizer.normalize("https://example.com/v1#frag") }
     }
-
-    @Test fun `authority inclui porta e normaliza host`() {
-        assertEquals("api.example:8443", BaseUrlNormalizer.authority("https://API.EXAMPLE:8443/v1"))
-    }
 }

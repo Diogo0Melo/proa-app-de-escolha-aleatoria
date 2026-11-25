@@ -7,9 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OfflineReadingInterpreterTest {
-    @Test fun `all card orientations produce useful offline text`() = runBlocking {
+    @Test fun `todas as orientacoes produzem texto util e a leitura usa pergunta e posicoes`() = runBlocking {
         val interpreter = OfflineReadingInterpreter()
-        FullTarotDeck.getDeck().forEach { card ->
+        val deck = FullTarotDeck.getDeck()
+
+        deck.forEach { card ->
             listOf(card.upright, card.reversed).forEachIndexed { index, meaning ->
                 val drawn = DrawnCard(card, index == 1, SpreadPosition.SINGLE)
                 val reading = interpreter.interpret(null, listOf(drawn))
@@ -20,14 +22,12 @@ class OfflineReadingInterpreterTest {
                 assertTrue(meaning.essence.isNotBlank())
             }
         }
-    }
 
-    @Test fun `reading uses question context and position labels`() = runBlocking {
-        val card = FullTarotDeck.getDeck().first()
-        val reading = OfflineReadingInterpreter().interpret("Devo mudar?", listOf(
-            DrawnCard(card, false, SpreadPosition.PAST),
-            DrawnCard(FullTarotDeck.getDeck()[1], true, SpreadPosition.PRESENT),
-            DrawnCard(FullTarotDeck.getDeck()[2], false, SpreadPosition.FUTURE)
+        // Contexto da pergunta e rótulos de posição aparecem na leitura.
+        val reading = interpreter.interpret("Devo mudar?", listOf(
+            DrawnCard(deck[0], false, SpreadPosition.PAST),
+            DrawnCard(deck[1], true, SpreadPosition.PRESENT),
+            DrawnCard(deck[2], false, SpreadPosition.FUTURE)
         ))
         assertTrue(reading.summary.contains("Devo mudar?"))
         assertTrue(reading.sections.map { it.title }.any { it.startsWith("Passado") })

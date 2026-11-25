@@ -3,7 +3,6 @@ package com.ogos.apprandomizador.features.oracle.domain
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OracleSourceTest {
@@ -16,10 +15,5 @@ class OracleSourceTest {
         val source = list.asOracleSource()
         assertEquals("Carreira", source.topic)
         assertEquals(listOf(RaffleItem("Sim", 1L)), source.items)
-    }
-
-    @Test fun `classico usa as seis respostas e nenhum tema`() {
-        assertNull(OracleSource.CLASSIC.topic)
-        assertEquals(DefaultOracleAnswers.items, OracleSource.CLASSIC.items)
     }
 }

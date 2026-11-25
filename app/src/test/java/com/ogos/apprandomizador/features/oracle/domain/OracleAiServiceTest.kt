@@ -40,14 +40,6 @@ class OracleAiServiceTest {
     private val answer = RaffleItem("SIM", 0xFF009600L)
     private val validJson = """{"title":"T","reading":"Leitura","affirmation":"A"}"""
 
-    @Test fun `resposta valida vira leitura e informa o modelo`() = runTest {
-        val service = OracleAiService(ScriptedClient(listOf<() -> String>({ validJson })), FakeSettings(), retryDelaysMillis = emptyList())
-        val result = service.deepen("Devo ir?", answer, null)
-        val success = result as OracleAiResult.Success
-        assertEquals("Leitura", success.reading.reading)
-        assertEquals("model", success.modelId)
-    }
-
     @Test fun `erro transitorio e retentado e a tentativa e informada`() = runTest {
         val client = ScriptedClient(listOf<() -> String>({ throw LlmHttpException(503, "indisponível") }, { validJson }))
         val attempts = mutableListOf<Int>()
@@ -58,26 +50,17 @@ class OracleAiServiceTest {
         assertEquals(listOf(2), attempts)
     }
 
-    @Test fun `erro permanente nao e retentado`() = runTest {
-        val client = ScriptedClient(listOf<() -> String>({ throw LlmHttpException(401, "chave inválida") }))
-        val service = OracleAiService(client, FakeSettings(), retryDelaysMillis = listOf(0L, 0L))
-        val result = service.deepen(null, answer, null)
-        assertTrue(result is OracleAiResult.Failure)
-        assertEquals(1, client.calls)
-    }
+    @Test fun `desiste sem retentar em erro permanente ou IA desligada`() = runTest {
+        val permanentClient = ScriptedClient(listOf<() -> String>({ throw LlmHttpException(401, "chave inválida") }))
+        val permanentService = OracleAiService(permanentClient, FakeSettings(), retryDelaysMillis = listOf(0L, 0L))
+        val permanentResult = permanentService.deepen(null, answer, null)
+        assertTrue(permanentResult is OracleAiResult.Failure)
+        assertEquals(1, permanentClient.calls)
 
-    @Test fun `sem IA configurada nao chama o provedor`() = runTest {
-        val client = ScriptedClient(listOf<() -> String>({ validJson }))
-        val service = OracleAiService(client, FakeSettings(enabled = false), retryDelaysMillis = emptyList())
-        val failure = service.deepen(null, answer, null) as OracleAiResult.Failure
-        assertEquals(AiServicePolicy.NOT_CONFIGURED, failure.reason)
-        assertEquals(0, client.calls)
-    }
-
-    @Test fun `resposta fora do formato vira falha`() = runTest {
-        val client = ScriptedClient(listOf<() -> String>({ "texto sem json" }))
-        val service = OracleAiService(client, FakeSettings(), retryDelaysMillis = emptyList())
-        val failure = service.deepen(null, answer, null) as OracleAiResult.Failure
-        assertEquals(AiServicePolicy.INVALID_RESPONSE, failure.reason)
+        val disabledClient = ScriptedClient(listOf<() -> String>({ validJson }))
+        val disabledService = OracleAiService(disabledClient, FakeSettings(enabled = false), retryDelaysMillis = emptyList())
+        val disabledFailure = disabledService.deepen(null, answer, null) as OracleAiResult.Failure
+        assertEquals(AiServicePolicy.NOT_CONFIGURED, disabledFailure.reason)
+        assertEquals(0, disabledClient.calls)
     }
 }

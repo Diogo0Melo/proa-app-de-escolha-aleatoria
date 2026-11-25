@@ -1,8 +1,7 @@
 package com.ogos.apprandomizador.features.tarot.domain
 
-import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
-import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
 import com.ogos.apprandomizador.core.ai.domain.AiConfig
+import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
 import com.ogos.apprandomizador.core.ai.domain.AiSettings
 import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.LlmClient
@@ -19,52 +18,42 @@ class AiReadingServiceTest {
     private val draw = listOf(DrawnCard(card, false, SpreadPosition.SINGLE))
     private val validJson = """{"summary":"Resumo","sections":[{"position":"SINGLE","text":"Texto"}]}"""
 
-    @Test fun `erro transitorio e retentado ate obter sucesso`() = runTest {
-        val client = ScriptedClient(LlmHttpException(503, "busy"), validJson)
+    @Test fun `erro transitorio e limite de taxa sao retentados ate obter sucesso`() = runTest {
+        val busy = ScriptedClient(LlmHttpException(503, "busy"), validJson)
         val attempts = mutableListOf<Int>()
-        val result = service(client).deepen("Pergunta", draw) { attempts += it }
+        val result = service(busy).deepen("Pergunta", draw) { attempts += it }
         assertTrue(result is AiReadingResult.Success)
-        assertEquals(2, client.calls)
+        assertEquals(2, busy.calls)
         assertEquals(listOf(2), attempts)
+
+        val rateLimited = ScriptedClient(LlmHttpException(429, "rate"), validJson)
+        assertTrue(service(rateLimited).deepen(null, draw) is AiReadingResult.Success)
+        assertEquals(2, rateLimited.calls)
     }
 
-    @Test fun `limite de taxa 429 e retentado`() = runTest {
-        val client = ScriptedClient(LlmHttpException(429, "rate"), validJson)
-        assertTrue(service(client).deepen(null, draw) is AiReadingResult.Success)
-        assertEquals(2, client.calls)
-    }
+    @Test fun `falhas permanentes nao sao retentadas e esgotar tentativas ou ausencia de config desiste`() = runTest {
+        val unauthorized = ScriptedClient(LlmHttpException(401, "unauthorized"), validJson)
+        val keyResult = service(unauthorized).deepen(null, draw) as AiReadingResult.Failure
+        assertEquals("A chave foi recusada pelo provedor.", keyResult.reason)
+        assertEquals(1, unauthorized.calls)
 
-    @Test fun `chave recusada nao e retentada`() = runTest {
-        val client = ScriptedClient(LlmHttpException(401, "unauthorized"), validJson)
-        val result = service(client).deepen(null, draw) as AiReadingResult.Failure
-        assertEquals("A chave foi recusada pelo provedor.", result.reason)
-        assertEquals(1, client.calls)
-    }
+        val cert = ScriptedClient(SSLException("bad cert"), validJson)
+        assertTrue(service(cert).deepen(null, draw) is AiReadingResult.Failure)
+        assertEquals(1, cert.calls)
 
-    @Test fun `falha de certificado nao e retentada`() = runTest {
-        val client = ScriptedClient(SSLException("bad cert"), validJson)
-        assertTrue(service(client).deepen(null, draw) is AiReadingResult.Failure)
-        assertEquals(1, client.calls)
-    }
+        val invalid = ScriptedClient("texto livre sem json")
+        val invalidResult = service(invalid).deepen(null, draw) as AiReadingResult.Failure
+        assertEquals(AiServicePolicy.INVALID_RESPONSE, invalidResult.reason)
+        assertEquals(1, invalid.calls)
 
-    @Test fun `formato invalido nao e retentado e nao vira leitura`() = runTest {
-        val client = ScriptedClient("texto livre sem json")
-        val result = service(client).deepen(null, draw) as AiReadingResult.Failure
-        assertEquals(AiServicePolicy.INVALID_RESPONSE, result.reason)
-        assertEquals(1, client.calls)
-    }
+        val exhausted = ScriptedClient(LlmHttpException(500, "down"), LlmHttpException(500, "down"), LlmHttpException(500, "down"))
+        assertTrue(service(exhausted).deepen(null, draw) is AiReadingResult.Failure)
+        assertEquals(3, exhausted.calls)
 
-    @Test fun `desiste depois de esgotar as tentativas`() = runTest {
-        val client = ScriptedClient(LlmHttpException(500, "down"), LlmHttpException(500, "down"), LlmHttpException(500, "down"))
-        assertTrue(service(client).deepen(null, draw) is AiReadingResult.Failure)
-        assertEquals(3, client.calls)
-    }
-
-    @Test fun `sem configuracao nao chama o provedor`() = runTest {
-        val client = ScriptedClient(validJson)
-        val result = service(client, configured = false).deepen(null, draw) as AiReadingResult.Failure
-        assertEquals(AiServicePolicy.NOT_CONFIGURED, result.reason)
-        assertEquals(0, client.calls)
+        val unconfigured = ScriptedClient(validJson)
+        val notConfigured = service(unconfigured, configured = false).deepen(null, draw) as AiReadingResult.Failure
+        assertEquals(AiServicePolicy.NOT_CONFIGURED, notConfigured.reason)
+        assertEquals(0, unconfigured.calls)
     }
 
     @Test fun `orcamento total estourado vira mensagem de tempo`() = runTest {
