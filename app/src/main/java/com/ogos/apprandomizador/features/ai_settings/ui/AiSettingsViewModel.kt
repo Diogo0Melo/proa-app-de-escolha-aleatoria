@@ -9,6 +9,7 @@ import com.ogos.apprandomizador.core.ai.domain.BaseUrlNormalizer
 import com.ogos.apprandomizador.core.ai.domain.LlmClient
 import com.ogos.apprandomizador.core.ai.domain.LlmHttpException
 import com.ogos.apprandomizador.core.ai.domain.Secret
+import com.ogos.apprandomizador.core.entropy.MonotonicClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +49,8 @@ data class AiSettingsUiState(
 
 class AiSettingsViewModel(
     private val repository: AiSettingsRepository,
-    private val client: LlmClient
+    private val client: LlmClient,
+    private val monotonicClock: MonotonicClock
 ) : ViewModel() {
     private val _state = MutableStateFlow(AiSettingsUiState())
     private var settingsLoaded = false
@@ -107,7 +109,7 @@ class AiSettingsViewModel(
         }
         connectionJob = viewModelScope.launch {
             _state.value = input.copy(connection = ConnectionState.Testing, message = null)
-            val started = (System.nanoTime() / 1_000_000L)
+            val started = monotonicClock.nowMillis()
             try {
                 val base = BaseUrlNormalizer.normalize(input.baseUrl)
                 val key = input.apiKeyInput?.value?.takeIf(String::isNotBlank) ?: repository.apiKey()
@@ -122,7 +124,7 @@ class AiSettingsViewModel(
                 }
                 _state.value = _state.value.copy(
                     models = models,
-                    connection = ConnectionState.Success(models.size, (System.nanoTime() / 1_000_000L) - started),
+                    connection = ConnectionState.Success(models.size, monotonicClock.nowMillis() - started),
                     message = if (models.isEmpty()) "Conectado; o provedor não disponibilizou a lista de modelos." else null
                 )
             } catch (cancelled: CancellationException) {

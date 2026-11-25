@@ -8,7 +8,6 @@ import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import com.ogos.apprandomizador.features.randomize.domain.planSpin
-import java.security.SecureRandom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +20,6 @@ class RandomizeViewModel(
     private val entropySource: EntropySource
 ) : ViewModel() {
 
-    private val secureRandom = SecureRandom()
     private var spinRequestId = 0L
 
     /** Coleta reativa da lista atual - cancelada ao trocar de lista. */
@@ -59,7 +57,7 @@ class RandomizeViewModel(
             listId = list.id,
             seed = entropySource.nextSeed(),
             requestId = nextRequestId,
-            fallback = secureRandom::nextInt
+            fallback = entropySource::fallbackNextInt
         )
 
         spinRequestId = nextRequestId
