@@ -36,7 +36,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.component.ConfirmationDialog
 
 @Composable
 fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifier) {
@@ -56,12 +59,16 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
         )
     }
     if (showRemoveConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showRemoveConfirmation = false },
-            title = { Text("Remover configuração?") },
-            text = { Text("A URL, o modelo e a chave criptografada serão removidos deste aparelho.") },
-            confirmButton = { TextButton(onClick = { showRemoveConfirmation = false; viewModel.removeCredentials() }) { Text("Remover") } },
-            dismissButton = { TextButton(onClick = { showRemoveConfirmation = false }) { Text("Cancelar") } }
+        ConfirmationDialog(
+            title = stringResource(R.string.ai_remove_confirm_title),
+            message = stringResource(R.string.ai_remove_confirm_message),
+            confirmLabel = stringResource(R.string.ai_remove_confirm_action),
+            dismissLabel = stringResource(R.string.cancel),
+            onConfirm = {
+                showRemoveConfirmation = false
+                viewModel.removeCredentials()
+            },
+            onDismiss = { showRemoveConfirmation = false }
         )
     }
 
@@ -83,8 +90,22 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                     supportingText = { Text("Não acrescente /chat/completions. /v1 não é inserido automaticamente.") }
                 )
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("https://api.openai.com/v1", "https://openrouter.ai/api/v1", "https://api.groq.com/openai/v1").forEach { example ->
-                        OutlinedButton(onClick = { viewModel.updateBaseUrl(example) }) { Text(when { example.contains("openrouter") -> "OpenRouter"; example.contains("groq") -> "Groq"; else -> "OpenAI" }) }
+                    listOf(
+                        "https://generativelanguage.googleapis.com/v1beta/openai",
+                        "https://api.openai.com/v1",
+                        "https://openrouter.ai/api/v1",
+                        "https://api.groq.com/openai/v1"
+                    ).forEach { example ->
+                        OutlinedButton(onClick = { viewModel.updateBaseUrl(example) }) {
+                            Text(
+                                when {
+                                    example.contains("googleapis") -> "Gemini"
+                                    example.contains("openrouter") -> "OpenRouter"
+                                    example.contains("groq") -> "Groq"
+                                    else -> "OpenAI"
+                                }
+                            )
+                        }
                     }
                 }
                 OutlinedTextField(
