@@ -54,6 +54,11 @@ import com.ogos.apprandomizador.features.randomize.ui.HomeRandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.HomeShuffleViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
+import com.ogos.apprandomizador.features.settings.ui.AppearanceSettingsScreen
+import com.ogos.apprandomizador.features.settings.ui.PrivacySettingsScreen
+import com.ogos.apprandomizador.features.settings.ui.SettingsHubRoute
+import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
+import com.ogos.apprandomizador.features.settings.ui.VoiceSettingsScreen
 import com.ogos.apprandomizador.features.tarot.ui.TarotRoute
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 
@@ -71,7 +76,11 @@ fun AppNavigation(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     soundEnabled: Boolean = true,
-    onSoundToggle: (Boolean) -> Unit = {}
+    onSoundToggle: (Boolean) -> Unit = {},
+    speechRate: Float = 1.0f,
+    onSpeechRateChange: (Float) -> Unit = {},
+    autoTtsEnabled: Boolean = false,
+    onAutoTtsToggle: (Boolean) -> Unit = {}
 ) {
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
@@ -110,7 +119,31 @@ fun AppNavigation(
             currentRoute == Routes.HOME_MODES -> TopBarState(
                 titleRes = R.string.modes,
                 showBackButton = false,
-                actions = listOf(TopBarAction(Icons.Filled.Settings, R.string.ai_settings) { navController.navigate(Routes.MODE_AI_SETTINGS) })
+                actions = listOf(TopBarAction(Icons.Filled.Settings, R.string.settings_title) { navController.navigate(Routes.SETTINGS_HUB) })
+            )
+
+            currentRoute == Routes.SETTINGS_HUB -> TopBarState(
+                titleRes = R.string.settings_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
+            currentRoute == Routes.SETTINGS_APPEARANCE -> TopBarState(
+                titleRes = R.string.settings_appearance_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
+            currentRoute == Routes.SETTINGS_PRIVACY -> TopBarState(
+                titleRes = R.string.settings_privacy_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
+            currentRoute == Routes.SETTINGS_VOICE -> TopBarState(
+                titleRes = R.string.settings_voice_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
             )
 
             currentRoute == Routes.HOME_FINGERS -> TopBarState(
@@ -169,13 +202,7 @@ fun AppNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(
-                state = topBarState,
-                themeMode = themeMode,
-                onThemeModeChange = onThemeModeChange,
-                soundEnabled = soundEnabled,
-                onSoundToggle = onSoundToggle
-            )
+            TopBar(state = topBarState)
         },
         bottomBar = {
             if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(
@@ -260,6 +287,60 @@ fun AppNavigation(
                 )
             }
             composable(
+                route = Routes.SETTINGS_HUB,
+                enterTransition = { fadeIn(tween(200)) },
+                exitTransition = { fadeOut(tween(150)) }
+            ) {
+                val viewModel: SettingsHubViewModel = viewModel(factory = factory)
+                SettingsHubRoute(
+                    viewModel = viewModel,
+                    soundEnabled = soundEnabled,
+                    onSoundToggle = onSoundToggle,
+                    onOpenAiSettings = { navController.navigate(Routes.MODE_AI_SETTINGS) },
+                    onOpenAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
+                    onOpenPrivacy = { navController.navigate(Routes.SETTINGS_PRIVACY) },
+                    onOpenVoice = { navController.navigate(Routes.SETTINGS_VOICE) },
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.SETTINGS_VOICE,
+                enterTransition = { fadeIn(tween(200)) },
+                exitTransition = { fadeOut(tween(150)) }
+            ) {
+                VoiceSettingsScreen(
+                    autoTtsEnabled = autoTtsEnabled,
+                    onAutoTtsToggle = onAutoTtsToggle,
+                    speechRate = speechRate,
+                    onSpeechRateChange = onSpeechRateChange,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.SETTINGS_APPEARANCE,
+                enterTransition = { fadeIn(tween(200)) },
+                exitTransition = { fadeOut(tween(150)) }
+            ) {
+                AppearanceSettingsScreen(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.SETTINGS_PRIVACY,
+                enterTransition = { fadeIn(tween(200)) },
+                exitTransition = { fadeOut(tween(150)) }
+            ) {
+                val aiViewModel: AiSettingsViewModel = viewModel(factory = factory)
+                val aiState by aiViewModel.state.collectAsStateWithLifecycle()
+                PrivacySettingsScreen(
+                    hasSavedKey = aiState.hasSavedKey,
+                    onRemoveCredentials = aiViewModel::removeCredentials,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
                 route = Routes.MODE_AI_SETTINGS,
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
@@ -288,6 +369,8 @@ fun AppNavigation(
                 val viewModel: OracleViewModel = viewModel(factory = factory)
                 YesNoOracleRoute(
                     viewModel = viewModel,
+                    speechRate = speechRate,
+                    autoTtsEnabled = autoTtsEnabled,
                     modifier = Modifier.padding(paddingValues)
                 )
             }
@@ -333,6 +416,8 @@ fun AppNavigation(
                 TarotRoute(
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
+                    speechRate = speechRate,
+                    autoTtsEnabled = autoTtsEnabled,
                     modifier = Modifier.padding(paddingValues)
                 )
             }

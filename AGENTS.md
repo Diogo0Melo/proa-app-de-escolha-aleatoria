@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Android nativo: Kotlin, Jetpack Compose, MVVM, Room, DataStore.
-Arquitetura em [`ARCHITECTURE.md`](ARCHITECTURE.md): consulte só a seção relevante.
+Arquitetura e motivos em [`ARCHITECTURE.md`](ARCHITECTURE.md): consulte só a seção relevante.
 Se uma regra conflitar com o código existente, **pare e pergunte**.
 
 ## Vocabulário
@@ -9,6 +9,7 @@ Se uma regra conflitar com o código existente, **pare e pergunte**.
 - **core/**: infraestrutura compartilhada. Não conhece features.
 - **feature**: fatia vertical em `features/<nome>/` (underscore, nunca hífen). Pode ser um modo de jogo (registrado no `ModeCatalog`) ou não (`hub`, `ai_settings`).
 - **subfeature**: parte interna de uma feature, em `features/<feature>/<sub>/` (ex.: `oracle/history`). Mesma divisão `domain/data/ui`.
+- **composition root**: os únicos três arquivos que conhecem todas as features: `core/di/AppContainer.kt`, `core/di/ViewModelFactory.kt`, `core/ui/navigation/AppNavigation.kt`.
 
 A lista de features é a pasta `features/`; não duplique aqui.
 
@@ -23,13 +24,13 @@ A lista de features é a pasta `features/`; não duplique aqui.
 | Tema, navegação, formatação, TTS | `core/ui/` |
 | Aleatoriedade, entropia, relógio | `core/entropy/` |
 | Registro de ViewModel e serviços | `core/di/ViewModelFactory.kt`, `core/di/AppContainer.kt` |
-| Texto exibido ao usuário | `res/values/strings.xml` |
+| Texto exibido ao usuário | `res/values/strings.xml` (pt-BR) |
 
 Feature nova que é modo de jogo: registre no `ModeCatalog` com id novo e estável, rota nova em `Routes.kt`, e ligue em `core/di`.
 
 ## Regras de arquitetura
 
-- `features/X` não importa `features/Y`. `core/` não importa `features/` (exceto `core/di`).
+- `features/X` não importa `features/Y`. `core/` não importa `features/`, exceto os três arquivos do composition root.
 - Subfeature: a feature-pai **não** importa a subfeature. Se a pai precisa acioná-la, defina a interface no `domain` da pai e implemente na subfeature; a ligação fica em `core/di`.
 - Lógica de negócio nunca em `@Composable`. A UI nunca chama repositório: sempre ViewModel.
 - Aleatoriedade e relógio só via `core/entropy` (`EntropySource`, `EntropyStream`). Nada de `Random`, `SecureRandom`, `Math.random()`, `System.currentTimeMillis()`, `Instant.now()`.
@@ -43,17 +44,20 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` com id novo e estáv
 - Dispatcher injetado; sem `GlobalScope`; sem `MutableStateFlow` público.
 - Compose: state hoisting (tela recebe `UiState` + callbacks), `collectAsStateWithLifecycle()`, componente público com `modifier: Modifier = Modifier` como primeiro parâmetro opcional.
 
-## Nunca renomear (dados já gravados no aparelho)
+## Nomes gravados no aparelho: não renomear sem aprovação
+
+Por padrão, não toque. Se achar que um nome gravado está errado ou confuso, **pergunte**; só troque com aprovação explícita do dono do projeto, e junto com a migração dos dados existentes.
 
 Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KEY_ALIAS`, id `"yes_no"` do `ModeCatalog`, nomes de tabela/coluna Room.
 
 - Mover pacote/arquivo é permitido; mudar nome serializado ou de tabela não. Antes de mover, confira: Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo; classe polimórfica sem `@SerialName` serializa com o nome do pacote.
 - Mudou entidade Room: suba a versão, escreva `Migration`, nunca `fallbackToDestructiveMigration`.
 - Para mover código entre pacotes: um commit só (`git mv`), sem mudar comportamento.
+- Exceção intencional, não "corrija": `core/outcome` (`StoredOutcome`) guarda os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`) como strings, sem importar `features/`.
 
 ## Testes: o mínimo
 
-Orçamento fechado: **60** casos, teto verificado por `verifyTestBudget` (roda no `check`). Doc e trava mecânica agora alinhadas.
+Orçamento fechado: **60** casos, teto verificado por `verifyTestBudget` (roda no `check`).
 
 Não crie teste por padrão. Escreva apenas quando o erro seria **silencioso e caro**:
 
@@ -74,15 +78,23 @@ O código deve se explicar por nomes. Comente apenas o que ele não consegue diz
 - **Não escreva**: comentário que repete o código, código comentado, banners de seção (`// ----- ViewModel -----`), histórico de mudança ("adicionado X"), `TODO` sem motivo, KDoc em getter, função privada simples, `@Composable` ou campo de `UiState`.
 - Idioma: o já usado no código.
 
+## Comandos
+
+```
+./gradlew testDebugUnitTest --tests "com.ogos.apprandomizador.<pacote>.<Classe>"   # um teste só
+./gradlew lintDebug                                                                # lint
+./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin            # completo
+```
+
 ## Pronto quando
 
-```
-./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin
-```
-
-- verde;
-- `grep -rn "\.features\." core/ --include=*.kt` só retorna `core/di` (ajuste ao pacote real);
+- o comando completo acima está verde;
+- `grep -rl "\.features\." core/ --include=*.kt` retorna no máximo os três arquivos do composition root (ajuste ao pacote real);
 - nenhum nome persistido alterado.
+
+## Limites do agente
+
+Você não vê a tela. Para mudança de UI, diga "não verifiquei visualmente" em vez de afirmar que ficou bom.
 
 ## Economia de contexto
 

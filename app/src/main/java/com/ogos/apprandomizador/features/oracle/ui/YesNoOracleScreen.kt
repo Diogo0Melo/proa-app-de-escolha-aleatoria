@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -95,13 +96,19 @@ data class YesNoOracleActions(
 )
 
 @Composable
-fun YesNoOracleRoute(viewModel: OracleViewModel, modifier: Modifier = Modifier) {
+fun YesNoOracleRoute(
+    viewModel: OracleViewModel,
+    speechRate: Float = 1.0f,
+    autoTtsEnabled: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val voice = rememberSpeechInput(prompt = stringResource(R.string.voice_prompt)) { spoken ->
         viewModel.onSpokenQuestion(spoken)
     }
-    val speechPlayer = rememberSpeechPlayer()
+    val speechPlayer = rememberSpeechPlayer(speechRate)
     val speech by speechPlayer.state.collectAsStateWithLifecycle()
+    var lastAutoSpokenKey by remember { mutableStateOf<Pair<Long, OracleReading>?>(null) }
 
     LaunchedEffect(state.requestId, state.phase) {
         if (state.phase == OraclePhase.Revealing) {
@@ -111,6 +118,16 @@ fun YesNoOracleRoute(viewModel: OracleViewModel, modifier: Modifier = Modifier) 
     }
     LaunchedEffect(state.phase) {
         if (state.phase != OraclePhase.Revealed) speechPlayer.stop()
+    }
+    LaunchedEffect(state.requestId, state.phase, state.aiReading, autoTtsEnabled, speech.available) {
+        val reading = state.aiReading
+        if (autoTtsEnabled && speech.available && state.phase == OraclePhase.Revealed && reading != null) {
+            val key = state.requestId to reading
+            if (lastAutoSpokenKey != key) {
+                lastAutoSpokenKey = key
+                speechPlayer.speak(reading.toSpeechText())
+            }
+        }
     }
 
     YesNoOracleScreen(

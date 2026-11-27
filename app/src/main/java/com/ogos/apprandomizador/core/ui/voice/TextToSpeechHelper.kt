@@ -5,6 +5,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
@@ -26,9 +27,16 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
     private var engine: TextToSpeech? = null
     private var lastUtteranceId: String? = null
     private var released = false
+    private var speechRate: Float = 1.0f
 
     init {
         engine = TextToSpeech(context.applicationContext) { status -> onInit(status) }
+    }
+
+    fun setSpeechRate(rate: Float) {
+        val clamped = rate.coerceIn(0.5f, 1.5f)
+        speechRate = clamped
+        engine?.setSpeechRate(clamped)
     }
 
     fun speak(text: String) {
@@ -68,6 +76,9 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
         }
         val result = tts.setLanguage(locale)
         val supported = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+        if (supported) {
+            tts.setSpeechRate(speechRate)
+        }
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) = finishIfLast(utteranceId)
@@ -88,9 +99,12 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
 }
 
 @Composable
-fun rememberSpeechPlayer(): SpeechPlayer {
+fun rememberSpeechPlayer(speechRate: Float = 1.0f): SpeechPlayer {
     val context = LocalContext.current.applicationContext
     val player = remember(context) { SpeechPlayer(context) }
+    LaunchedEffect(player, speechRate) {
+        player.setSpeechRate(speechRate)
+    }
     DisposableEffect(player) {
         onDispose { player.release() }
     }
