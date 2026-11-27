@@ -202,13 +202,7 @@ fun AppNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(
-                state = topBarState,
-                themeMode = themeMode,
-                onThemeModeChange = onThemeModeChange,
-                soundEnabled = soundEnabled,
-                onSoundToggle = onSoundToggle
-            )
+            TopBar(state = topBarState)
         },
         bottomBar = {
             if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(
