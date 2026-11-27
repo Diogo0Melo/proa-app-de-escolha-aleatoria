@@ -50,6 +50,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -83,6 +84,8 @@ import com.ogos.apprandomizador.features.tarot.domain.Spread
 fun TarotRoute(
     viewModel: TarotViewModel,
     soundEnabled: Boolean = true,
+    speechRate: Float = 1.0f,
+    autoTtsEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,13 +97,35 @@ fun TarotRoute(
     DisposableEffect(tickPlayer) {
         onDispose { tickPlayer.release() }
     }
-    val speechPlayer = rememberSpeechPlayer()
+    val speechPlayer = rememberSpeechPlayer(speechRate)
     val speech by speechPlayer.state.collectAsStateWithLifecycle()
+    var lastAutoSpokenOfflineKey by remember { mutableStateOf<Pair<Long, Reading>?>(null) }
+    var lastAutoSpokenAiKey by remember { mutableStateOf<Pair<Long, Reading>?>(null) }
     val voiceInput = rememberSpeechInput(prompt = stringResource(R.string.voice_prompt)) { spoken ->
         viewModel.onQuestionChange(listOf(state.question, spoken).filter(String::isNotBlank).joinToString(" "))
     }
     LaunchedEffect(state.phase) {
         if (state.phase != TarotPhase.Revealed) speechPlayer.stop()
+    }
+    LaunchedEffect(state.requestId, state.phase, state.reading, state.aiReading, autoTtsEnabled, speech.available) {
+        if (!autoTtsEnabled || !speech.available || state.phase != TarotPhase.Revealed) return@LaunchedEffect
+        val aiReading = state.aiReading
+        if (aiReading != null) {
+            val key = state.requestId to aiReading
+            if (lastAutoSpokenAiKey != key) {
+                lastAutoSpokenAiKey = key
+                speechPlayer.speak(aiReading.toSpeechText())
+            }
+        } else {
+            val offlineReading = state.reading
+            if (offlineReading != null) {
+                val key = state.requestId to offlineReading
+                if (lastAutoSpokenOfflineKey != key) {
+                    lastAutoSpokenOfflineKey = key
+                    speechPlayer.speak(offlineReading.toSpeechText())
+                }
+            }
+        }
     }
     // Com animações desligadas no sistema, a sequência de revelação é encerrada de uma vez.
     LaunchedEffect(state.requestId, state.phase) {

@@ -3,6 +3,7 @@ package com.ogos.apprandomizador.core.datastore
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,8 @@ class DataStoreManager(private val context: Context) {
         val IS_FIRST_TIME = booleanPreferencesKey("is_first_time")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
+        val SPEECH_RATE = floatPreferencesKey("speech_rate")
+        val AUTO_TTS = booleanPreferencesKey("auto_tts")
     }
 
     /** Marca o conteúdo inicial como semeado. Depois disso a inicialização não roda de novo. */
@@ -48,6 +51,26 @@ class DataStoreManager(private val context: Context) {
     suspend fun saveSoundOn(enabled: Boolean) {
         dataStore.edit {
             it[IS_SOUND_ON] = enabled
+        }
+    }
+
+    val speechRate: Flow<Float> = dataStore.data.map {
+        (it[SPEECH_RATE] ?: 1.0f).coerceIn(0.5f, 1.5f)
+    }
+
+    suspend fun saveSpeechRate(rate: Float) {
+        dataStore.edit {
+            it[SPEECH_RATE] = rate.coerceIn(0.5f, 1.5f)
+        }
+    }
+
+    val autoTts: Flow<Boolean> = dataStore.data.map {
+        it[AUTO_TTS] ?: false
+    }
+
+    suspend fun saveAutoTts(enabled: Boolean) {
+        dataStore.edit {
+            it[AUTO_TTS] = enabled
         }
     }
 

@@ -50,6 +50,32 @@ class MainViewModel(
         }
     }
 
+    val speechRate: StateFlow<Float> = dataStoreManager.speechRate
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 1.0f
+        )
+
+    fun setSpeechRate(rate: Float) {
+        viewModelScope.launch {
+            dataStoreManager.saveSpeechRate(rate)
+        }
+    }
+
+    val autoTtsEnabled: StateFlow<Boolean> = dataStoreManager.autoTts
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    fun setAutoTtsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.saveAutoTts(enabled)
+        }
+    }
+
     init {
         // Seeding runs in the background; isReady flips immediately so the first
         // screen renders as soon as the theme resolves. Room flows stream the
