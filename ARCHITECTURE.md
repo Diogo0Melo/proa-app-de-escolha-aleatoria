@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Documento normativo: explica **o que** vale e **por quê**. O resumo operacional para assistentes de IA está em [`AGENTS.md`](AGENTS.md).
+> Documento normativo: explica **o que** vale e **por quê**. As regras operacionais e os comandos para assistentes de IA estão em [`AGENTS.md`](AGENTS.md), que também define o vocabulário (feature, modo, subfeature, composition root).
 > Se o código divergir daqui, um dos dois está errado: decida qual e conserte.
 
 ## Princípio fundamental
@@ -12,6 +12,10 @@
 - **Composition root** — `core/di/AppContainer.kt`, `core/di/ViewModelFactory.kt` e `core/ui/navigation/AppNavigation.kt` são os **únicos** arquivos que conhecem todas as features.
 
 **Por quê:** adicionar, mudar ou remover um modo não pode exigir mexer nos outros, e a infraestrutura (entropia, banco, IA) existe uma única vez.
+
+Exceção intencional: `core/outcome` (`StoredOutcome`) guarda como strings os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`). Não importa nenhuma feature; o acoplamento é só de nome, e é o preço de ler dados já gravados.
+
+> A árvore abaixo é o trecho que mais envelhece. Em caso de dúvida, vale a pasta real.
 
 ```
 com.ogos.apprandomizador
@@ -36,16 +40,9 @@ com.ogos.apprandomizador
     ├── oracle/       domain/, ui/
     │   └── history/  domain/, data/, ui/   ← subfeature: histórico do Oráculo (lê o mesmo banco)
     ├── randomize/    data/, domain/, ui/
+    ├── settings/     ui/
     └── tarot/        data/, domain/, ui/
 ```
-
-## Vocabulário
-
-| Termo | Significado |
-|---|---|
-| **feature** | Fatia vertical autônoma em `features/<nome>/` (underscore, nunca hífen). |
-| **modo** | Feature registrada no `ModeCatalog` (jogável pelo usuário). `hub` e `ai_settings` são features, não modos. |
-| **subfeature** | Parte interna de uma feature, em `features/<feature>/<sub>/`, com o mesmo corte `domain/data/ui`. Não aparece como pasta de primeiro nível. |
 
 ## Estrutura de uma feature
 
@@ -116,7 +113,9 @@ A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compos
 
 ## Compatibilidade que não pode quebrar
 
-Estes valores são contrato com dados já gravados no aparelho do usuário. Renomear quebra histórico e estatísticas.
+Estes valores são contrato com dados já gravados no aparelho do usuário. Renomear sem migração quebra histórico e estatísticas.
+
+Por padrão não se renomeia: um nome gravado antigo custa só um pouco de confusão (ex.: `yes_no` é o nome antigo do Oráculo e ficou como identificador estável; o nome exibido ao usuário é outro). Trocar é decisão explícita do dono do projeto e exige migração junto: `Migration` no Room, cópia da chave antiga no DataStore, leitura do nome antigo no `StoredOutcome`.
 
 - `Routes.*`: strings fixas (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
 - `ModeCatalog`: o modo Sim/Não usa `id = "yes_no"`. `ORACLE_MODE_ID` (`"yes_no"`) é o mesmo identificador, também usado pelo histórico.
@@ -137,26 +136,7 @@ Não existe import de uma feature para outra. O que for compartilhado sobe para 
 
 ## Testes
 
-Mínimo necessário. Teste só onde um erro seria **silencioso e caro**:
-
-1. lógica de `domain/` em que um bug passa despercebido (sorteio, distribuição, regras do jogo), com semente fixa;
-2. migração do Room;
-3. leitura de dados já gravados (`StoredOutcome` e afins).
-
-Não se testa: ViewModel simples, UI/Composable, getters, mappers triviais, wiring de DI.
+Mínimo necessário, com orçamento fechado de 60 casos verificado por `verifyTestBudget`. Teste só onde um erro seria **silencioso e caro**: lógica de `domain/` com semente fixa, migração do Room e leitura de dados já gravados (`StoredOutcome` e afins). O que não se testa está em `AGENTS.md`.
 
 - A árvore de testes espelha a de produção: `app/src/test/.../core` e `.../features`; idem em `androidTest`. Nada de teste na raiz do pacote.
 - `MainDispatcherRule` mora em `test/core/testing/` e serve aos ViewModels que forem testados.
-- Mudou código que já tem teste: o teste continua passando.
-
-## Evolução
-
-A estrutura atual permite migrar para módulos Gradle (um por feature, mais `core`) sem reescrever nada, já que cada feature só depende do `core`. Só vale fazer se o tempo de build começar a incomodar ou se houver necessidade de impor as fronteiras pelo compilador. Até lá, a regra é verificada pelo checklist abaixo.
-
-## Checklist antes de commitar
-
-- [ ] `core/` não importa `features/` (exceto os três arquivos do composition root).
-- [ ] `domain/` novo não importa `android.*`/`androidx.*`.
-- [ ] Nenhum `kotlin.random` no caminho do sorteio.
-- [ ] Nenhuma rota, `@SerialName`, chave de DataStore, nome Room ou `KEY_ALIAS` renomeado.
-- [ ] `./gradlew assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin` verde.
