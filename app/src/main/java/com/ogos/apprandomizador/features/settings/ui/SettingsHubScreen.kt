@@ -1,0 +1,218 @@
+package com.ogos.apprandomizador.features.settings.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ogos.apprandomizador.R
+
+@Composable
+fun SettingsHubRoute(
+    viewModel: SettingsHubViewModel,
+    soundEnabled: Boolean,
+    onSoundToggle: (Boolean) -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenVoice: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingsHubScreen(
+        state = state,
+        soundEnabled = soundEnabled,
+        onSoundToggle = onSoundToggle,
+        onOpenAiSettings = onOpenAiSettings,
+        onOpenAppearance = onOpenAppearance,
+        onOpenPrivacy = onOpenPrivacy,
+        onOpenVoice = onOpenVoice,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun SettingsHubScreen(
+    state: SettingsHubUiState,
+    soundEnabled: Boolean,
+    onSoundToggle: (Boolean) -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenVoice: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.settings_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsSectionHeader(title = stringResource(R.string.settings_group_smart))
+            SettingsGroupCard {
+                SettingsRow(
+                    icon = Icons.Filled.AutoAwesome,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    title = stringResource(R.string.settings_ai_title),
+                    subtitle = stringResource(R.string.settings_ai_subtitle),
+                    onClick = onOpenAiSettings,
+                    trailing = {
+                        AiStatusBadge(status = state.aiStatus)
+                    }
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Mic,
+                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    title = stringResource(R.string.settings_voice_title),
+                    subtitle = stringResource(R.string.settings_voice_subtitle),
+                    onClick = onOpenVoice
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsSectionHeader(title = stringResource(R.string.settings_group_experience))
+            SettingsGroupCard {
+                SettingsSwitchRow(
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_sound_title),
+                    subtitle = stringResource(R.string.settings_sound_subtitle),
+                    checked = soundEnabled,
+                    onCheckedChange = onSoundToggle
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Palette,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_appearance_title),
+                    subtitle = stringResource(R.string.settings_appearance_subtitle),
+                    onClick = onOpenAppearance
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsSectionHeader(title = stringResource(R.string.settings_group_security))
+            SettingsGroupCard {
+                SettingsRow(
+                    icon = Icons.Filled.Shield,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_privacy_title),
+                    subtitle = stringResource(R.string.settings_privacy_subtitle),
+                    onClick = onOpenPrivacy
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f, fill = false))
+
+        val versionName = rememberAppVersionName()
+        if (versionName.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.settings_version_footer, versionName),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberAppVersionName(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty()
+    }
+}
+
+@Composable
+private fun AiStatusBadge(status: AiHubStatus) {
+    val labelRes = when (status) {
+        AiHubStatus.READY -> R.string.settings_ai_status_ready
+        AiHubStatus.DISABLED -> R.string.settings_ai_status_disabled
+        AiHubStatus.NOT_CONFIGURED -> R.string.settings_ai_status_not_configured
+    }
+    val dotColor = if (status == AiHubStatus.READY) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+        )
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

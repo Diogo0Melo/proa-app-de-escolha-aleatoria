@@ -26,6 +26,7 @@ import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
 import com.ogos.apprandomizador.features.oracle_history.domain.IOracleHistoryRepository
 import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryViewModel
+import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
 
 class ViewModelFactory(
     private val repository: IRepository,
@@ -69,6 +70,8 @@ class ViewModelFactory(
                 com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel(aiSettingsRepository, aiClient, monotonicClock) as T
             modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
                 OracleHistoryViewModel(oracleHistoryRepository) as T
+            modelClass.isAssignableFrom(SettingsHubViewModel::class.java) ->
+                SettingsHubViewModel(aiSettingsRepository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class")
         }
     }

@@ -9,6 +9,10 @@ object Routes {
     const val MODE_ORACLE_HISTORY = "mode_oracle_history"
     const val MODE_TAROT = "mode_tarot"
     const val MODE_AI_SETTINGS = "mode_ai_settings"
+    const val SETTINGS_HUB = "settings_hub"
+    const val SETTINGS_APPEARANCE = "settings_appearance"
+    const val SETTINGS_PRIVACY = "settings_privacy"
+    const val SETTINGS_VOICE = "settings_voice"
     const val RANDOMIZE_ROUTE = "randomize_route"
     const val RANDOMIZE_FULL = "randomize_route/{itemID}"
 
