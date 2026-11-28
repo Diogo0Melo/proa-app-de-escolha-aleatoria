@@ -45,6 +45,7 @@ class ViewModelFactory(
     private val oracleHistoryRepository: IOracleHistoryRepository,
     private val monotonicClock: MonotonicClock = AndroidMonotonicClock
 ) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(MainViewModel::class.java) ->

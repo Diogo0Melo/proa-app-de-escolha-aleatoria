@@ -81,6 +81,7 @@ fun VoiceSettingsScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                    @Suppress("DEPRECATION")
                     Slider(
                         value = clampedRate,
                         onValueChange = { raw ->

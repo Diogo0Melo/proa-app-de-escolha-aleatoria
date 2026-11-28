@@ -109,13 +109,14 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                         }
                     }
                 }
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = state.apiKeyInput?.value.orEmpty(),
                     onValueChange = viewModel::updateApiKey,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(if (state.hasSavedKey) R.string.ai_api_key_label_new else R.string.ai_api_key_label)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = { TextButton(onClick = { showKey = !showKey }) { Text(stringResource(if (showKey) R.string.ai_api_key_hide else R.string.ai_api_key_show)) } }
                 )

@@ -57,7 +57,8 @@ Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KE
 
 ## Testes: o mínimo
 
-Orçamento fechado: **60** casos, teto verificado por `verifyTestBudget` (roda no `check`).
+Teto dinâmico: **linhas úteis de `src/main` / 200 + 1** (arredondado para cima, piso **10**), aplicado no `doLast` de toda task `Test`. Linhas úteis ignoram branco, comentário, `import` e `package`.
+Se estourar, remova o caso de menor risco — não altere a fórmula sem aprovação.
 
 Não crie teste por padrão. Escreva apenas quando o erro seria **silencioso e caro**:
 

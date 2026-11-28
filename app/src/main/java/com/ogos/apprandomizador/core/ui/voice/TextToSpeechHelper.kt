@@ -82,6 +82,7 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) = finishIfLast(utteranceId)
+            @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             override fun onError(utteranceId: String?) = finishIfLast(utteranceId)
             override fun onError(utteranceId: String?, errorCode: Int) = finishIfLast(utteranceId)
         })

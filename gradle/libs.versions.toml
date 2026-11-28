@@ -9,7 +9,6 @@ kotlin = "2.4.21"
 composeBom = "2026.11.01"
 ksp = "2.3.6"
 materialIconsExtendedAndroid = "1.7.8"
-mockwebserver = "5.5.1"
 navigationCompose = "2.10.2"
 okhttp = "5.5.1"
 room = "2.8.5"
@@ -41,7 +40,6 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 androidx-compose-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
 
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "mockwebserver" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 [plugins]

@@ -84,13 +84,13 @@ class OpenAiCompatibleClient(
         return suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
-                override fun onFailure(call: Call, error: IOException) {
-                    continuation.tryResumeWithException(error)?.let(continuation::completeResume)
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.tryResumeWithException(e)?.let(continuation::completeResume)
                 }
 
                 override fun onResponse(call: Call, response: Response) {
                     response.use {
-                        val responseText = it.body?.string().orEmpty()
+                        val responseText = it.body.string()
                         if (!it.isSuccessful) {
                             continuation.tryResumeWithException(LlmHttpException(it.code, responseText.take(300)))?.let(continuation::completeResume)
                         } else {
