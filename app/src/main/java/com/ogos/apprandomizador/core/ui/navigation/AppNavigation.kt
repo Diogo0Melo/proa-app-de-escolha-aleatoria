@@ -80,7 +80,9 @@ fun AppNavigation(
     speechRate: Float = 1.0f,
     onSpeechRateChange: (Float) -> Unit = {},
     autoTtsEnabled: Boolean = false,
-    onAutoTtsToggle: (Boolean) -> Unit = {}
+    onAutoTtsToggle: (Boolean) -> Unit = {},
+    rouletteResetOnEnter: Boolean = false,
+    onRouletteResetOnEnterToggle: (Boolean) -> Unit = {}
 ) {
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
@@ -296,6 +298,8 @@ fun AppNavigation(
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
                     onSoundToggle = onSoundToggle,
+                    rouletteResetOnEnter = rouletteResetOnEnter,
+                    onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
                     onOpenAiSettings = { navController.navigate(Routes.MODE_AI_SETTINGS) },
                     onOpenAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
                     onOpenPrivacy = { navController.navigate(Routes.SETTINGS_PRIVACY) },

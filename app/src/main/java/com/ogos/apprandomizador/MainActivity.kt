@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
             val soundEnabled by mainViewModel.soundEnabled.collectAsStateWithLifecycle()
             val speechRate by mainViewModel.speechRate.collectAsStateWithLifecycle()
             val autoTtsEnabled by mainViewModel.autoTtsEnabled.collectAsStateWithLifecycle()
+            val rouletteResetOnEnter by mainViewModel.rouletteResetOnEnter.collectAsStateWithLifecycle()
             val resolvedThemeMode = themeMode ?: ThemeMode.SYSTEM
 
             AppRandomizadorTheme(themeMode = resolvedThemeMode) {
@@ -49,7 +50,9 @@ class MainActivity : ComponentActivity() {
                         speechRate = speechRate,
                         onSpeechRateChange = mainViewModel::setSpeechRate,
                         autoTtsEnabled = autoTtsEnabled,
-                        onAutoTtsToggle = mainViewModel::setAutoTtsEnabled
+                        onAutoTtsToggle = mainViewModel::setAutoTtsEnabled,
+                        rouletteResetOnEnter = rouletteResetOnEnter,
+                        onRouletteResetOnEnterToggle = mainViewModel::setRouletteResetOnEnter
                     )
                 } else {
                     Box(

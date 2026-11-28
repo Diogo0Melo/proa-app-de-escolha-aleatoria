@@ -6,12 +6,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogos.apprandomizador.core.data.IRouletteSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
-class DataStoreManager(private val context: Context) {
+class DataStoreManager(private val context: Context) : IRouletteSettings {
     private val dataStore = context.dataStore
 
     companion object {
@@ -20,6 +22,7 @@ class DataStoreManager(private val context: Context) {
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
         val SPEECH_RATE = floatPreferencesKey("speech_rate")
         val AUTO_TTS = booleanPreferencesKey("auto_tts")
+        val ROULETTE_RESET_ON_ENTER = booleanPreferencesKey("roulette_reset_on_enter")
     }
 
     /** Marca o conteúdo inicial como semeado. Depois disso a inicialização não roda de novo. */
@@ -73,5 +76,17 @@ class DataStoreManager(private val context: Context) {
             it[AUTO_TTS] = enabled
         }
     }
+
+    val rouletteResetOnEnter: Flow<Boolean> = dataStore.data.map {
+        it[ROULETTE_RESET_ON_ENTER] ?: false
+    }
+
+    suspend fun saveRouletteResetOnEnter(enabled: Boolean) {
+        dataStore.edit {
+            it[ROULETTE_RESET_ON_ENTER] = enabled
+        }
+    }
+
+    override suspend fun resetOnEnterEnabled(): Boolean = rouletteResetOnEnter.first()
 
 }

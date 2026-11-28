@@ -76,6 +76,19 @@ class MainViewModel(
         }
     }
 
+    val rouletteResetOnEnter: StateFlow<Boolean> = dataStoreManager.rouletteResetOnEnter
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    fun setRouletteResetOnEnter(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.saveRouletteResetOnEnter(enabled)
+        }
+    }
+
     init {
         // Seeding runs in the background; isReady flips immediately so the first
         // screen renders as soon as the theme resolves. Room flows stream the

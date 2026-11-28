@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +43,8 @@ fun SettingsHubRoute(
     viewModel: SettingsHubViewModel,
     soundEnabled: Boolean,
     onSoundToggle: (Boolean) -> Unit,
+    rouletteResetOnEnter: Boolean,
+    onRouletteResetOnEnterToggle: (Boolean) -> Unit,
     onOpenAiSettings: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -53,6 +56,8 @@ fun SettingsHubRoute(
         state = state,
         soundEnabled = soundEnabled,
         onSoundToggle = onSoundToggle,
+        rouletteResetOnEnter = rouletteResetOnEnter,
+        onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
         onOpenAiSettings = onOpenAiSettings,
         onOpenAppearance = onOpenAppearance,
         onOpenPrivacy = onOpenPrivacy,
@@ -66,6 +71,8 @@ fun SettingsHubScreen(
     state: SettingsHubUiState,
     soundEnabled: Boolean,
     onSoundToggle: (Boolean) -> Unit,
+    rouletteResetOnEnter: Boolean,
+    onRouletteResetOnEnterToggle: (Boolean) -> Unit,
     onOpenAiSettings: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -125,6 +132,18 @@ fun SettingsHubScreen(
                     subtitle = stringResource(R.string.settings_sound_subtitle),
                     checked = soundEnabled,
                     onCheckedChange = onSoundToggle
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                )
+                SettingsSwitchRow(
+                    icon = Icons.Filled.RestartAlt,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_roulette_reset_title),
+                    subtitle = stringResource(R.string.settings_roulette_reset_subtitle),
+                    checked = rouletteResetOnEnter,
+                    onCheckedChange = onRouletteResetOnEnterToggle
                 )
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
