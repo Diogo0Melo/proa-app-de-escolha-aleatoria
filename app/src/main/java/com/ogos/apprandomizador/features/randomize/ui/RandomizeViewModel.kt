@@ -44,7 +44,7 @@ class RandomizeViewModel(
      */
     fun performRoll() {
         val list = currentItemList.value
-        val pool = list.enabledItems
+        val pool = list.drawPool
         if (pool.isEmpty() || _isSpinning.value || _isInteracting.value) return
 
         val nextRequestId = spinRequestId + 1

@@ -16,6 +16,10 @@ data class ItemList(
     val enabledItems: List<RaffleItem>
         get() = items.filter { it.enabled }
 
+    /** Itens ativos expandidos pela quantidade para sorteio proporcional uniforme. */
+    val drawPool: List<RaffleItem>
+        get() = enabledItems.flatMap { item -> List(item.quantity.coerceAtLeast(1)) { item } }
+
     fun canDisable(index: Int): Boolean =
         index in items.indices && items[index].enabled && enabledItems.size > 1
 }

@@ -10,12 +10,14 @@ import com.ogos.apprandomizador.features.randomize.ui.component.ListCollection
 fun HomeRandomizeViewRoute(
     onNavigateToActive: (index: Long) -> Unit,
     viewModel: RandomizeViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditList: (Long) -> Unit = {},
 ) {
     val allItemsList = viewModel.getAllItems().collectAsStateWithLifecycle(initialValue = emptyList()).value
     ListCollection(
         onNavigateToActive = onNavigateToActive,
         modifier = modifier,
-        allItemsList = allItemsList
+        allItemsList = allItemsList,
+        onEdit = onEditList,
     )
 }

@@ -53,6 +53,8 @@ import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleRoute
 import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryRoute
 import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryViewModel
+import com.ogos.apprandomizador.features.randomize.editor.ui.ListEditorRoute
+import com.ogos.apprandomizador.features.randomize.editor.ui.ListEditorViewModel
 import com.ogos.apprandomizador.features.randomize.ui.HomeRandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.HomeShuffleViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewRoute
@@ -92,24 +94,27 @@ fun AppNavigation(
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val randomizeListTopic = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
+    val randomizeList = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
         val randomizeEntry = remember(navBackStackEntry) {
             navController.getBackStackEntry(Routes.RANDOMIZE_FULL)
         }
         val randomizeViewModel: RandomizeViewModel =
             viewModel(viewModelStoreOwner = randomizeEntry, factory = factory)
         val itemList by randomizeViewModel.currentItemList.collectAsStateWithLifecycle()
-        itemList.topic
+        itemList
     } else {
         null
     }
-    val topBarState = remember(currentRoute, randomizeListTopic, navController) {
+    val showTopBar = currentRoute != Routes.LIST_CREATE && currentRoute != Routes.LIST_EDIT
+    val topBarState = remember(currentRoute, randomizeList, navController) {
         when {
             currentRoute == Routes.HOME_RANDOMIZE || currentRoute == null -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
                 showBackButton = false,
                 actions = listOf(
-                    TopBarAction(Icons.Filled.Add, R.string.add_new_item) { }
+                    TopBarAction(Icons.Filled.Add, R.string.add_new_item) {
+                        navController.navigate(Routes.LIST_CREATE)
+                    }
                 )
             )
 
@@ -117,7 +122,9 @@ fun AppNavigation(
                 titleRes = R.string.shuffle_item_from_list,
                 showBackButton = false,
                 actions = listOf(
-                    TopBarAction(Icons.Filled.Add, R.string.add_new_item) { }
+                    TopBarAction(Icons.Filled.Add, R.string.add_new_item) {
+                        navController.navigate(Routes.LIST_CREATE)
+                    }
                 )
             )
 
@@ -192,12 +199,17 @@ fun AppNavigation(
 
             currentRoute.startsWith("${Routes.RANDOMIZE_ROUTE}/") -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
-                title = randomizeListTopic,
+                title = randomizeList?.topic,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() },
                 actions = listOf(
                     TopBarAction(Icons.Default.Analytics, R.string.statistics) { },
-                    TopBarAction(Icons.Default.Edit, R.string.edit) { }
+                    TopBarAction(Icons.Default.Edit, R.string.edit) {
+                        val listId = randomizeList?.id ?: 0L
+                        if (listId > 0L) {
+                            navController.navigate(Routes.listEdit(listId))
+                        }
+                    }
                 )
             )
             else -> TopBarState()
@@ -207,7 +219,9 @@ fun AppNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(state = topBarState)
+            if (showTopBar) {
+                TopBar(state = topBarState)
+            }
         },
         bottomBar = {
             if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(
@@ -234,6 +248,7 @@ fun AppNavigation(
                             }
                         }
                     },
+                    onEditList = { listId -> navController.navigate(Routes.listEdit(listId)) },
                     modifier = Modifier.padding(paddingValues)
                 )
             }
@@ -277,6 +292,37 @@ fun AppNavigation(
                     viewModel(factory = factory)
                 HomeShuffleViewRoute(
                     viewModel = viewModel,
+                    onEditList = { listId -> navController.navigate(Routes.listEdit(listId)) },
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(Routes.LIST_CREATE) {
+                val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                ListEditorRoute(
+                    listId = null,
+                    viewModel = viewModel,
+                    onSaved = { navController.popBackStack() },
+                    onDeleted = { navController.popBackStack() },
+                    onDiscarded = { navController.popBackStack() },
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.LIST_EDIT,
+                arguments = listOf(navArgument("listId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val listId = backStackEntry.arguments?.getLong("listId") ?: -1L
+                val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                ListEditorRoute(
+                    listId = listId,
+                    viewModel = viewModel,
+                    onSaved = { navController.popBackStack() },
+                    onDeleted = {
+                        if (!navController.popBackStack(Routes.RANDOMIZE_FULL, inclusive = true)) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onDiscarded = { navController.popBackStack() },
                     modifier = Modifier.padding(paddingValues)
                 )
             }

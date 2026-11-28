@@ -250,4 +250,41 @@
     <string name="ai_msg_model_id_required">Informe o model ID para testar este provedor.</string>
     <string name="ai_msg_connected_no_models">Conectado; o provedor não disponibilizou a lista de modelos.</string>
     <string name="ai_msg_saved">Configurações salvas com segurança.</string>
+
+    <!-- Editor de Listas -->
+    <string name="list_editor_create_title">Criando Nova Lista</string>
+    <string name="list_editor_edit_title">Editando uma Lista</string>
+    <string name="list_editor_topic_label">Qual o Tema da Sua Lista</string>
+    <string name="list_editor_topic_placeholder">Ex: Qual Será Minha Próxima Refeição</string>
+    <string name="list_editor_item_label">Item %1$d</string>
+    <string name="list_editor_item_placeholder_1">Ex: Lasanha</string>
+    <string name="list_editor_item_placeholder_2">Ex: Torta de Maçã</string>
+    <string name="list_editor_item_placeholder_3">Ex: Parmegiana de Steak</string>
+    <string name="list_editor_item_placeholder_4">Ex: Miojo de Chocolate</string>
+    <string name="list_editor_item_placeholder_5">Ex: Miojo Sabor Picanha</string>
+    <string name="list_editor_item_placeholder_generic">Digite o nome do item</string>
+    <string name="list_editor_pick_color">Escolher cor</string>
+    <string name="list_editor_increase_quantity">Aumentar quantidade</string>
+    <string name="list_editor_decrease_quantity">Diminuir quantidade</string>
+    <string name="list_editor_color_picker_title">Escolher cor do item</string>
+    <string name="list_editor_color_preview">Prévia do texto</string>
+    <string name="list_editor_color_confirm">Confirmar</string>
+    <string name="list_editor_create_button">CRIAR</string>
+    <string name="list_editor_save_button">SALVAR</string>
+    <string name="list_editor_delete_button">EXCLUIR</string>
+    <string name="list_editor_discard_button">DESCARTAR</string>
+    <string name="list_editor_remove_item_title">Remover este item?</string>
+    <string name="list_editor_remove_item_message">A linha será removida da lista.</string>
+    <string name="list_editor_remove_confirm">Remover</string>
+    <string name="list_editor_discard_title">Descartar alterações?</string>
+    <string name="list_editor_discard_message">Você tem alterações não salvas. Deseja sair sem salvar?</string>
+    <string name="list_editor_discard_confirm">Descartar</string>
+    <string name="list_editor_delete_title">Excluir lista?</string>
+    <string name="list_editor_delete_message">Esta lista e todo o seu histórico de sorteios serão apagados permanentemente.</string>
+    <string name="list_editor_error_title_empty">Informe o tema da lista.</string>
+    <string name="list_editor_error_title_too_long">Máximo de 30 caracteres.</string>
+    <string name="list_editor_error_item_too_long">Máximo de 30 caracteres.</string>
+    <string name="list_editor_error_quantity">Quantidade deve estar entre 1 e 99.</string>
+    <string name="list_editor_error_duplicate">Item repetido com o mesmo nome e cor.</string>
+    <string name="list_editor_error_min_items">Adicione pelo menos 2 itens com nome para salvar.</string>
 </resources>
