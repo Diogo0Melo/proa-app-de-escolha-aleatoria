@@ -109,69 +109,72 @@ fun ListCollection(
                         .height(IntrinsicSize.Min),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    val stackModifier = if (expanded) {
-                        Modifier
+                    Box(
+                        modifier = Modifier
                             .width(112.dp)
-                            .height(160.dp)
-                            .verticalScroll(scrollState)
-                    } else {
-                        Modifier
-                            .width(112.dp)
-                            .fillMaxHeight()
-                    }
-                    Column(
-                        modifier = stackModifier,
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .fillMaxHeight(),
                     ) {
-                        repeat(visibleSlices) { index ->
-                            val subItem = item.items[index]
-                            val baseColor = ColorUtils.baseColorFor(subItem, index)
-                            val contentColor = if (ColorUtils.isLightBase(baseColor)) Color.Black else Color.White
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(if (expanded) Modifier.height(22.dp) else Modifier.weight(1f)),
-                                color = Color(baseColor),
-                            ) {
-                                Text(
-                                    text = subItem.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 4.dp)
-                                        .wrapContentHeight(Alignment.CenterVertically),
-                                    style = TextStyle(
-                                        fontSize = 9.sp,
-                                        lineHeight = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        color = contentColor,
-                                    ),
-                                )
-                            }
+                        val stackModifier = if (expanded) {
+                            Modifier
+                                .matchParentSize()
+                                .verticalScroll(scrollState)
+                        } else {
+                            Modifier.fillMaxSize()
                         }
-                        if (hiddenSlices > 0 || expanded) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(if (expanded) Modifier.height(22.dp) else Modifier.weight(1f))
-                                    .clickable { expanded = !expanded },
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            ) {
-                                Text(
-                                    text = if (expanded) "-" else "+$hiddenSlices",
-                                    maxLines = 1,
+                        Column(
+                            modifier = stackModifier,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            repeat(visibleSlices) { index ->
+                                val subItem = item.items[index]
+                                val baseColor = ColorUtils.baseColorFor(subItem, index)
+                                val contentColor = if (ColorUtils.isLightBase(baseColor)) Color.Black else Color.White
+                                Surface(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .wrapContentHeight(Alignment.CenterVertically),
-                                    style = TextStyle(
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    ),
-                                )
+                                        .fillMaxWidth()
+                                        .then(if (expanded) Modifier.height(22.dp) else Modifier.weight(1f)),
+                                    color = Color(baseColor),
+                                ) {
+                                    Text(
+                                        text = subItem.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 4.dp)
+                                            .wrapContentHeight(Alignment.CenterVertically),
+                                        style = TextStyle(
+                                            fontSize = 9.sp,
+                                            lineHeight = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            color = contentColor,
+                                        ),
+                                    )
+                                }
+                            }
+                            if (hiddenSlices > 0 || expanded) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(if (expanded) Modifier.height(22.dp) else Modifier.weight(1f))
+                                        .clickable { expanded = !expanded },
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                ) {
+                                    Text(
+                                        text = if (expanded) "-" else "+$hiddenSlices",
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .wrapContentHeight(Alignment.CenterVertically),
+                                        style = TextStyle(
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
