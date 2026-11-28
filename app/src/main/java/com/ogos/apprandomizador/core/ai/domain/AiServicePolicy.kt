@@ -20,4 +20,8 @@ object AiServicePolicy {
     const val MISSING_KEY = "A chave da API não está disponível. Confira as configurações."
 
     const val INVALID_RESPONSE = "A resposta da IA não pôde ser validada. A leitura offline continua disponível."
+
+    const val MAX_QUESTION_CHARS = 140
+
+    const val MAX_ITEM_NAME_CHARS = 60
 }

@@ -3,6 +3,7 @@ package com.ogos.apprandomizador.features.oracle.ui
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
 import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.isAiReady
 import com.ogos.apprandomizador.core.data.IRouletteSource
@@ -115,7 +116,7 @@ class OracleViewModel(
 
     fun onQuestionChange(value: String) {
         if (_uiState.value.phase != OraclePhase.Idle) return
-        _uiState.value = _uiState.value.copy(question = value.take(MAX_QUESTION))
+        _uiState.value = _uiState.value.copy(question = value.take(AiServicePolicy.MAX_QUESTION_CHARS))
     }
 
     /** Texto ditado é acrescentado à pergunta. Quem confirma a pergunta é o usuário. */
@@ -123,7 +124,7 @@ class OracleViewModel(
         val current = _uiState.value
         if (current.phase != OraclePhase.Idle) return
         val merged = listOf(current.question, spoken).filter(String::isNotBlank).joinToString(" ")
-        _uiState.value = current.copy(question = merged.take(MAX_QUESTION))
+        _uiState.value = current.copy(question = merged.take(AiServicePolicy.MAX_QUESTION_CHARS))
     }
 
     /**
@@ -312,7 +313,6 @@ class OracleViewModel(
     companion object {
         /** Mantém o identificador do modo: as estatísticas do hub já salvas continuam válidas. */
         const val MODE_ID = ORACLE_MODE_ID
-        const val MAX_QUESTION = 140
         /** Revelação mais longa: dá tempo para a animação criar o momento. */
         const val MIN_REVEAL_MILLIS = 1_500
         const val MAX_REVEAL_MILLIS = 1_900

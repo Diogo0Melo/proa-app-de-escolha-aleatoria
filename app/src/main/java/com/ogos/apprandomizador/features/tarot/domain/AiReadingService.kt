@@ -60,7 +60,7 @@ class AiReadingService(
     private suspend fun runAttempt(question: String?, draw: List<DrawnCard>, onRetry: (Int) -> Unit): AiReadingResult {
         val configured = settings.settingsSnapshot() ?: return AiReadingResult.Failure(AiServicePolicy.NOT_CONFIGURED)
         val key = settings.apiKey() ?: return AiReadingResult.Failure(AiServicePolicy.MISSING_KEY)
-        val prompt = PromptBuilder.build(question, draw)
+        val prompt = TarotPromptBuilder.build(question, draw)
         val raw = completeWithLlmRetry(client, configured, key, prompt, retryDelaysMillis, onRetry)
         val reading = ReadingJsonParser.parse(raw, draw) ?: return AiReadingResult.Failure(AiServicePolicy.INVALID_RESPONSE)
         return AiReadingResult.Success(reading, configured.model)

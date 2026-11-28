@@ -1,5 +1,7 @@
 package com.ogos.apprandomizador.features.tarot.domain
 
+import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
+
 class OfflineReadingInterpreter : ReadingInterpreter {
     override suspend fun interpret(question: String?, draw: List<DrawnCard>): Reading {
         require(draw.isNotEmpty()) { "A reading requires at least one drawn card" }
@@ -26,7 +28,7 @@ class OfflineReadingInterpreter : ReadingInterpreter {
             else -> "A combinação sugere equilibrar movimento e revisão, sem tratar os desafios como conclusões definitivas."
         }
         val questionContext = question?.trim()?.takeIf(String::isNotEmpty)
-            ?.let { " Considerando sua pergunta: “${it.take(140)}”." }.orEmpty()
+            ?.let { " Considerando sua pergunta: “${it.take(AiServicePolicy.MAX_QUESTION_CHARS)}”." }.orEmpty()
         val keywordContext = dominant?.let { " Um tema recorrente é $it." }.orEmpty()
         return Reading("$balance$keywordContext$questionContext", sections)
     }

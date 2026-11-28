@@ -3,6 +3,7 @@ package com.ogos.apprandomizador.features.tarot.ui
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
 import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.isAiReady
 import com.ogos.apprandomizador.core.entropy.EntropySource
@@ -84,7 +85,7 @@ class TarotViewModel(
 
     fun onQuestionChange(value: String) {
         if (_uiState.value.phase != TarotPhase.Idle) return
-        _uiState.value = _uiState.value.copy(question = value.take(140))
+        _uiState.value = _uiState.value.copy(question = value.take(AiServicePolicy.MAX_QUESTION_CHARS))
     }
 
     fun onSpreadChange(spread: Spread) {
