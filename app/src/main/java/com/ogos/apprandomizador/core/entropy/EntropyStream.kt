@@ -53,7 +53,6 @@ internal class EntropyStream(initialKey: ByteArray) {
         return out
     }
 
-    /** Avança a cadeia de hashes: a chave vira o hash dela mesma. */
     private fun advanceKey() {
         key = sha256(key)
         cursor = 0

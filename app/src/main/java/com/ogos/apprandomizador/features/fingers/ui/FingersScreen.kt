@@ -64,13 +64,8 @@ import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.features.fingers.domain.FingersDirection
 import kotlin.math.roundToInt
 
-/** Diâmetro da bolinha: folgado para sobrar cor em volta da ponta do dedo. */
 private val FINGER_SIZE = 150.dp
-
-/** Escala máxima da vencedora durante o pulso. */
 private const val PULSE_SCALE = 1.18f
-
-/** Opacidade das bolinhas que não venceram. */
 private const val DIMMED_ALPHA = 0.35f
 
 @Composable
@@ -181,7 +176,6 @@ private fun FingersInstructions(modifier: Modifier = Modifier) {
     }
 }
 
-/** Escolhe a versão animada só para a vencedora. As demais não rodam animação infinita. */
 @Composable
 private fun FingerBubble(finger: FingerState, index: Int, isWinner: Boolean, isDimmed: Boolean) {
     if (isWinner) {
