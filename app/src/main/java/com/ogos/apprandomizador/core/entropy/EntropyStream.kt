@@ -113,12 +113,6 @@ internal fun EntropyStream.nextIntInRange(min: Int, max: Int): Int {
     return min + uniformInt(max - min + 1)
 }
 
-/** Double uniforme em `[min, max]`. */
-internal fun EntropyStream.nextDoubleInRange(min: Double, max: Double): Double {
-    require(min <= max) { "min ($min) must not exceed max ($max)" }
-    return min + nextDouble() * (max - min)
-}
-
 internal const val MAX_REJECTION_ATTEMPTS = 8
 
 /**
@@ -149,14 +143,6 @@ internal fun spinSeedMaterial(
  */
 internal fun deriveSpinStream(seed: ByteArray, requestId: Long): EntropyStream =
     EntropyStream(sha256(tagged(seed, SPIN_STREAM_TAG, requestId)))
-
-/**
- * Fluxo separado para o embaralhamento da sequência de exibição. Domínio próprio
- * (tag distinta) para que os bytes usados no vencedor não reapareçam na ordem
- * dos cartões.
- */
-internal fun deriveShuffleStream(seed: ByteArray, requestId: Long): EntropyStream =
-    EntropyStream(sha256(tagged(seed, SHUFFLE_STREAM_TAG, requestId)))
 
 /**
  * Reconstrói o fluxo de embaralhamento a partir apenas da semente de 64 bits que
@@ -198,7 +184,6 @@ private fun tagged(seed: ByteArray, tag: Int, requestId: Long): ByteArray {
 }
 
 private const val SPIN_STREAM_TAG = 0x53_50_49_4E  // "SPIN"
-private const val SHUFFLE_STREAM_TAG = 0x53_48_46_54  // "SHFT"
 
 internal fun sha256(input: ByteArray): ByteArray =
     MessageDigest.getInstance("SHA-256").digest(input)

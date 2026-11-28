@@ -47,8 +47,6 @@ object ColorUtils {
         0xFFB07A50L to 0xFF6B4226L
     )
 
-    fun paletteSize(): Int = PALETTE.size
-
     fun palettePair(index: Int): Pair<Long, Long> =
         PALETTE[((index % PALETTE.size) + PALETTE.size) % PALETTE.size]
 
@@ -126,7 +124,4 @@ object ColorUtils {
         0xFFB91C1CL,
         0xFF450A0AL
     )
-
-    // Brightness ~1.15 sem RenderEffect (minSdk 27)
-    fun brighten(argb: Long): Long = lerpArgb(argb, WHITE_ARGB, 0.15f)
 }
