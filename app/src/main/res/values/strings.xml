@@ -47,6 +47,14 @@
     <string name="question_not_saved">Opcional: sua pergunta não é salva.</string>
     <string name="items_count">Itens: %1$d</string>
     <string name="uses_count">Usos: %1$d</string>
+    <plurals name="list_card_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d itens</item>
+    </plurals>
+    <plurals name="list_card_uses_count">
+        <item quantity="one">%1$d uso</item>
+        <item quantity="other">%1$d usos</item>
+    </plurals>
     <string name="last_use">Último uso: %1$s</string>
     <string name="created_at">Criado em: %1$s</string>
     <string name="edit_item">Editar esse item</string>
