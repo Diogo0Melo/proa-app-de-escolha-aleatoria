@@ -1,6 +1,7 @@
 package com.ogos.apprandomizador.core.ui.navigation
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
 import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import androidx.compose.animation.fadeIn
@@ -94,6 +95,7 @@ fun AppNavigation(
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val randomizeList = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
         val randomizeEntry = remember(navBackStackEntry) {
             navController.getBackStackEntry(Routes.RANDOMIZE_FULL)
@@ -105,8 +107,7 @@ fun AppNavigation(
     } else {
         null
     }
-    val showTopBar = currentRoute != Routes.LIST_CREATE && currentRoute != Routes.LIST_EDIT
-    val topBarState = remember(currentRoute, randomizeList, navController) {
+    val topBarState = remember(currentRoute, randomizeList, navController, backDispatcher) {
         when {
             currentRoute == Routes.HOME_RANDOMIZE || currentRoute == null -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
@@ -197,6 +198,18 @@ fun AppNavigation(
                 onBackClick = { navController.popBackStack() }
             )
 
+            currentRoute == Routes.LIST_CREATE -> TopBarState(
+                titleRes = R.string.list_editor_create_title,
+                showBackButton = false,
+                onBackClick = { backDispatcher?.onBackPressed() }
+            )
+
+            currentRoute == Routes.LIST_EDIT -> TopBarState(
+                titleRes = R.string.list_editor_edit_title,
+                showBackButton = false,
+                onBackClick = { backDispatcher?.onBackPressed() }
+            )
+
             currentRoute.startsWith("${Routes.RANDOMIZE_ROUTE}/") -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
                 title = randomizeList?.topic,
@@ -219,9 +232,7 @@ fun AppNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (showTopBar) {
-                TopBar(state = topBarState)
-            }
+            TopBar(state = topBarState)
         },
         bottomBar = {
             if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(

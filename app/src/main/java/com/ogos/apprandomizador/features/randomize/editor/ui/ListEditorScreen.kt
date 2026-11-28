@@ -209,19 +209,6 @@ fun ListEditorScreen(
         ) {
             item(key = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        text = stringResource(
-                            if (uiState.isEditMode) {
-                                R.string.list_editor_edit_title
-                            } else {
-                                R.string.list_editor_create_title
-                            }
-                        ),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = stringResource(R.string.list_editor_topic_label),
