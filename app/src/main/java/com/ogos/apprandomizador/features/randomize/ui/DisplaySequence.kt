@@ -6,6 +6,11 @@ import com.ogos.apprandomizador.features.randomize.ui.component.MAX_DISPLAY_SLOT
 
 private const val MIN_SEQUENCE_SLOTS = 4
 
+internal data class DisplaySlot(
+    val itemIndex: Int,
+    val item: RaffleItem,
+)
+
 /**
  * Builds the per-spin display sequence handed to the wheel.
  *
@@ -17,19 +22,20 @@ private const val MIN_SEQUENCE_SLOTS = 4
  *
  * Ordering comes from [randomBound] when supplied — a uniform integer generator
  * backed by the spin's cryptographic stream, so the card order is part of the
- * same chance as the winner. With no generator (idle state, unit tests) it falls
- * back to the platform shuffle.
+ * same chance as the winner. With no generator (idle state) it preserves the
+ * list order deterministically.
  */
 internal fun buildDisplaySequence(
     items: List<RaffleItem>,
     target: RaffleItem?,
     maxDisplaySlots: Int = MAX_DISPLAY_SLOTS,
     randomBound: ((Int) -> Int)? = null
-): List<RaffleItem> {
+): List<DisplaySlot> {
     if (items.isEmpty()) return emptyList()
 
     if (items.size <= maxDisplaySlots) {
-        val base = shuffleOf(items, randomBound)
+        val orderedIndices = orderOf(items.indices.toList(), randomBound)
+        val base = orderedIndices.map { DisplaySlot(it, items[it]) }
         if (base.size >= MIN_SEQUENCE_SLOTS) return base
         return buildList {
             while (size < MIN_SEQUENCE_SLOTS) {
@@ -39,22 +45,26 @@ internal fun buildDisplaySequence(
     }
 
     if (target == null) {
-        return shuffleOf(items, randomBound).take(maxDisplaySlots)
+        return orderOf(items.indices.toList(), randomBound)
+            .take(maxDisplaySlots)
+            .map { DisplaySlot(it, items[it]) }
     }
 
     val targetIndex = items.indexOf(target)
     if (targetIndex < 0) {
-        return shuffleOf(items, randomBound).take(maxDisplaySlots)
+        return orderOf(items.indices.toList(), randomBound)
+            .take(maxDisplaySlots)
+            .map { DisplaySlot(it, items[it]) }
     }
 
-    val otherIndices = shuffleOf(
+    val otherIndices = orderOf(
         items.indices.filter { it != targetIndex },
         randomBound
     ).take(maxDisplaySlots - 1)
 
-    return shuffleOf(listOf(targetIndex) + otherIndices, randomBound).map { items[it] }
+    return orderOf(listOf(targetIndex) + otherIndices, randomBound)
+        .map { DisplaySlot(it, items[it]) }
 }
 
-/** Embaralha por [randomBound] quando houver fluxo criptográfico; senão, o padrão. */
-private fun <T> shuffleOf(source: List<T>, randomBound: ((Int) -> Int)?): List<T> =
-    if (randomBound != null) cryptoShuffled(source, randomBound) else source.shuffled()
+private fun <T> orderOf(source: List<T>, randomBound: ((Int) -> Int)?): List<T> =
+    if (randomBound != null) cryptoShuffled(source, randomBound) else source

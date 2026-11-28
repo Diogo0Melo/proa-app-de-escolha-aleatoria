@@ -48,7 +48,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(MainViewModel::class.java) ->
                 MainViewModel(repository, dataStoreManager, defaultInitialization) as T
             modelClass.isAssignableFrom(RandomizeViewModel::class.java) ->
-                RandomizeViewModel(repository, entropySource) as T
+                RandomizeViewModel(repository, entropySource, dataStoreManager) as T
             modelClass.isAssignableFrom(FingersViewModel::class.java) ->
                 FingersViewModel(
                     entropySource = entropySource,
