@@ -35,20 +35,6 @@ import kotlin.math.sin
  * decidido antes — a roda é encenação.
  */
 
-/** Faixa uniforme do percurso, em cartas, independente do tamanho da lista. */
-internal const val TRAVEL_MIN_SLOTS = 18
-internal const val TRAVEL_MAX_SLOTS = 28
-
-/** Orçamento de tempo do giro. */
-internal const val SPIN_DURATION_MIN_MS = 2500
-internal const val SPIN_DURATION_MAX_MS = 3500
-
-/** Vacilo: amplitude em cartas, "frequência" em ciclos completos da janela. */
-internal const val HESITATION_AMPLITUDE_MIN = 0.22f
-internal const val HESITATION_AMPLITUDE_MAX = 0.40f
-internal const val HESITATION_CYCLES_MIN = 3.5f
-internal const val HESITATION_CYCLES_MAX = 6f
-
 /** Micro-assentamento: respiração amortecida da carta central. */
 internal const val SETTLE_SCALE_AMPLITUDE = 0.04f
 internal const val SETTLE_BOB_SLOTS = 0.05f
