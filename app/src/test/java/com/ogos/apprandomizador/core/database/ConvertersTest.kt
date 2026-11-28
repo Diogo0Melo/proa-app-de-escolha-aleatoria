@@ -25,4 +25,16 @@ class ConvertersTest {
         assertNull(converters.fromInstant(null))
         assertNull(converters.toInstant(null))
     }
+
+    @Test fun `json antigo sem campo enabled decodifica item como ativo`() {
+        val jsonAntigo = """[{"name":"Sim","color":1},{"name":"Não","color":2,"enabled":false}]"""
+        val decoded = converters.toRaffleItemList(jsonAntigo)
+        assertEquals(
+            listOf(
+                RaffleItem("Sim", 1L, enabled = true),
+                RaffleItem("Não", 2L, enabled = false),
+            ),
+            decoded,
+        )
+    }
 }

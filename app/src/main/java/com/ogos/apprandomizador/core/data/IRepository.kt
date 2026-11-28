@@ -11,6 +11,8 @@ interface IRepository : IRouletteSource {
     suspend fun delete(item: ItemList)
     suspend fun deleteById(id: Long)
     override fun getItemFlow(id: Long): Flow<ItemList?>
+    suspend fun setItemEnabled(listId: Long, index: Int, enabled: Boolean)
+    suspend fun setAllEnabled(listId: Long, enabled: Boolean)
     suspend fun recordDraw(listId: Long, itemName: String)
     fun getDrawHistory(itemListId: Long): Flow<List<DrawHistoryEntry>>
 }
