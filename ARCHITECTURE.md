@@ -136,7 +136,7 @@ Não existe import de uma feature para outra. O que for compartilhado sobe para 
 
 ## Testes
 
-Mínimo necessário, com orçamento fechado de 60 casos verificado por `verifyTestBudget`. Teste só onde um erro seria **silencioso e caro**: lógica de `domain/` com semente fixa, migração do Room e leitura de dados já gravados (`StoredOutcome` e afins). O que não se testa está em `AGENTS.md`.
+Mínimo necessário, com teto dinâmico de `linhas úteis de src/main / 200 + 1` (arredondado para cima, piso 10), verificado ao fim de cada task `Test`. Teste só onde um erro seria **silencioso e caro**: lógica de `domain/` com semente fixa, migração do Room e leitura de dados já gravados (`StoredOutcome` e afins). O que não se testa está em `AGENTS.md`.
 
 - A árvore de testes espelha a de produção: `app/src/test/.../core` e `.../features`; idem em `androidTest`. Nada de teste na raiz do pacote.
 - `MainDispatcherRule` mora em `test/core/testing/` e serve aos ViewModels que forem testados.
