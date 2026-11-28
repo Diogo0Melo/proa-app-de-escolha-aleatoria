@@ -35,8 +35,8 @@ import kotlin.math.sin
  * decidido antes — a roda é encenação.
  */
 
-/** Faixa do percurso, em cartas. Escalada pelo tamanho da lista em produção. */
-internal const val TRAVEL_MIN_SLOTS = 10
+/** Faixa uniforme do percurso, em cartas, independente do tamanho da lista. */
+internal const val TRAVEL_MIN_SLOTS = 18
 internal const val TRAVEL_MAX_SLOTS = 28
 
 /** Orçamento de tempo do giro. */

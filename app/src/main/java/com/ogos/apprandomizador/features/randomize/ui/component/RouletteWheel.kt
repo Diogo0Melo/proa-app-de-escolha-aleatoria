@@ -35,6 +35,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,16 +73,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-internal const val MAX_DISPLAY_SLOTS = 24
-
 // Física do giro: ver SpinMotion.kt. O roteiro (percurso, excesso, vacilo,
 // duração) é sorteado por rodada a partir do mesmo fluxo criptográfico do
 // vencedor; a curva é amostrada quadro a quadro dentro da coroutine do driver.
-
-// Fracão do percurso reservada ao cruzeiro em listas curtas: listas pequenas
-// giram menos cartas absolutas, então o percurso é escalado pelo tamanho.
-private const val TRAVEL_SIZE_REFERENCE = MAX_DISPLAY_SLOTS.toFloat()
-private const val TRAVEL_SIZE_FLOOR = 0.4f
 
 // Probabilidade do excesso: ~45% dos giros param exatamente no ponto, ~33%
 // passam 1 carta, ~22% passam 2. Sorteado do fluxo, nunca de padrão fixo.
@@ -227,22 +221,24 @@ private fun buildSpinPlan(
     val slots = max(1, totalSlots)
     val currentInt = startPosition.roundToInt()
 
-    // Percurso assimétrico 10..28 cartas, escalado pelo tamanho da roda: listas
-    // curtas giram menos cartas absolutas (mas ainda várias voltas), listas
-    // cheias têm o alcance completo. Nunca o mesmo número duas vezes seguidas,
-    // porque a unidade vem do fluxo criptográfico da rodada.
-    val sizeScale = (slots / TRAVEL_SIZE_REFERENCE).coerceIn(TRAVEL_SIZE_FLOOR, 1f)
-    val travelCeiling = TRAVEL_MIN_SLOTS +
-        (TRAVEL_MAX_SLOTS - TRAVEL_MIN_SLOTS) * sizeScale
-    val travel = (TRAVEL_MIN_SLOTS + cosmetics.travelUnit * (travelCeiling - TRAVEL_MIN_SLOTS))
+    // Percurso uniforme em cartas (TRAVEL_MIN_SLOTS..TRAVEL_MAX_SLOTS),
+    // independente do tamanho da lista, para manter velocidade e ritmo
+    // consistentes entre roletas pequenas e grandes.
+    val travel = (TRAVEL_MIN_SLOTS + cosmetics.travelUnit * (TRAVEL_MAX_SLOTS - TRAVEL_MIN_SLOTS))
         .roundToInt()
         .coerceIn(TRAVEL_MIN_SLOTS, TRAVEL_MAX_SLOTS)
 
-    // Correção modular idêntica à da onda 1: o resultado é fixo, a roda é teatro.
     val rawTarget = currentInt + travel
     val remainder = ((rawTarget % slots) + slots) % slots
     val delta = ((winnerIndex - remainder) % slots + slots) % slots
-    val winner = (rawTarget + delta).toFloat()
+    val forward = rawTarget + delta
+    val backward = forward - slots
+    val minTarget = currentInt + TRAVEL_MIN_SLOTS
+    val winner = if (backward >= minTarget && (forward - rawTarget) > (rawTarget - backward)) {
+        backward.toFloat()
+    } else {
+        forward.toFloat()
+    }
 
     // Excesso probabilístico: ~45% param no ponto, ~33% passam 1 carta, ~22% 2.
     val overshoot = when {
@@ -422,7 +418,7 @@ internal fun RouletteWheel(
         onSpinFinished()
     }
 
-    BoxWithConstraints(modifier.background(LocalRouletteBackground.current)) {
+    BoxWithConstraints(modifier.clipToBounds().background(LocalRouletteBackground.current)) {
         if (totalItems > 0) {
             val containerHeightPx = constraints.maxHeight.toFloat()
             // Altura do cartão: base 104dp, teto responsivo (11% do container),
