@@ -23,7 +23,7 @@ com.ogos.apprandomizador
 ├── RandomApplication.kt            ← cria o AppContainer
 ├── core/
 │   ├── ai/
-│   │   ├── domain/                 LlmClient, AiSettingsRepository, LlmRetry, ApiErrorMapper, SecretStore
+│   │   ├── domain/                 LlmClient, AiSettingsRepository, LlmRetry, ApiErrorMapper, SecretStore, AiServicePolicy, UntrustedText
 │   │   └── data/                   OpenAiCompatibleClient, AiSettingsDataStore, KeystoreSecretStore
 │   ├── data/                       IRepository, IRouletteSource, IDefaultInitialization
 │   ├── database/                   AppDatabase (Room), DAOs, Converters
@@ -32,16 +32,16 @@ com.ogos.apprandomizador
 │   ├── entropy/                    EntropySource, SecureEntropySource, EntropyStream, MonotonicClock
 │   ├── model/                      RaffleItem, ItemList, DrawHistoryEntry
 │   ├── outcome/                    StoredOutcome, IOracleRepository, OracleRepository
-│   └── ui/                         MainViewModel, navigation (AppNavigation ← composition root), theme, component, format, voice
+│   └── ui/                         MainViewModel, navigation (AppNavigation ← composition root), theme, component, format, voice (SpeechChunking)
 └── features/
     ├── ai_settings/  ui/
     ├── fingers/      domain/, ui/
     ├── hub/          ui/           ← ModeCatalog (catálogo de modos)
-    ├── oracle/       domain/, ui/
+    ├── oracle/       domain/, ui/ (OracleSpeechText)
     │   └── history/  domain/, data/, ui/   ← subfeature: histórico do Oráculo (lê o mesmo banco)
-    ├── randomize/    data/, domain/, ui/
+    ├── randomize/    data/, domain/, ui/ (component/SpinCurves)
     ├── settings/     ui/
-    └── tarot/        data/, domain/, ui/
+    └── tarot/        data/, domain/ (AiReadingService, TarotPromptBuilder), ui/ (TarotSetup, TarotReading, TarotSpeechText)
 ```
 
 ## Estrutura de uma feature
@@ -98,6 +98,8 @@ Id e rota, depois de publicados, nunca mudam (ver *Compatibilidade*).
 | `EntropySource` | `core/entropy` | `core/entropy/SecureEntropySource` |
 | `DeckProvider` / `ReadingInterpreter` | `features/tarot/domain` | `FullTarotDeck` / `OfflineReadingInterpreter` |
 
+Convenção de nomes: interfaces existentes com prefixo `I` são mantidas; interfaces novas seguem sem prefixo.
+
 ## Fluxo de dados
 
 ```
@@ -130,7 +132,7 @@ Por padrão não se renomeia: um nome gravado antigo custa só um pouco de confu
 
 Não existe import de uma feature para outra. O que for compartilhado sobe para o `core/`, extraindo o **contrato**, não a implementação específica. Casos já resolvidos:
 
-- constantes de política de IA: `core/ai/domain/AiServicePolicy.kt` (antes estavam no tarot);
+- constantes de política de IA e sanitização de prompt: `core/ai/domain/AiServicePolicy.kt` e `core/ai/domain/UntrustedText.kt`;
 - matemática de cor: `core/ui/format/ColorUtils.kt` (antes estava na roleta);
 - contratos de repositório, entropia e IA: `core/data`, `core/entropy`, `core/ai/domain`.
 
