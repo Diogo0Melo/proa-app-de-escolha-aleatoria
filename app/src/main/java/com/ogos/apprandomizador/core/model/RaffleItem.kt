@@ -7,6 +7,7 @@ data class RaffleItem(
     val name: String,
     val color: Long,
     val enabled: Boolean = true,
+    val quantity: Int = 1,
 ) {
     fun isBlank(): Boolean {
         return name.isBlank() || color == 0L

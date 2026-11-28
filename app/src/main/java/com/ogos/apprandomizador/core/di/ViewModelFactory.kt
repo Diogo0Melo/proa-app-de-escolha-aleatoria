@@ -11,6 +11,8 @@ import com.ogos.apprandomizador.core.data.IRouletteSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.entropy.MonotonicClock
 import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.outcome.IOracleRepository
 import com.ogos.apprandomizador.core.ui.MainViewModel
 import com.ogos.apprandomizador.features.fingers.ui.FingersViewModel
@@ -25,6 +27,7 @@ import com.ogos.apprandomizador.features.hub.ui.ModesHubViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
+import com.ogos.apprandomizador.features.randomize.editor.ui.ListEditorViewModel
 import com.ogos.apprandomizador.features.oracle.history.domain.IOracleHistoryRepository
 import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryViewModel
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
@@ -43,7 +46,8 @@ class ViewModelFactory(
     private val aiClient: LlmClient,
     private val oracleAiService: IOracleAiService,
     private val oracleHistoryRepository: IOracleHistoryRepository,
-    private val monotonicClock: MonotonicClock = AndroidMonotonicClock
+    private val monotonicClock: MonotonicClock = AndroidMonotonicClock,
+    private val wallClock: WallClock = SystemWallClock,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -52,6 +56,8 @@ class ViewModelFactory(
                 MainViewModel(repository, appSettings, defaultInitialization) as T
             modelClass.isAssignableFrom(RandomizeViewModel::class.java) ->
                 RandomizeViewModel(repository, entropySource, rouletteSettings) as T
+            modelClass.isAssignableFrom(ListEditorViewModel::class.java) ->
+                ListEditorViewModel(repository, entropySource, wallClock) as T
             modelClass.isAssignableFrom(FingersViewModel::class.java) ->
                 FingersViewModel(
                     entropySource = entropySource,

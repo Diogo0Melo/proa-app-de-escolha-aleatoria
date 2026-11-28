@@ -15,6 +15,9 @@ object Routes {
     const val SETTINGS_VOICE = "settings_voice"
     const val RANDOMIZE_ROUTE = "randomize_route"
     const val RANDOMIZE_FULL = "randomize_route/{itemID}"
+    const val LIST_CREATE = "list_create"
+    const val LIST_EDIT = "list_edit/{listId}"
 
     fun randomizeWithId(id: Long) = "randomize_route/$id"
+    fun listEdit(id: Long) = "list_edit/$id"
 }

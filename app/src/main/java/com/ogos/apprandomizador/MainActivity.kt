@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
                     aiClient = app.container.llmClient,
                     oracleAiService = app.container.oracleAiService,
                     oracleHistoryRepository = app.container.oracleHistoryRepository,
-                    monotonicClock = AndroidMonotonicClock
+                    monotonicClock = AndroidMonotonicClock,
+                    wallClock = app.container.wallClock
                 )
             }
             val mainViewModel: MainViewModel = viewModel(factory = factory)

@@ -28,12 +28,14 @@ internal fun buildDisplaySequence(
 ): List<DisplaySlot> {
     if (items.isEmpty()) return emptyList()
 
-    val orderedIndices = if (randomBound != null) {
-        cryptoShuffled(items.indices.toList(), randomBound)
-    } else {
-        items.indices.toList()
+    val expandedSlots = items.flatMapIndexed { index, item ->
+        List(item.quantity.coerceAtLeast(1)) { DisplaySlot(index, item) }
     }
-    val base = orderedIndices.map { DisplaySlot(it, items[it]) }
+    val base = if (randomBound != null) {
+        cryptoShuffled(expandedSlots, randomBound)
+    } else {
+        expandedSlots
+    }
     if (base.size >= MIN_SEQUENCE_SLOTS) return base
     return buildList {
         while (size < MIN_SEQUENCE_SLOTS) {

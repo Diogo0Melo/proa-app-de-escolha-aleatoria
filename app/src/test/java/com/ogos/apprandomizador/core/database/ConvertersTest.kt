@@ -37,4 +37,16 @@ class ConvertersTest {
             decoded,
         )
     }
+
+    @Test fun `json antigo sem quantity decodifica com quantity igual a 1`() {
+        val jsonAntigo = """[{"name":"A","color":1,"enabled":true},{"name":"B","color":2,"quantity":3}]"""
+        val decoded = converters.toRaffleItemList(jsonAntigo)
+        assertEquals(
+            listOf(
+                RaffleItem("A", 1L, enabled = true, quantity = 1),
+                RaffleItem("B", 2L, enabled = true, quantity = 3),
+            ),
+            decoded,
+        )
+    }
 }

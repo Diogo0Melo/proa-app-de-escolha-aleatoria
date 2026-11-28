@@ -9,7 +9,8 @@ import com.ogos.apprandomizador.features.randomize.ui.component.ListCollection
 @Composable
 fun HomeShuffleViewRoute(
     viewModel: RandomizeViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEditList: (Long) -> Unit = {},
 ) {
 
     val allItemsList = viewModel.getAllItems().collectAsStateWithLifecycle(initialValue = emptyList()).value
@@ -17,7 +18,8 @@ fun HomeShuffleViewRoute(
     ListCollection(
         modifier = modifier,
         allItemsList = allItemsList,
-        onNavigateToActive = {}
+        onNavigateToActive = {},
+        onEdit = onEditList,
     )
 }
 
