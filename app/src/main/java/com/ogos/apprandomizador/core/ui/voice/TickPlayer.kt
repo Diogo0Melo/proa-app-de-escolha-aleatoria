@@ -7,12 +7,12 @@ import android.util.Log
 import androidx.annotation.RawRes
 
 /**
- * Lightweight SoundPool wrapper for short UI sound effects.
- * Uses USAGE_ASSISTANCE_SONIFICATION — no audio focus needed.
+ * Lightweight SoundPool wrapper for short UI/game sound effects.
+ * Uses USAGE_GAME + CONTENT_TYPE_SONIFICATION so effects route to the media stream.
  */
 class TickPlayer(context: Context, @RawRes tickRes: Int) {
 
-    private companion object {
+    companion object {
         // Faixa util para o tick: 0.8f soa mais grave e lento, 1.2f mais agudo
         // e apressado. Fora disso o som degrada de forma perceptivel.
         const val MIN_PITCH = 0.8f
@@ -20,10 +20,10 @@ class TickPlayer(context: Context, @RawRes tickRes: Int) {
     }
 
     private val soundPool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(2)
+        .setMaxStreams(6)
         .setAudioAttributes(
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
         )

@@ -47,18 +47,17 @@ import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.theme.LocalRouletteBackground
 import com.ogos.apprandomizador.features.randomize.domain.SpinCosmetics
+import com.ogos.apprandomizador.core.ui.voice.TickPlayer
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.tan
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal const val MAX_DISPLAY_SLOTS = 24
-internal const val WHEEL_FULL_TURNS = 2
 
 // Física do giro: ver SpinMotion.kt. O roteiro (percurso, excesso, vacilo,
 // duração) é sorteado por rodada a partir do mesmo fluxo criptográfico do
@@ -145,48 +144,6 @@ private fun ramp(keys: FloatArray, values: FloatArray, x: Float): Float {
 private fun rampBeyond(keys: FloatArray, values: FloatArray, beyond: Float, x: Float): Float =
     if (x > keys.last()) beyond else ramp(keys, values, x)
 
-internal object RouletteMath {
-
-    // O cilindro renderiza a sequência de exibição 1:1; o teto de 24 slots
-    // (MAX_DISPLAY_SLOTS) é garantido a montante por quem monta a sequência.
-    fun totalSlots(itemCount: Int): Int = itemCount
-
-    fun thetaDegrees(totalSlots: Int): Float = 360f / totalSlots
-
-    // R = (altura + gap) / (2 * tan(θ/2)) — gap cria respiro entre cartões
-    // (mantido por contrato de teste; o render atual usa pitch uniforme, não raio)
-    fun radiusPx(slotHeightPx: Float, thetaDegrees: Float): Float {
-        val halfThetaRad = Math.toRadians(thetaDegrees.toDouble() / 2.0)
-        return slotHeightPx / (2f * tan(halfThetaRad).toFloat())
-    }
-
-    fun normalizeDegrees(angleDegrees: Float): Float {
-        val m = angleDegrees % 360f
-        return when {
-            m > 180f -> m - 360f
-            m <= -180f -> m + 360f
-            else -> m
-        }
-    }
-
-    // Ângulo absoluto que coloca targetSlot no centro, garantindo >= fullTurns voltas
-    fun targetAngle(
-        currentAngle: Float,
-        targetSlot: Int,
-        totalSlots: Int,
-        fullTurns: Int
-    ): Float {
-        val theta = thetaDegrees(totalSlots)
-        val turns = max(2, fullTurns)
-        val desired = (targetSlot * theta) % 360f
-        val cur = currentAngle % 360f
-        var delta = (desired - cur) % 360f
-        if (delta < 0f) delta += 360f
-        return currentAngle + turns * 360f + delta
-    }
-
-}
-
 // Dados visuais ESTÁTICOS por item do sequência: brush de repouso + classe de
 // texto. Computados uma vez por mudança de sequência (nunca por frame).
 private class ShellVisuals(val brush: Brush, val lightBase: Boolean)
@@ -222,10 +179,17 @@ private class SpinRuntime {
         val active = plan ?: return 1f
         if (startNanos < 0L) return 1f
         val elapsed = nowNanos - startNanos
-        if (elapsed <= 0L) return TICK_PITCH_MAX
+        if (elapsed <= 0L) return TickPlayer.MAX_PITCH
         val t = if (elapsed >= durationNanos) 1f
         else elapsed.toFloat() / durationNanos.toFloat()
         return tickPitchForSpeed(normalizedAdvanceSpeed(active, t))
+    }
+
+    /** Suprime o tick nos últimos 80 ms do giro para não encavalar com o som de pouso. */
+    fun isNearLanding(nowNanos: Long): Boolean {
+        if (plan == null || startNanos < 0L) return false
+        val elapsed = nowNanos - startNanos
+        return elapsed >= durationNanos - 80_000_000L
     }
 }
 
@@ -290,6 +254,7 @@ fun RouletteWheel(
     centerHighlighted: Boolean,
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((pitch: Float) -> Unit)? = null,
+    onLanded: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -305,6 +270,7 @@ fun RouletteWheel(
     val spinRuntime = remember { SpinRuntime() }
 
     val currentOnSlotCrossed by rememberUpdatedState(onSlotCrossed)
+    val currentOnLanded by rememberUpdatedState(onLanded)
 
     // Âncora discreta das shells: floor(pos - 4.5). Muda só em cruzamentos de
     // slot (~uma vez por unidade de position), nunca por frame.
@@ -328,8 +294,11 @@ fun RouletteWheel(
             .map { pos -> ((pos.roundToInt()) % totalItems + totalItems) % totalItems }
             .distinctUntilChanged()
             .collect {
-                val pitch = spinRuntime.currentPitch(System.nanoTime())
-                currentOnSlotCrossed?.invoke(pitch)
+                val nowNanos = System.nanoTime()
+                if (!spinRuntime.isNearLanding(nowNanos)) {
+                    val pitch = spinRuntime.currentPitch(nowNanos)
+                    currentOnSlotCrossed?.invoke(pitch)
+                }
             }
     }
 
@@ -389,6 +358,7 @@ fun RouletteWheel(
             spinRuntime.end()
         }
         justLanded = true  // pouso completo — assentamento pode disparar
+        currentOnLanded?.invoke()
         onSpinFinished()
     }
 
@@ -405,8 +375,7 @@ fun RouletteWheel(
             // slotHeight = altura do cartão + gap → pitch uniforme do carrossel
             val slotHeightPx = cardHeightPx + gapPx
             val pitchPx = slotHeightPx * PITCH_MULTIPLIER
-            // RouletteMath.radiusPx permanece disponível por compatibilidade, mas
-            // o render usa uma pilha plana com pitch uniforme.
+            // O render usa uma pilha plana com pitch uniforme.
             // Conversão dp uma única vez por mudança de métricas (não por frame)
             val cardHeightDp = with(density) { cardHeightPx.toDp() }
 
