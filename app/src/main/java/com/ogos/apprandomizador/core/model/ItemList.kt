@@ -11,7 +11,7 @@ data class ItemList(
     val items: List<RaffleItem> = listOf(),
     val uses: Int = 0,
     val lastUsedAt: Instant? = null,
-    val createdAt: Instant = Instant.now(),
+    val createdAt: Instant,
 ) {
     val enabledItems: List<RaffleItem>
         get() = items.filter { it.enabled }

@@ -91,15 +91,9 @@ fun RandomizeViewRoute(
     val isDragging by viewModel.isInteracting.collectAsState()
     val itemList by viewModel.currentItemList.collectAsState()
     val spinTarget by viewModel.spinTarget.collectAsState()
-    val color = MaterialTheme.colorScheme.primary.toArgb().toLong()
     val onPerformRoll = { viewModel.performRoll() }
     LaunchedEffect(itemID) {
         viewModel.setCurrentItem(itemID)
-    }
-    LaunchedEffect(color) {
-        if (viewModel.currentItemList.value.uses == 0) {
-            viewModel.defaultText(defaultString = context.getString(R.string.default_shuffle_text), color = color)
-        }
     }
     val onSlotCrossed: ((Float) -> Unit)? = if ((isSpinning || isDragging) && soundEnabled) {
         { pitch -> tickPlayer.play(volume = 1f, pitch = pitch) }
@@ -404,6 +398,7 @@ private fun RandomizeViewPreview() {
                 RaffleItem("Gamma", 0xFFD6E024, enabled = false),
                 RaffleItem("Delta", 0xFFD27024),
             ),
+            createdAt = java.time.Instant.EPOCH,
         ),
         spinTarget = null,
         onPerformRoll = { },

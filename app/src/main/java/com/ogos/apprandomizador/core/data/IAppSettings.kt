@@ -1,0 +1,23 @@
+package com.ogos.apprandomizador.core.data
+
+import kotlinx.coroutines.flow.Flow
+
+interface IAppSettings {
+    val needsSeed: Flow<Boolean>
+    suspend fun markSeeded()
+
+    val themeMode: Flow<String>
+    suspend fun saveThemeMode(mode: String)
+
+    val isSoundOn: Flow<Boolean>
+    suspend fun saveSoundOn(enabled: Boolean)
+
+    val speechRate: Flow<Float>
+    suspend fun saveSpeechRate(rate: Float)
+
+    val autoTts: Flow<Boolean>
+    suspend fun saveAutoTts(enabled: Boolean)
+
+    val rouletteResetOnEnter: Flow<Boolean>
+    suspend fun saveRouletteResetOnEnter(enabled: Boolean)
+}

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IRouletteSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.map
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
-class DataStoreManager(private val context: Context) : IRouletteSettings {
+class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSettings {
     private val dataStore = context.dataStore
 
     companion object {
@@ -26,62 +27,62 @@ class DataStoreManager(private val context: Context) : IRouletteSettings {
     }
 
     /** Marca o conteúdo inicial como semeado. Depois disso a inicialização não roda de novo. */
-    suspend fun markSeeded() {
+    override suspend fun markSeeded() {
         dataStore.edit {
             it[IS_FIRST_TIME] = false
         }
     }
 
     /** true enquanto o conteúdo inicial não foi semeado. A chave gravada mantém o nome antigo para não re-semear quem já usa o app. */
-    val needsSeed: Flow<Boolean> = dataStore.data.map {
+    override val needsSeed: Flow<Boolean> = dataStore.data.map {
         it[IS_FIRST_TIME] ?: true
     }
 
-    val themeMode: Flow<String> = dataStore.data.map {
+    override val themeMode: Flow<String> = dataStore.data.map {
         it[THEME_MODE] ?: "system"
     }
 
-    suspend fun saveThemeMode(mode: String) {
+    override suspend fun saveThemeMode(mode: String) {
         dataStore.edit {
             it[THEME_MODE] = mode
         }
     }
 
-    val isSoundOn: Flow<Boolean> = dataStore.data.map {
+    override val isSoundOn: Flow<Boolean> = dataStore.data.map {
         it[IS_SOUND_ON] ?: true
     }
 
-    suspend fun saveSoundOn(enabled: Boolean) {
+    override suspend fun saveSoundOn(enabled: Boolean) {
         dataStore.edit {
             it[IS_SOUND_ON] = enabled
         }
     }
 
-    val speechRate: Flow<Float> = dataStore.data.map {
+    override val speechRate: Flow<Float> = dataStore.data.map {
         (it[SPEECH_RATE] ?: 1.0f).coerceIn(0.5f, 1.5f)
     }
 
-    suspend fun saveSpeechRate(rate: Float) {
+    override suspend fun saveSpeechRate(rate: Float) {
         dataStore.edit {
             it[SPEECH_RATE] = rate.coerceIn(0.5f, 1.5f)
         }
     }
 
-    val autoTts: Flow<Boolean> = dataStore.data.map {
+    override val autoTts: Flow<Boolean> = dataStore.data.map {
         it[AUTO_TTS] ?: false
     }
 
-    suspend fun saveAutoTts(enabled: Boolean) {
+    override suspend fun saveAutoTts(enabled: Boolean) {
         dataStore.edit {
             it[AUTO_TTS] = enabled
         }
     }
 
-    val rouletteResetOnEnter: Flow<Boolean> = dataStore.data.map {
+    override val rouletteResetOnEnter: Flow<Boolean> = dataStore.data.map {
         it[ROULETTE_RESET_ON_ENTER] ?: false
     }
 
-    suspend fun saveRouletteResetOnEnter(enabled: Boolean) {
+    override suspend fun saveRouletteResetOnEnter(enabled: Boolean) {
         dataStore.edit {
             it[ROULETTE_RESET_ON_ENTER] = enabled
         }
