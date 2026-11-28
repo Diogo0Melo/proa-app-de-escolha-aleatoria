@@ -171,7 +171,7 @@
     <string name="settings_sound_title">Som</string>
     <string name="settings_sound_subtitle">Efeitos sonoros ao girar a roleta e virar as cartas</string>
     <string name="settings_roulette_reset_title">Resetar roleta ao entrar</string>
-    <string name="settings_roulette_reset_subtitle">Desligado: a roleta mantém os itens desativados. Ligado: todos voltam a ativos ao abrir a roleta.</string>
+    <string name="settings_roulette_reset_subtitle">Desligado: mantém itens desativados. Ligado: reativa todos ao abrir a roleta.</string>
     <string name="settings_appearance_title">Aparência e tema</string>
     <string name="settings_appearance_subtitle">Tema do sistema, claro, escuro ou AMOLED</string>
     <string name="settings_appearance_hint">Escolha como o Aleastra deve se adaptar às cores do seu aparelho.</string>
