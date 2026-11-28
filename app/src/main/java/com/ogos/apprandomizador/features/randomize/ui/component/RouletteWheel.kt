@@ -139,21 +139,6 @@ private const val SNAP_MS = 260
 private const val DISABLED_OVERLAY_ALPHA = 0.58f
 private const val DISABLED_TEXT_ALPHA = 0.6f
 
-// Interpolação linear entre chaves; abaixo da 1ª chave usa o 1º valor,
-// acima da última usa o último.
-private fun ramp(keys: FloatArray, values: FloatArray, x: Float): Float {
-    if (x <= keys.first()) return values.first()
-    if (x >= keys.last()) return values.last()
-    var i = 1
-    while (x > keys[i]) i++
-    val t = (x - keys[i - 1]) / (keys[i] - keys[i - 1])
-    return values[i - 1] + (values[i] - values[i - 1]) * t
-}
-
-// Como ramp(), mas acima da última chave segura em `beyond` (não no último valor)
-private fun rampBeyond(keys: FloatArray, values: FloatArray, beyond: Float, x: Float): Float =
-    if (x > keys.last()) beyond else ramp(keys, values, x)
-
 // Dados visuais ESTÁTICOS por item do sequência: brush de repouso + classe de
 // texto. Computados uma vez por mudança de sequência (nunca por frame).
 private class ShellVisuals(val brush: Brush, val lightBase: Boolean)
