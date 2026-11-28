@@ -1,9 +1,9 @@
-package com.ogos.apprandomizador.features.oracle_history.data
+package com.ogos.apprandomizador.features.oracle.history.data
 
 import com.ogos.apprandomizador.core.database.OracleReadingEntity
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.core.outcome.StoredOutcomeCodec
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 
 /**
  * Converte uma linha do banco em item do histórico. Retorna nulo para JSON ilegível e para

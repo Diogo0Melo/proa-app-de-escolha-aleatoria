@@ -1,26 +1,30 @@
 package com.ogos.apprandomizador.features.randomize.data
 
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.data.IRepository
-import com.ogos.apprandomizador.core.datastore.DataStoreManager
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class DefaultInitialize : IDefaultInitialization {
+class DefaultInitialize(
+    private val wallClock: WallClock = SystemWallClock
+) : IDefaultInitialization {
 
     override suspend fun initializeDatabase(
         needsSeed: Boolean,
-        dataStoreManager: DataStoreManager,
+        appSettings: IAppSettings,
         repository: IRepository
     ) {
         if (!needsSeed) return
         // Idempotency: never re-seed if lists already exist (e.g. a previous run
         // was killed mid-seeding before the seeded flag was set).
         if (repository.allItems.first().isNotEmpty()) {
-            dataStoreManager.markSeeded()
+            appSettings.markSeeded()
             return
         }
         val defaultItems = createDefaultList()
@@ -32,10 +36,11 @@ class DefaultInitialize : IDefaultInitialization {
                 launch { repository.save(item) }
             }
         }
-        dataStoreManager.markSeeded()
+        appSettings.markSeeded()
     }
 
     override fun createDefaultList(): List<ItemList> {
+        val now = wallClock.now()
         val allItems = mutableListOf<ItemList>()
         allItems.add(
             ItemList(
@@ -49,6 +54,7 @@ class DefaultInitialize : IDefaultInitialization {
                     RaffleItem("ABSOLUTAMENTE NÃO" , 0xFFFF0000L),
                 ),
                 uses = 0,
+                createdAt = now,
             ),
         )
         allItems.add(
@@ -77,17 +83,18 @@ class DefaultInitialize : IDefaultInitialization {
                     RaffleItem("PROIBIDO" , 0xFFD50000L)
                 ),
                 uses = 0,
+                createdAt = now,
             )
         )
-        allItems.add(createNumberedList("Teste 2 itens", 2))
-        allItems.add(createNumberedList("Teste 13 itens", 13))
-        allItems.add(createNumberedList("Teste 24 itens", 24))
-        allItems.add(createNumberedList("Teste 50 itens", 50))
-        allItems.add(createNumberedList("Teste 100 itens", 100))
+        allItems.add(createNumberedList("Teste 2 itens", 2, now))
+        allItems.add(createNumberedList("Teste 13 itens", 13, now))
+        allItems.add(createNumberedList("Teste 24 itens", 24, now))
+        allItems.add(createNumberedList("Teste 50 itens", 50, now))
+        allItems.add(createNumberedList("Teste 100 itens", 100, now))
         return allItems
     }
 
-    private fun createNumberedList(topic: String, count: Int): ItemList {
+    private fun createNumberedList(topic: String, count: Int, createdAt: java.time.Instant): ItemList {
         val colors = listOf(
             0xFF9D4EDDL, 0xFF4CAF50L, 0xFFD6E024L, 0xFFE5484DL,
             0xFF2BD4C8L, 0xFF8FA3B0L, 0xFFB07A50L, 0xFF2196F3L,
@@ -98,7 +105,8 @@ class DefaultInitialize : IDefaultInitialization {
             items = (1..count).map { index ->
                 RaffleItem("Item $index", colors[(index - 1) % colors.size])
             }.toMutableList(),
-            uses = 0
+            uses = 0,
+            createdAt = createdAt
         )
     }
 }

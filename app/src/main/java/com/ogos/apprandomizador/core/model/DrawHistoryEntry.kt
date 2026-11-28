@@ -22,5 +22,5 @@ data class DrawHistoryEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val itemListId: Long,
     val resultName: String,
-    val drawnAt: Instant = Instant.now()
+    val drawnAt: Instant
 )

@@ -1,6 +1,6 @@
-package com.ogos.apprandomizador.features.oracle_history.ui
+package com.ogos.apprandomizador.features.oracle.history.ui
 
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate

@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.ui
+package com.ogos.apprandomizador.features.oracle.history.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,11 +26,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
-import com.ogos.apprandomizador.features.oracle_history.ui.components.ClearConfirmDialog
-import com.ogos.apprandomizador.features.oracle_history.ui.components.HistoryCard
-import com.ogos.apprandomizador.features.oracle_history.ui.components.HistoryEmptyState
-import com.ogos.apprandomizador.features.oracle_history.ui.components.OracleHistoryDetailSheet
-import java.time.Instant
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
+import com.ogos.apprandomizador.features.oracle.history.ui.components.ClearConfirmDialog
+import com.ogos.apprandomizador.features.oracle.history.ui.components.HistoryCard
+import com.ogos.apprandomizador.features.oracle.history.ui.components.HistoryEmptyState
+import com.ogos.apprandomizador.features.oracle.history.ui.components.OracleHistoryDetailSheet
 import java.time.ZoneId
 
 @Composable
@@ -62,7 +63,8 @@ fun OracleHistoryScreen(
     showClearConfirm: Boolean,
     onClearAll: () -> Unit,
     onDismissClearConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    wallClock: WallClock = SystemWallClock
 ) {
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isEmpty = state.items.isEmpty()
@@ -74,7 +76,7 @@ fun OracleHistoryScreen(
     }
 
     val zone = remember { ZoneId.systemDefault() }
-    val now = remember(state.items) { Instant.now() }
+    val now = remember(state.items) { wallClock.now() }
     val groups = remember(state.items, now, zone) { groupHistory(state.items, now, zone) }
     // Derivado da lista atual: se o item sumir, a folha fecha sozinha.
     val selected = state.items.firstOrNull { it.id == selectedId }

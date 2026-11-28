@@ -14,21 +14,16 @@
     <string name="shuffle">Embaralhar</string>
     <string name="fingers">Dedos</string>
     <string name="modes">Modos</string>
-    <string name="mode_yes_no">Sim ou Não</string>
-    <string name="mode_yes_no_description">Faça uma pergunta e receba uma resposta aleatória.</string>
     <string name="mode_tarot">Tarô</string>
     <string name="mode_tarot_description">Sorteie cartas e explore uma leitura reflexiva.</string>
     <string name="modes_hub_title">Escolha um modo</string>
     <string name="modes_hub_description">Faça uma pergunta, escolha um caminho e receba uma leitura para reflexão.</string>
     <string name="ai_settings">Configurar IA</string>
-    <string name="tarot_prompt">Qual tema você deseja explorar?</string>
     <string name="tarot_intro_title">Uma pausa para refletir</string>
-    <string name="tarot_intro_description">Defina sua intenção e tire uma ou três cartas. Sua leitura fica disponível imediatamente.</string>
     <string name="tarot_your_cards">Suas cartas</string>
     <string name="tarot_revealing_cards">Revelando suas cartas…</string>
     <string name="tarot_revealing_card">Revelando %1$s: %2$s%3$s</string>
     <string name="tarot_card_back">Aleastra · Tarô</string>
-    <string name="tarot_card_hidden">Carta ainda não revelada</string>
     <string name="tarot_keywords">Palavras-chave</string>
     <string name="tarot_deepen_with_ai">Aprofundar com IA</string>
     <string name="tarot_ai_reading">Leitura da IA · %1$s</string>
@@ -48,23 +43,14 @@
     <string name="tarot_position_past">Passado</string>
     <string name="tarot_position_present">Presente</string>
     <string name="tarot_position_future">Futuro</string>
-    <string name="yes_no_prompt">O que você deseja perguntar?</string>
     <string name="optional_question">Pergunta (opcional)</string>
     <string name="question_not_saved">Opcional: sua pergunta não é salva.</string>
-    <string name="ask">Perguntar</string>
-    <string name="answer_yes">SIM</string>
-    <string name="answer_no">NÃO</string>
-    <string name="ask_again">Perguntar de novo</string>
-    <string name="revealing">Revelando…</string>
     <string name="items_count">Itens: %1$d</string>
     <string name="uses_count">Usos: %1$d</string>
     <string name="last_use">Último uso: %1$s</string>
     <string name="created_at">Criado em: %1$s</string>
     <string name="edit_item">Editar esse item</string>
-    <string name="use_roll_to_draw">USE RODAR PARA SORTEAR</string>
-    <string name="blank_text"></string>
     <string name="shuffle_item_from_list">Embaralhar uma lista</string>
-    <string name="default_shuffle_text">USE RODAR PARA SORTEAR</string>
     <string name="theme_system">Seguir sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
@@ -98,10 +84,6 @@
     <string name="mode_oracle_description">Pergunte em voz alta e receba uma resposta sorteada, com leitura da IA.</string>
     <string name="oracle_prompt">Pergunte ao oráculo</string>
     <string name="oracle_intro">Concentre-se na sua questão antes de consultar.</string>
-    <string name="oracle_suggestions_label">Ou escolha uma pergunta para começar</string>
-    <string name="oracle_suggestion_forward">Devo seguir em frente?</string>
-    <string name="oracle_suggestion_timing">É o momento certo?</string>
-    <string name="oracle_suggestion_trust">Posso confiar?</string>
     <string name="oracle_synchronizing">Sintonizando sua intenção…</string>
     <string name="oracle_hold_to_speak">Aperte para falar</string>
     <string name="oracle_voice_unavailable">Ditado por voz indisponível neste aparelho.</string>
@@ -203,4 +185,69 @@
     <string name="settings_voice_language_title">Idioma do reconhecimento</string>
     <string name="settings_voice_language_value">Português (Brasil)</string>
     <string name="settings_version_footer">Aleastra v%1$s</string>
+
+    <!-- Tempo relativo -->
+    <string name="time_ago_never">Nunca</string>
+    <string name="time_ago_just_now">agora mesmo</string>
+    <string name="time_ago_minutes">há %1$d min</string>
+    <plurals name="time_ago_hours">
+        <item quantity="one">há %1$d hora</item>
+        <item quantity="other">há %1$d horas</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">há %1$d dia</item>
+        <item quantity="other">há %1$d dias</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">há %1$d mês</item>
+        <item quantity="other">há %1$d meses</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">há %1$d ano</item>
+        <item quantity="other">há %1$d anos</item>
+    </plurals>
+
+    <!-- Oráculo e Tarô -->
+    <string name="oracle_suggestion_idea">Devo seguir em frente com essa ideia?</string>
+    <string name="oracle_suggestion_now">Este é o momento certo para agir?</string>
+    <string name="oracle_suggestion_trust">Posso confiar nesta decisão?</string>
+    <string name="tarot_reading_fallback_summary">A tiragem foi concluída. Não foi possível montar a interpretação automática.</string>
+
+    <!-- Configurações de IA -->
+    <string name="ai_consent_title">Privacidade da leitura por IA</string>
+    <string name="ai_consent_default_provider">o provedor informado</string>
+    <string name="ai_consent_message">Ao testar, a chave e o model ID serão enviados para %1$s. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. A chave é enviada diretamente por HTTPS. A leitura da IA do Oráculo fica salva no histórico deste aparelho; a do Tarô não é salva. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?</string>
+    <string name="ai_consent_accept">Aceitar e testar</string>
+    <string name="ai_consent_decline">Agora não</string>
+    <string name="ai_settings_title">Leitura por IA · BYOK</string>
+    <string name="ai_settings_subtitle">Opcional. A leitura offline continua disponível mesmo sem configurar um provedor.</string>
+    <string name="ai_section_connection">Conexão</string>
+    <string name="ai_base_url_label">URL base HTTPS</string>
+    <string name="ai_base_url_hint">Não acrescente /chat/completions. /v1 não é inserido automaticamente.</string>
+    <string name="ai_provider_gemini">Gemini</string>
+    <string name="ai_provider_openrouter">OpenRouter</string>
+    <string name="ai_provider_groq">Groq</string>
+    <string name="ai_provider_openai">OpenAI</string>
+    <string name="ai_api_key_label_new">Nova API key (vazio mantém a salva)</string>
+    <string name="ai_api_key_label">API key</string>
+    <string name="ai_api_key_hide">Ocultar</string>
+    <string name="ai_api_key_show">Mostrar</string>
+    <string name="ai_section_model">Modelo</string>
+    <string name="ai_model_id_label">Model ID</string>
+    <string name="ai_models_button">Modelos</string>
+    <string name="ai_models_empty">Nenhum modelo disponível. Teste a conexão ou informe o ID manualmente.</string>
+    <string name="ai_show_all_models">Mostrar modelos de embedding, áudio e imagem</string>
+    <string name="ai_enable_reading">Ativar leitura por IA</string>
+    <string name="ai_testing_connection">Testando conexão…</string>
+    <string name="ai_connected_summary">Conectado · %1$d modelos · %2$d ms</string>
+    <string name="ai_test_connection">Testar conexão</string>
+    <string name="ai_save">Salvar</string>
+    <string name="ai_remove_credentials">Remover chave e configuração</string>
+    <string name="ai_section_privacy">Privacidade</string>
+    <string name="ai_privacy_body">Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.</string>
+    <string name="ai_msg_consent_required">Aceite o envio de dados para testar a conexão.</string>
+    <string name="ai_msg_api_key_required">Informe a chave da API.</string>
+    <string name="ai_msg_model_id_required">Informe o model ID para testar este provedor.</string>
+    <string name="ai_msg_connected_no_models">Conectado; o provedor não disponibilizou a lista de modelos.</string>
+    <string name="ai_msg_saved">Configurações salvas com segurança.</string>
 </resources>

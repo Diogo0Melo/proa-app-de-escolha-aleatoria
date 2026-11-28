@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.ui.components
+package com.ogos.apprandomizador.features.oracle.history.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.outcome.StoredAiReading
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 
 /** Linha do histórico: resposta, selo de IA, hora, pergunta e um resumo da leitura quando existe. */
 @Composable

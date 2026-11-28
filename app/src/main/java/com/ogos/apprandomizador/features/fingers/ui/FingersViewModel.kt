@@ -146,7 +146,7 @@ class FingersViewModel(
         record(pick, pickable.size)
     }
 
-    /** Grava o uso em segundo plano. Falha não esconde o resultado, como no oráculo. */
+    // Grava o uso em segundo plano; falha não esconde o resultado, como no oráculo.
     private fun record(pick: FingersPick, fingerCount: Int) {
         val repository = oracleRepository ?: return
         viewModelScope.launch {

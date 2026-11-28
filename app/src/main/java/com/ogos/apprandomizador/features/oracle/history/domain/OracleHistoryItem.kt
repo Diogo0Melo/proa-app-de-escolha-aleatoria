@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.domain
+package com.ogos.apprandomizador.features.oracle.history.domain
 
 import com.ogos.apprandomizador.core.outcome.StoredAiReading
 import java.time.Instant

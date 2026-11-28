@@ -5,15 +5,17 @@ import com.ogos.apprandomizador.core.data.IRepository
 import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.database.dao.DrawHistoryDao
 import com.ogos.apprandomizador.core.database.dao.ItemDao
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.DrawHistoryEntry
 import com.ogos.apprandomizador.core.model.ItemList
-import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 class ItemListRepository(
     private val database: AppDatabase,
     private val itemDao: ItemDao,
-    private val drawHistoryDao: DrawHistoryDao
+    private val drawHistoryDao: DrawHistoryDao,
+    private val wallClock: WallClock = SystemWallClock
 ) : IRepository {
 
     override val allItems: Flow<List<ItemList>> = itemDao.readAllItems()
@@ -59,10 +61,11 @@ class ItemListRepository(
     }
 
     override suspend fun recordDraw(listId: Long, itemName: String) {
+        val now = wallClock.now()
         database.withTransaction {
-            itemDao.incrementUses(listId, Instant.now())
+            itemDao.incrementUses(listId, now)
             drawHistoryDao.insert(
-                DrawHistoryEntry(itemListId = listId, resultName = itemName)
+                DrawHistoryEntry(itemListId = listId, resultName = itemName, drawnAt = now)
             )
         }
     }

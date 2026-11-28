@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.database.OracleModeStats
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.ui.format.TimeAgoFormatter
 import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 
@@ -52,8 +55,10 @@ fun ModesHubScreen(
     modes: List<ModeEntry>,
     stats: Map<String, OracleModeStats>,
     onModeSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    wallClock: WallClock = SystemWallClock
 ) {
+    val now = remember(stats) { wallClock.now() }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
         modifier = modifier.fillMaxSize(),
@@ -82,7 +87,7 @@ fun ModesHubScreen(
             val accessibilityLabel = stringResource(mode.titleRes) + ". " +
                 stringResource(mode.descriptionRes) + ". " +
                 stringResource(R.string.uses_count, usage?.uses ?: 0) + ". " +
-                stringResource(R.string.last_use, TimeAgoFormatter.updateLastUse(usage?.lastUsedAt))
+                stringResource(R.string.last_use, TimeAgoFormatter.formatLastUse(usage?.lastUsedAt, now))
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -113,7 +118,7 @@ fun ModesHubScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            stringResource(R.string.last_use, TimeAgoFormatter.updateLastUse(usage?.lastUsedAt)),
+                            stringResource(R.string.last_use, TimeAgoFormatter.formatLastUse(usage?.lastUsedAt, now)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

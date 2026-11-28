@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.ui.components
+package com.ogos.apprandomizador.features.oracle.history.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.outcome.StoredAiReading
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 
 /** Detalhe da tiragem: pergunta completa, leitura da IA (se houver) e as ações de fechar ou excluir. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -55,12 +55,15 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.entropy.SystemNanoClock
 import com.ogos.apprandomizador.core.model.RaffleItem
+import com.ogos.apprandomizador.features.randomize.domain.SpinPlan
+import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
+import com.ogos.apprandomizador.features.randomize.domain.buildSpinPlan
+import com.ogos.apprandomizador.features.randomize.domain.spinDurationMillis
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.theme.LocalRouletteBackground
 import com.ogos.apprandomizador.core.ui.voice.TickPlayer
-import com.ogos.apprandomizador.features.randomize.domain.SpinCosmetics
-import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import com.ogos.apprandomizador.features.randomize.ui.DisplaySlot
 import kotlin.math.abs
 import kotlin.math.floor
@@ -76,11 +79,6 @@ import kotlinx.coroutines.launch
 // Física do giro: ver SpinMotion.kt. O roteiro (percurso, excesso, vacilo,
 // duração) é sorteado por rodada a partir do mesmo fluxo criptográfico do
 // vencedor; a curva é amostrada quadro a quadro dentro da coroutine do driver.
-
-// Probabilidade do excesso: ~45% dos giros param exatamente no ponto, ~33%
-// passam 1 carta, ~22% passam 2. Sorteado do fluxo, nunca de padrão fixo.
-private const val OVERSHOOT_NONE_THRESHOLD = 0.45f
-private const val OVERSHOOT_ONE_THRESHOLD = 0.78f
 
 // Roleta por JANELA DE POSIÇÃO: position é contínua em unidades de item
 // (0f = item 0 centralizado). A janela visível cobre
@@ -104,10 +102,8 @@ private val SCALE_KEYS = floatArrayOf(0f, 1f, 2f)
 private val SCALE_VALUES = floatArrayOf(1f, 0.95f, 0.90f)
 private const val SCALE_BEYOND_WINDOW = 0.88f
 
-// Escuridão: agora usada como ALPHA de um overlay preto (crossfade) em vez de
-// mistura de cor por frame; matematicamente idêntica em repouso para cores
-// opacas (cor*(1-t) + preto*t).
-// 0→0.00, 1→0.40, 2→0.70, 3→0.85, 4→0.92; além de 4 segura em 0.97
+// Escuridão aplicada como alpha de overlay preto sobre cores opacas.
+// 0→0.00, 1→0.40, 2→0.70, 3→0.85, 4→0.92; além de 4 segura em 0.97.
 private val DARKNESS_KEYS = floatArrayOf(0f, 1f, 2f, 3f, 4f)
 private val DARKNESS_VALUES = floatArrayOf(0f, 0.40f, 0.70f, 0.85f, 0.92f)
 private const val DARKNESS_BEYOND_WINDOW = 0.97f
@@ -207,61 +203,13 @@ private class SpinRuntime {
     }
 }
 
-/**
- * Converte as unidades sorteadas em `[0,1)` do roteiro concreto deste giro.
- * Puro: recebe posição, tamanho da roda e as unidades criptográficas; devolve o
- * plano com o pouso já corrigido modularmente no slot do vencedor.
- */
-private fun buildSpinPlan(
-    cosmetics: SpinCosmetics,
-    startPosition: Float,
-    winnerIndex: Int,
-    totalSlots: Int
-): SpinMotionPlan {
-    val slots = max(1, totalSlots)
-    val currentInt = startPosition.roundToInt()
-
-    // Percurso uniforme em cartas (TRAVEL_MIN_SLOTS..TRAVEL_MAX_SLOTS),
-    // independente do tamanho da lista, para manter velocidade e ritmo
-    // consistentes entre roletas pequenas e grandes.
-    val travel = (TRAVEL_MIN_SLOTS + cosmetics.travelUnit * (TRAVEL_MAX_SLOTS - TRAVEL_MIN_SLOTS))
-        .roundToInt()
-        .coerceIn(TRAVEL_MIN_SLOTS, TRAVEL_MAX_SLOTS)
-
-    val rawTarget = currentInt + travel
-    val remainder = ((rawTarget % slots) + slots) % slots
-    val delta = ((winnerIndex - remainder) % slots + slots) % slots
-    val forward = rawTarget + delta
-    val backward = forward - slots
-    val minTarget = currentInt + TRAVEL_MIN_SLOTS
-    val winner = if (backward >= minTarget && (forward - rawTarget) > (rawTarget - backward)) {
-        backward.toFloat()
-    } else {
-        forward.toFloat()
-    }
-
-    // Excesso probabilístico: ~45% param no ponto, ~33% passam 1 carta, ~22% 2.
-    val overshoot = when {
-        cosmetics.overshootUnit < OVERSHOOT_NONE_THRESHOLD -> 0f
-        cosmetics.overshootUnit < OVERSHOOT_ONE_THRESHOLD -> 1f
-        else -> 2f
-    }
-
-    return SpinMotionPlan(
-        start = startPosition,
-        winner = winner,
-        hesitationAmplitude = HESITATION_AMPLITUDE_MIN +
-            cosmetics.hesitationAmplitudeUnit * (HESITATION_AMPLITUDE_MAX - HESITATION_AMPLITUDE_MIN),
-        hesitationCycles = HESITATION_CYCLES_MIN +
-            cosmetics.hesitationCyclesUnit * (HESITATION_CYCLES_MAX - HESITATION_CYCLES_MIN),
-        overshootSlots = overshoot
-    )
-}
-
-/** Duração deste giro, 2,5–3,5 s, sorteada do mesmo fluxo. */
-private fun spinDurationMillis(cosmetics: SpinCosmetics): Int =
-    (SPIN_DURATION_MIN_MS + cosmetics.durationUnit *
-        (SPIN_DURATION_MAX_MS - SPIN_DURATION_MIN_MS)).roundToInt()
+private fun SpinPlan.toMotionPlan(): SpinMotionPlan = SpinMotionPlan(
+    start = start,
+    winner = winner,
+    hesitationAmplitude = hesitationAmplitude,
+    hesitationCycles = hesitationCycles,
+    overshootSlots = overshootSlots
+)
 
 @Composable
 internal fun RouletteWheel(
@@ -339,18 +287,14 @@ internal fun RouletteWheel(
         }
     }
 
-    // Tick sonoro: fronteira inteira (roundToInt), exatamente como antes —
-    // só chama o callback, sem estado lido em composição. O pitch acompanha a
-    // velocidade real do giro naquele instante: agudo e apressado no cruzeiro,
-    // fino e hesitante na aproximação. Leitura de relógio dentro da coroutine,
-    // nunca da composição.
+    // Tick sonoro na fronteira inteira (roundToInt), sem estado lido em composição.
     LaunchedEffect(totalItems) {
         if (totalItems == 0) return@LaunchedEffect
         snapshotFlow { position.value }
             .map { pos -> ((pos.roundToInt()) % totalItems + totalItems) % totalItems }
             .distinctUntilChanged()
             .collect {
-                val nowNanos = System.nanoTime()
+                val nowNanos = SystemNanoClock.nowNanos()
                 if (!spinRuntime.isNearLanding(nowNanos)) {
                     val pitch = spinRuntime.currentPitch(nowNanos)
                     currentOnSlotCrossed?.invoke(pitch)
@@ -385,7 +329,7 @@ internal fun RouletteWheel(
             startPosition = position.value,
             winnerIndex = winnerIndex,
             totalSlots = totalItems
-        )
+        ).toMotionPlan()
         val durationNanos = spinDurationMillis(target.cosmetics) * 1_000_000L
         spinRuntime.begin(plan, durationNanos)
         // Estado do laço vivo uma única vez por giro: nada é alocado por frame.
@@ -599,9 +543,7 @@ private fun RouletteShell(
 
     Box(
         modifier = modifier
-            // zIndex discreto por profundidade de shell (substitui -abs(distância)
-            // contínuo): ordem relativa idêntica em repouso; durante o giro a
-            // quantização por cruzamento é imperceptível sob o translation contínuo.
+            // zIndex discreto por profundidade de shell mantém a ordem relativa sem recompôr a cada frame.
             .zIndex(-zIndexDepth)
             .padding(horizontal = ITEM_HORIZONTAL_PADDING)
             .height(cardHeightDp)
@@ -611,8 +553,6 @@ private fun RouletteShell(
                 // acompanham position a cada frame sem recomposição.
                 val d = absoluteSlot.toFloat() - position.value
                 val ad = abs(d)
-                // Cull por frame: shells fora da janela ±4.5 ficam invisíveis
-                // (alpha 0) — substitui o `continue` que antes era composição.
                 alpha = if (ad <= VISIBLE_WINDOW_HALF) 1f else 0f
                 // Cartões planos: a distância controla apenas deslocamento,
                 // escala e escurecimento; a física continua operando em slots.

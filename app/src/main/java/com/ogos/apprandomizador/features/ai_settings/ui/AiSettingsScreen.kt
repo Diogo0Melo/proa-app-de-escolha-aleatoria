@@ -50,12 +50,13 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
     var showRemoveConfirmation by remember { mutableStateOf(false) }
 
     if (showConsent) {
+        val providerName = state.baseUrlAuthority ?: stringResource(R.string.ai_consent_default_provider)
         AlertDialog(
             onDismissRequest = { showConsent = false },
-            title = { Text("Privacidade da leitura por IA") },
-            text = { Text("Ao testar, a chave e o model ID serão enviados para ${state.baseUrlAuthority ?: "o provedor informado"}. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. A chave é enviada diretamente por HTTPS. A leitura da IA do Oráculo fica salva no histórico deste aparelho; a do Tarô não é salva. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?") },
-            confirmButton = { TextButton(onClick = { showConsent = false; viewModel.acceptConsentAndTest() }) { Text("Aceitar e testar") } },
-            dismissButton = { TextButton(onClick = { showConsent = false }) { Text("Agora não") } }
+            title = { Text(stringResource(R.string.ai_consent_title)) },
+            text = { Text(stringResource(R.string.ai_consent_message, providerName)) },
+            confirmButton = { TextButton(onClick = { showConsent = false; viewModel.acceptConsentAndTest() }) { Text(stringResource(R.string.ai_consent_accept)) } },
+            dismissButton = { TextButton(onClick = { showConsent = false }) { Text(stringResource(R.string.ai_consent_decline)) } }
         )
     }
     if (showRemoveConfirmation) {
@@ -76,18 +77,18 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Leitura por IA · BYOK", style = MaterialTheme.typography.headlineSmall)
-        Text("Opcional. A leitura offline continua disponível mesmo sem configurar um provedor.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.ai_settings_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.ai_settings_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Conexão", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.ai_section_connection), style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(
                     value = state.baseUrl,
                     onValueChange = viewModel::updateBaseUrl,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("URL base HTTPS") },
+                    label = { Text(stringResource(R.string.ai_base_url_label)) },
                     singleLine = true,
-                    supportingText = { Text("Não acrescente /chat/completions. /v1 não é inserido automaticamente.") }
+                    supportingText = { Text(stringResource(R.string.ai_base_url_hint)) }
                 )
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
@@ -99,10 +100,10 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                         OutlinedButton(onClick = { viewModel.updateBaseUrl(example) }) {
                             Text(
                                 when {
-                                    example.contains("googleapis") -> "Gemini"
-                                    example.contains("openrouter") -> "OpenRouter"
-                                    example.contains("groq") -> "Groq"
-                                    else -> "OpenAI"
+                                    example.contains("googleapis") -> stringResource(R.string.ai_provider_gemini)
+                                    example.contains("openrouter") -> stringResource(R.string.ai_provider_openrouter)
+                                    example.contains("groq") -> stringResource(R.string.ai_provider_groq)
+                                    else -> stringResource(R.string.ai_provider_openai)
                                 }
                             )
                         }
@@ -112,25 +113,25 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                     value = state.apiKeyInput?.value.orEmpty(),
                     onValueChange = viewModel::updateApiKey,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(if (state.hasSavedKey) "Nova API key (vazio mantém a salva)" else "API key") },
+                    label = { Text(stringResource(if (state.hasSavedKey) R.string.ai_api_key_label_new else R.string.ai_api_key_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false),
                     visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = { TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Ocultar" else "Mostrar") } }
+                    trailingIcon = { TextButton(onClick = { showKey = !showKey }) { Text(stringResource(if (showKey) R.string.ai_api_key_hide else R.string.ai_api_key_show)) } }
                 )
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Modelo", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.ai_section_model), style = MaterialTheme.typography.titleLarge)
                 androidx.compose.foundation.layout.Box {
                     OutlinedTextField(
                         value = state.model,
                         onValueChange = viewModel::updateModel,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Model ID") },
+                        label = { Text(stringResource(R.string.ai_model_id_label)) },
                         singleLine = true,
-                        trailingIcon = { TextButton(onClick = { showModelMenu = !showModelMenu }) { Text("Modelos") } }
+                        trailingIcon = { TextButton(onClick = { showModelMenu = !showModelMenu }) { Text(stringResource(R.string.ai_models_button)) } }
                     )
                     DropdownMenu(expanded = showModelMenu, onDismissRequest = { showModelMenu = false }) {
                         val matchingModels = viewModel.visibleModels()
@@ -138,7 +139,7 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                             .take(30)
                         if (matchingModels.isEmpty()) {
                             DropdownMenuItem(
-                                text = { Text("Nenhum modelo disponível. Teste a conexão ou informe o ID manualmente.") },
+                                text = { Text(stringResource(R.string.ai_models_empty)) },
                                 enabled = false,
                                 onClick = {}
                             )
@@ -154,35 +155,55 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = state.showAllModels, onCheckedChange = viewModel::toggleShowAll)
-                    Text("Mostrar modelos de embedding, áudio e imagem")
+                    Text(stringResource(R.string.ai_show_all_models))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = state.enabled, onCheckedChange = viewModel::toggleEnabled)
-                    Text("Ativar leitura por IA")
+                    Text(stringResource(R.string.ai_enable_reading))
                 }
                 when (val connection = state.connection) {
                     ConnectionState.Idle -> Unit
-                    ConnectionState.Testing -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(); Text("Testando conexão…") }
-                    is ConnectionState.Success -> Text("Conectado · ${connection.modelCount} modelos · ${connection.elapsedMillis} ms", color = MaterialTheme.colorScheme.primary)
-                    is ConnectionState.Error -> Text(connection.message, color = MaterialTheme.colorScheme.error)
+                    ConnectionState.Testing -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.ai_testing_connection))
+                    }
+                    is ConnectionState.Success -> Text(
+                        stringResource(R.string.ai_connected_summary, connection.modelCount, connection.elapsedMillis),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    is ConnectionState.Error -> Text(connection.message.asText(), color = MaterialTheme.colorScheme.error)
                 }
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                state.message?.let { Text(it.asText(), color = MaterialTheme.colorScheme.primary) }
                 Button(
                     onClick = { if (state.hasConsent) viewModel.testConnection() else showConsent = true },
                     modifier = Modifier.fillMaxWidth(), enabled = state.connection != ConnectionState.Testing
-                ) { Text("Testar conexão") }
+                ) { Text(stringResource(R.string.ai_test_connection)) }
                 Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth(), enabled = !state.isSaving) {
-                    if (state.isSaving) CircularProgressIndicator() else Text("Salvar")
+                    if (state.isSaving) CircularProgressIndicator() else Text(stringResource(R.string.ai_save))
                 }
-                if (state.hasSavedKey) OutlinedButton(onClick = { showRemoveConfirmation = true }, modifier = Modifier.fillMaxWidth()) { Text("Remover chave e configuração") }
+                if (state.hasSavedKey) {
+                    OutlinedButton(onClick = { showRemoveConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.ai_remove_credentials))
+                    }
+                }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Privacidade", style = MaterialTheme.typography.titleLarge)
-                Text("Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.")
+                Text(stringResource(R.string.ai_section_privacy), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.ai_privacy_body))
             }
         }
         Spacer(Modifier.height(12.dp))
     }
+}
+
+@Composable
+private fun AiSettingsMessage.asText(): String = when (this) {
+    AiSettingsMessage.ConsentRequired -> stringResource(R.string.ai_msg_consent_required)
+    AiSettingsMessage.ApiKeyRequired -> stringResource(R.string.ai_msg_api_key_required)
+    AiSettingsMessage.ModelIdRequired -> stringResource(R.string.ai_msg_model_id_required)
+    AiSettingsMessage.ConnectedNoModels -> stringResource(R.string.ai_msg_connected_no_models)
+    AiSettingsMessage.Saved -> stringResource(R.string.ai_msg_saved)
+    is AiSettingsMessage.Raw -> text
 }

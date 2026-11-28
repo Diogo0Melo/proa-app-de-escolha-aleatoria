@@ -2,9 +2,9 @@ package com.ogos.apprandomizador.core.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.data.IRepository
-import com.ogos.apprandomizador.core.datastore.DataStoreManager
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,13 +17,13 @@ import kotlinx.coroutines.launch
 
 class MainViewModel(
     private val repository: IRepository,
-    private val dataStoreManager: DataStoreManager,
+    private val appSettings: IAppSettings,
     defaultInitilization: IDefaultInitialization
 ) : ViewModel() {
     private val _isReady = MutableStateFlow(false)
     val isReady = _isReady.asStateFlow()
 
-    val themeMode: StateFlow<ThemeMode?> = dataStoreManager.themeMode
+    val themeMode: StateFlow<ThemeMode?> = appSettings.themeMode
         .map<String, ThemeMode?> { ThemeMode.fromKey(it) }
         .stateIn(
             scope = viewModelScope,
@@ -33,11 +33,11 @@ class MainViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            dataStoreManager.saveThemeMode(mode.key)
+            appSettings.saveThemeMode(mode.key)
         }
     }
 
-    val soundEnabled: StateFlow<Boolean> = dataStoreManager.isSoundOn
+    val soundEnabled: StateFlow<Boolean> = appSettings.isSoundOn
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -46,11 +46,11 @@ class MainViewModel(
 
     fun setSoundEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            dataStoreManager.saveSoundOn(enabled)
+            appSettings.saveSoundOn(enabled)
         }
     }
 
-    val speechRate: StateFlow<Float> = dataStoreManager.speechRate
+    val speechRate: StateFlow<Float> = appSettings.speechRate
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -59,11 +59,11 @@ class MainViewModel(
 
     fun setSpeechRate(rate: Float) {
         viewModelScope.launch {
-            dataStoreManager.saveSpeechRate(rate)
+            appSettings.saveSpeechRate(rate)
         }
     }
 
-    val autoTtsEnabled: StateFlow<Boolean> = dataStoreManager.autoTts
+    val autoTtsEnabled: StateFlow<Boolean> = appSettings.autoTts
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -72,11 +72,11 @@ class MainViewModel(
 
     fun setAutoTtsEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            dataStoreManager.saveAutoTts(enabled)
+            appSettings.saveAutoTts(enabled)
         }
     }
 
-    val rouletteResetOnEnter: StateFlow<Boolean> = dataStoreManager.rouletteResetOnEnter
+    val rouletteResetOnEnter: StateFlow<Boolean> = appSettings.rouletteResetOnEnter
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -85,7 +85,7 @@ class MainViewModel(
 
     fun setRouletteResetOnEnter(enabled: Boolean) {
         viewModelScope.launch {
-            dataStoreManager.saveRouletteResetOnEnter(enabled)
+            appSettings.saveRouletteResetOnEnter(enabled)
         }
     }
 
@@ -94,8 +94,8 @@ class MainViewModel(
         // screen renders as soon as the theme resolves. Room flows stream the
         // seeded lists into the UI as each insert lands.
         viewModelScope.launch {
-            val needsSeed = dataStoreManager.needsSeed.first()
-            defaultInitilization.initializeDatabase(needsSeed, dataStoreManager, repository)
+            val needsSeed = appSettings.needsSeed.first()
+            defaultInitilization.initializeDatabase(needsSeed, appSettings, repository)
         }
         _isReady.value = true
     }

@@ -15,6 +15,14 @@ sealed interface AiReadingResult {
     data class Failure(val reason: String) : AiReadingResult
 }
 
+interface IAiReadingService {
+    suspend fun deepen(
+        question: String?,
+        draw: List<DrawnCard>,
+        onRetry: (attempt: Int) -> Unit = {}
+    ): AiReadingResult
+}
+
 /**
  * Aprofundamento da leitura com IA.
  *
@@ -27,15 +35,15 @@ class AiReadingService(
     private val settings: com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository,
     private val retryDelaysMillis: List<Long> = AiServicePolicy.DEFAULT_RETRY_DELAYS_MILLIS,
     private val totalBudgetMillis: Long = AiServicePolicy.TOTAL_BUDGET_MILLIS
-) {
+) : IAiReadingService {
     /**
      * @param onRetry chamado com o número da tentativa que vai começar (2 ou mais),
      * antes da espera do backoff, para a interface poder informar o usuário.
      */
-    suspend fun deepen(
+    override suspend fun deepen(
         question: String?,
         draw: List<DrawnCard>,
-        onRetry: (attempt: Int) -> Unit = {}
+        onRetry: (attempt: Int) -> Unit
     ): AiReadingResult {
         return try {
             withTimeout(totalBudgetMillis) { runAttempt(question, draw, onRetry) }

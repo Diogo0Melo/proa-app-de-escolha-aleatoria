@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.format.TimeAgoFormatter
 
@@ -47,7 +49,9 @@ fun ListCollection(
     onNavigateToActive: (index: Long) -> Unit,
     modifier: Modifier = Modifier,
     allItemsList: List<ItemList>,
+    wallClock: WallClock = SystemWallClock
 ) {
+    val now = remember(allItemsList) { wallClock.now() }
     LazyColumn(
         modifier = modifier
     ) {
@@ -57,7 +61,7 @@ fun ListCollection(
         ) { item ->
             val scrollState = rememberScrollState()
             var expanded by remember(item.id) { mutableStateOf(false) }
-            val lastUse = TimeAgoFormatter.updateLastUse(item.lastUsedAt)
+            val lastUse = TimeAgoFormatter.formatLastUse(item.lastUsedAt, now)
             val createdAt = TimeAgoFormatter.formatCreatedAt(item.createdAt)
             val totalChips = if (item.items.isEmpty()) 0 else maxOf(MaxVisibleChips, item.items.size)
             val visibleChips = if (expanded) totalChips else minOf(totalChips, MaxVisibleChips)

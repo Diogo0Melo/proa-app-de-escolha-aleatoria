@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.features.ai_settings.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.ai.domain.AiConfig
@@ -21,16 +22,25 @@ private const val DEFAULT_BASE_URL = "https://api.openai.com/v1"
 /** Autoridade (host:porta) da URL, ou null se inválida. Calculada no ViewModel, nunca na composição. */
 internal fun authorityOrNull(baseUrl: String): String? = runCatching { BaseUrlNormalizer.authority(baseUrl) }.getOrNull()
 
+sealed interface AiSettingsMessage {
+    data object ConsentRequired : AiSettingsMessage
+    data object ApiKeyRequired : AiSettingsMessage
+    data object ModelIdRequired : AiSettingsMessage
+    data object ConnectedNoModels : AiSettingsMessage
+    data object Saved : AiSettingsMessage
+    data class Raw(val text: String) : AiSettingsMessage
+}
+
 sealed interface ConnectionState {
     data object Idle : ConnectionState
     data object Testing : ConnectionState
     data class Success(val modelCount: Int, val elapsedMillis: Long) : ConnectionState
-    data class Error(val message: String) : ConnectionState
+    data class Error(val message: AiSettingsMessage) : ConnectionState
 }
 
+@Immutable
 data class AiSettingsUiState(
     val baseUrl: String = DEFAULT_BASE_URL,
-    /** Autoridade da URL digitada (null se inválida); exibida na confirmação de envio de dados. */
     val baseUrlAuthority: String? = authorityOrNull(DEFAULT_BASE_URL),
     val model: String = "",
     val apiKeyInput: Secret? = null,
@@ -40,7 +50,7 @@ data class AiSettingsUiState(
     val models: List<String> = emptyList(),
     val showAllModels: Boolean = false,
     val connection: ConnectionState = ConnectionState.Idle,
-    val message: String? = null,
+    val message: AiSettingsMessage? = null,
     val isSaving: Boolean = false
 ) {
     val hasConsent: Boolean
@@ -95,7 +105,7 @@ class AiSettingsViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _state.value = _state.value.copy(message = ApiErrorMapper.message(error))
+                _state.value = _state.value.copy(message = AiSettingsMessage.Raw(ApiErrorMapper.message(error)))
             }
         }
     }
@@ -104,7 +114,7 @@ class AiSettingsViewModel(
         if (_state.value.connection == ConnectionState.Testing || connectionJob?.isActive == true) return
         val input = _state.value
         if (!input.hasConsent) {
-            _state.value = input.copy(message = "Aceite o envio de dados para testar a conexão.")
+            _state.value = input.copy(message = AiSettingsMessage.ConsentRequired)
             return
         }
         connectionJob = viewModelScope.launch {
@@ -113,24 +123,30 @@ class AiSettingsViewModel(
             try {
                 val base = BaseUrlNormalizer.normalize(input.baseUrl)
                 val key = input.apiKeyInput?.value?.takeIf(String::isNotBlank) ?: repository.apiKey()
-                    ?: error("Informe a chave da API.")
+                if (key == null) {
+                    _state.value = _state.value.copy(connection = ConnectionState.Error(AiSettingsMessage.ApiKeyRequired), message = null)
+                    return@launch
+                }
                 val models = try {
                     client.listModels(base, key)
                 } catch (status: LlmHttpException) {
                     if (status.statusCode !in setOf(404, 405)) throw status
-                    require(input.model.isNotBlank()) { "Informe o model ID para testar este provedor." }
+                    if (input.model.isBlank()) {
+                        _state.value = _state.value.copy(connection = ConnectionState.Error(AiSettingsMessage.ModelIdRequired), message = null)
+                        return@launch
+                    }
                     client.ping(base, key, input.model.trim())
                     emptyList()
                 }
                 _state.value = _state.value.copy(
                     models = models,
                     connection = ConnectionState.Success(models.size, monotonicClock.nowMillis() - started),
-                    message = if (models.isEmpty()) "Conectado; o provedor não disponibilizou a lista de modelos." else null
+                    message = if (models.isEmpty()) AiSettingsMessage.ConnectedNoModels else null
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _state.value = _state.value.copy(connection = ConnectionState.Error(ApiErrorMapper.message(error)), message = null)
+                _state.value = _state.value.copy(connection = ConnectionState.Error(AiSettingsMessage.Raw(ApiErrorMapper.message(error))), message = null)
             }
         }
     }
@@ -142,11 +158,11 @@ class AiSettingsViewModel(
             _state.value = current.copy(isSaving = true, message = null)
             try {
                 repository.save(AiConfig(current.baseUrl, current.model, current.enabled), current.apiKeyInput?.value)
-                _state.value = _state.value.copy(isSaving = false, apiKeyInput = null, message = "Configurações salvas com segurança.")
+                _state.value = _state.value.copy(isSaving = false, apiKeyInput = null, message = AiSettingsMessage.Saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _state.value = _state.value.copy(isSaving = false, message = ApiErrorMapper.message(error))
+                _state.value = _state.value.copy(isSaving = false, message = AiSettingsMessage.Raw(ApiErrorMapper.message(error)))
             }
         }
     }
@@ -161,7 +177,7 @@ class AiSettingsViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _state.value = _state.value.copy(message = ApiErrorMapper.message(error))
+                _state.value = _state.value.copy(message = AiSettingsMessage.Raw(ApiErrorMapper.message(error)))
             }
         }
     }

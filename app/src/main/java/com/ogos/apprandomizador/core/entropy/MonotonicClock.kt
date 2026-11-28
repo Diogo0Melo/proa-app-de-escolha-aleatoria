@@ -9,3 +9,11 @@ fun interface MonotonicClock {
 object AndroidMonotonicClock : MonotonicClock {
     override fun nowMillis(): Long = SystemClock.elapsedRealtime()
 }
+
+fun interface MonotonicNanosClock {
+    fun nowNanos(): Long
+}
+
+object SystemNanoClock : MonotonicNanosClock {
+    override fun nowNanos(): Long = System.nanoTime()
+}

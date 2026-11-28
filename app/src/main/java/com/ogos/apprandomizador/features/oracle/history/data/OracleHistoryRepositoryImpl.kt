@@ -1,9 +1,9 @@
-package com.ogos.apprandomizador.features.oracle_history.data
+package com.ogos.apprandomizador.features.oracle.history.data
 
 import com.ogos.apprandomizador.core.database.dao.OracleDao
 import com.ogos.apprandomizador.core.outcome.ORACLE_MODE_ID
-import com.ogos.apprandomizador.features.oracle_history.domain.IOracleHistoryRepository
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.IOracleHistoryRepository
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

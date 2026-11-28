@@ -553,7 +553,10 @@ private fun ReadingContent(
                     onSpeak = { onSpeakReading(reading) },
                     onStop = onStopSpeaking
                 )
-                Text(reading.summary, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    reading.summary.ifEmpty { stringResource(R.string.tarot_reading_fallback_summary) },
+                    style = MaterialTheme.typography.bodyLarge
+                )
                 reading.sections.forEach { section ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

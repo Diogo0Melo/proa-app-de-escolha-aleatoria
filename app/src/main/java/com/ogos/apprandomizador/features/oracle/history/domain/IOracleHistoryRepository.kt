@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.domain
+package com.ogos.apprandomizador.features.oracle.history.domain
 
 import kotlinx.coroutines.flow.Flow
 
