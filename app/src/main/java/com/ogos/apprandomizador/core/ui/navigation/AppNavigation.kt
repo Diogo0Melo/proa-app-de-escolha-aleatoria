@@ -7,8 +7,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -257,11 +260,16 @@ fun AppNavigation(
                 }
                 val viewModel: RandomizeViewModel =
                     viewModel(viewModelStoreOwner = parentEntry, factory = factory)
+                val layoutDirection = LocalLayoutDirection.current
                 RandomizeViewRoute(
                     itemID = itemID,
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(
+                        start = paddingValues.calculateStartPadding(layoutDirection),
+                        top = paddingValues.calculateTopPadding(),
+                        end = paddingValues.calculateEndPadding(layoutDirection),
+                    )
                 )
             }
             composable(Routes.HOME_SHUFFLE) {

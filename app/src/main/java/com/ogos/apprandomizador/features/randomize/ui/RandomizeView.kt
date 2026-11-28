@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -231,7 +232,7 @@ fun RandomizeViewContent(
             val target = spinTarget
             if (target != null) {
                 val stream = shuffleStreamFrom(target.shuffleSeed)
-                buildDisplaySequence(items, target.targetItem) { bound ->
+                buildDisplaySequence(items) { bound ->
                     stream.uniformInt(bound)
                 }
             } else {
@@ -241,7 +242,7 @@ fun RandomizeViewContent(
 
         // Idle sequence rebuilt when the real list changes.
         val idleSequence = remember(items) {
-            buildDisplaySequence(items, null)
+            buildDisplaySequence(items)
         }
 
         // Lock the landed sequence after the spin finishes so the winner stays centered.
@@ -336,6 +337,7 @@ fun RandomizeViewBottomBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(vertical = 12.dp, horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
