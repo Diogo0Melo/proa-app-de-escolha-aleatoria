@@ -17,6 +17,15 @@ sealed interface OracleAiResult {
     data class Failure(val reason: String) : OracleAiResult
 }
 
+interface IOracleAiService {
+    suspend fun deepen(
+        question: String?,
+        answer: RaffleItem,
+        topic: String?,
+        onRetry: (attempt: Int) -> Unit = {}
+    ): OracleAiResult
+}
+
 /**
  * Leitura do oráculo com IA. A resposta sorteada entra no prompt como fato já decidido;
  * a IA não tem como alterá-la nem decidi-la.
@@ -26,12 +35,12 @@ class OracleAiService(
     private val settings: AiSettingsRepository,
     private val retryDelaysMillis: List<Long> = AiServicePolicy.DEFAULT_RETRY_DELAYS_MILLIS,
     private val totalBudgetMillis: Long = AiServicePolicy.TOTAL_BUDGET_MILLIS
-) {
-    suspend fun deepen(
+) : IOracleAiService {
+    override suspend fun deepen(
         question: String?,
         answer: RaffleItem,
         topic: String?,
-        onRetry: (attempt: Int) -> Unit = {}
+        onRetry: (attempt: Int) -> Unit
     ): OracleAiResult {
         return try {
             withTimeout(totalBudgetMillis.milliseconds) { runAttempt(question, answer, topic, onRetry) }

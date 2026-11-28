@@ -17,8 +17,8 @@ import com.ogos.apprandomizador.core.outcome.StoredOutcome
 import com.ogos.apprandomizador.core.ui.ai.AiAction
 import com.ogos.apprandomizador.core.ui.ai.aiActionFor
 import com.ogos.apprandomizador.features.oracle.domain.DefaultOracleReflections
+import com.ogos.apprandomizador.features.oracle.domain.IOracleAiService
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiResult
-import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
 import com.ogos.apprandomizador.features.oracle.domain.OracleDrawer
 import com.ogos.apprandomizador.features.oracle.domain.OracleReading
 import com.ogos.apprandomizador.features.oracle.domain.OracleSource
@@ -54,15 +54,12 @@ data class OracleUiState(
     val aiAttempt: Int = 0,
     val aiError: String? = null,
     val aiCancelled: Boolean = false,
-    /** Id do uso gravado nesta tiragem. Nulo se a gravação falhou; a leitura da IA só é anexada quando existe. */
     val recordId: Long? = null
 ) {
-    /** Resposta visível. Só existe depois da revelação, nunca durante a animação. */
     val revealedAnswer: RaffleItem? get() = answer.takeIf { phase == OraclePhase.Revealed }
 
     val canAsk: Boolean get() = phase == OraclePhase.Idle && source.items.isNotEmpty()
 
-    /** Depois de uma leitura da IA com sucesso, nenhuma ação de IA volta para esta tiragem. */
     val aiAction: AiAction
         get() = aiActionFor(
             enabled = aiEnabled,
@@ -73,13 +70,8 @@ data class OracleUiState(
             cancelled = aiCancelled
         )
 
-    /** Frase de reflexão offline, só enquanto a resposta está revelada. */
     val reflection: String? get() = revealedAnswer?.let(DefaultOracleReflections::forAnswer)
 
-    /**
-     * A reflexão offline preenche o espaço enquanto a IA não entregou. Quando a leitura chega,
-     * a afirmação dela vira a frase final, e a reflexão sai para não competir com ela.
-     */
     val visibleReflection: String? get() = reflection.takeIf { aiReading == null }
 }
 
@@ -93,7 +85,7 @@ class OracleViewModel(
     private val rouletteSource: IRouletteSource? = null,
     private val oracleRepository: IOracleRepository? = null,
     private val aiSettingsRepository: AiSettingsRepository? = null,
-    private val aiService: OracleAiService? = null
+    private val aiService: IOracleAiService? = null
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(OracleUiState())
     val uiState: StateFlow<OracleUiState> = _uiState.asStateFlow()

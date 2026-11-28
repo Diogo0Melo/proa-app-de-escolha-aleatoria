@@ -13,7 +13,7 @@ import com.ogos.apprandomizador.core.outcome.StoredTarotCard
 import com.ogos.apprandomizador.core.ui.ai.AiAction
 import com.ogos.apprandomizador.core.ui.ai.aiActionFor
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingResult
-import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
+import com.ogos.apprandomizador.features.tarot.domain.IAiReadingService
 import com.ogos.apprandomizador.features.tarot.domain.DeckProvider
 import com.ogos.apprandomizador.features.tarot.domain.DrawnCard
 import com.ogos.apprandomizador.features.tarot.domain.OfflineReadingInterpreter
@@ -43,23 +43,16 @@ data class TarotUiState(
     val phase: TarotPhase = TarotPhase.Idle,
     val requestId: Long = 0L,
     val drawn: List<DrawnCard> = emptyList(),
-    /** Quantas cartas já foram reveladas e fixadas na tela, em ordem (0 até drawn.size). */
     val landedCount: Int = 0,
     val reading: Reading? = null,
     val aiEnabled: Boolean = false,
     val aiReading: Reading? = null,
     val aiModel: String? = null,
     val aiLoading: Boolean = false,
-    /** Número da tentativa em curso (1 = primeira). Valores acima de 1 indicam nova tentativa. */
     val aiAttempt: Int = 0,
     val aiError: String? = null,
-    /** Geração cancelada pelo usuário: não é erro nem sucesso, então pode ser refeita. */
     val aiCancelled: Boolean = false
 ) {
-    /**
-     * Uma leitura de IA com sucesso encerra os botões de IA para esta tiragem.
-     * Só há nova chamada se houve erro ou cancelamento.
-     */
     val aiAction: AiAction
         get() = aiActionFor(aiEnabled, phase == TarotPhase.Revealed, aiReading != null, aiLoading, aiError, aiCancelled)
 }
@@ -69,7 +62,7 @@ class TarotViewModel(
     private val deckProvider: DeckProvider,
     private val readingInterpreter: ReadingInterpreter = OfflineReadingInterpreter(),
     private val oracleRepository: IOracleRepository? = null,
-    private val aiReadingService: com.ogos.apprandomizador.features.tarot.domain.AiReadingService? = null,
+    private val aiReadingService: IAiReadingService? = null,
     aiSettingsRepository: AiSettingsRepository? = null
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TarotUiState())
@@ -159,7 +152,7 @@ class TarotViewModel(
                 throw cancelled
             } catch (_: Exception) {
                 Reading(
-                    summary = "A tiragem foi concluída. Não foi possível montar a interpretação automática.",
+                    summary = "",
                     sections = current.drawn.map { card ->
                         ReadingSection(card.position, card.card.name, card.meaning.essence)
                     }
@@ -201,7 +194,6 @@ class TarotViewModel(
         }
     }
 
-    /** Sem IA ativa, a leitura de IA sai da tela; a leitura offline continua disponível. */
     private fun clearAiState() {
         aiJob?.cancel()
         _uiState.value = _uiState.value.copy(aiReading = null, aiModel = null, aiLoading = false, aiAttempt = 0, aiError = null, aiCancelled = false)
