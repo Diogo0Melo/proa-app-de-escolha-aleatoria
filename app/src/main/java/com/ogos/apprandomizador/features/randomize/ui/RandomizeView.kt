@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +74,19 @@ fun RandomizeViewRoute(
     modifier: Modifier
 ) {
     val context = LocalContext.current
-    val tickPlayer = remember { TickPlayer(context.applicationContext, R.raw.roleta_audio) }
+    val tickPlayer = remember(context.applicationContext) {
+        TickPlayer(context.applicationContext, R.raw.roleta_audio)
+    }
+    val landingPlayer = remember(context.applicationContext) {
+        TickPlayer(context.applicationContext, R.raw.roleta_pouso)
+    }
+    DisposableEffect(tickPlayer) {
+        onDispose { tickPlayer.release() }
+    }
+    DisposableEffect(landingPlayer) {
+        onDispose { landingPlayer.release() }
+    }
+    val currentSoundEnabled by rememberUpdatedState(soundEnabled)
     val isSpinning by viewModel.isSpinning.collectAsState()
     val result by viewModel.currentRandomItem.collectAsState()
     val itemList by viewModel.currentItemList.collectAsState()
@@ -98,18 +111,23 @@ fun RandomizeViewRoute(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, tickPlayer, landingPlayer) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> tickPlayer.pause()
-                Lifecycle.Event.ON_RESUME -> tickPlayer.resume()
+                Lifecycle.Event.ON_PAUSE -> {
+                    tickPlayer.pause()
+                    landingPlayer.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    tickPlayer.resume()
+                    landingPlayer.resume()
+                }
                 else -> {}
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            tickPlayer.release()
         }
     }
     if (!result.isBlank()) {
@@ -121,6 +139,7 @@ fun RandomizeViewRoute(
             onPerformRoll = onPerformRoll,
             onSpinFinished = { viewModel.finishSpin() },
             onSlotCrossed = onSlotCrossed,
+            onLanded = { if (currentSoundEnabled) landingPlayer.play(volume = 1f) },
             isSpinning = isSpinning,
             modifier = modifier
         )
@@ -136,6 +155,7 @@ fun RandomizeViewMain(
     onPerformRoll: () -> Unit,
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((Float) -> Unit)?,
+    onLanded: (() -> Unit)? = null,
     isSpinning: Boolean,
     modifier: Modifier
 ) {
@@ -148,6 +168,7 @@ fun RandomizeViewMain(
             isSpinning = isSpinning,
             onSpinFinished = onSpinFinished,
             onSlotCrossed = onSlotCrossed,
+            onLanded = onLanded,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -170,6 +191,7 @@ fun RandomizeViewContent(
     isSpinning: Boolean,
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((Float) -> Unit)?,
+    onLanded: (() -> Unit)? = null,
     modifier: Modifier
 ) {
     Column(
@@ -228,6 +250,7 @@ fun RandomizeViewContent(
                     onSpinFinished()
                 },
                 onSlotCrossed = onSlotCrossed,
+                onLanded = onLanded,
                 modifier = Modifier.fillMaxSize()
             )
 

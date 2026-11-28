@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.features.randomize.ui.component
 
+import com.ogos.apprandomizador.core.ui.voice.TickPlayer
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -53,10 +54,6 @@ internal const val SETTLE_SCALE_AMPLITUDE = 0.04f
 internal const val SETTLE_BOB_SLOTS = 0.05f
 internal const val SETTLE_FREQUENCY_HZ = 4.6f
 internal const val SETTLE_DAMPING_PER_SECOND = 6.5f
-
-/** Faixa do SoundPool: o tick afina na dúvida e engrossa na pressa. */
-internal const val TICK_PITCH_MIN = 0.8f
-internal const val TICK_PITCH_MAX = 1.2f
 
 // NÓS DO HERMITE DE AVANÇO: (tempo, fração da viagem, inclinação).
 // Cada segmento respeita o critério de Fritsch–Carlson (inclinação das pontas
@@ -211,12 +208,12 @@ internal fun normalizedAdvanceSpeed(plan: SpinMotionPlan, tRaw: Float): Float {
 
 /**
  * Pitch do tick sonoro. No cruzeiro pleno o som fica agudo e apressado
- * ([TICK_PITCH_MAX]); na aproximação vacilante ele afina até o passo natural
- * ([TICK_PITCH_MIN]). É o som que conta a história: a pressa que vira dúvida.
+ * ([TickPlayer.MAX_PITCH]); na aproximação vacilante ele afina até o passo natural
+ * ([TickPlayer.MIN_PITCH]). É o som que conta a história: a pressa que vira dúvida.
  */
 internal fun tickPitchForSpeed(normalizedSpeed: Float): Float {
     val s = normalizedSpeed.coerceIn(0f, 1f)
-    return TICK_PITCH_MIN + (TICK_PITCH_MAX - TICK_PITCH_MIN) * s
+    return TickPlayer.MIN_PITCH + (TickPlayer.MAX_PITCH - TickPlayer.MIN_PITCH) * s
 }
 
 /**
