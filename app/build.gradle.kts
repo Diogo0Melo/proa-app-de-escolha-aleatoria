@@ -71,8 +71,6 @@ tasks.named("check") {
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -86,18 +84,62 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.androidx.compose.ui.text)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    androidTestImplementation(libs.androidx.room.testing)
+    testImplementation(libs.mockwebserver)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+tasks.withType<Test>().configureEach {
+    val srcDir = layout.projectDirectory.dir("src/main")
+    val executedTests = objects.property<Long>().convention(0L)
+
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(testDescriptor: TestDescriptor) {}
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) {
+                executedTests.set(result.testCount)
+            }
+        }
+    })
+
+    doLast {
+        val validLines = srcDir.asFile.walkTopDown()
+            .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+            .sumOf { sourceFile ->
+                sourceFile.readLines().count { line ->
+                    val trimmed = line.trim()
+                    trimmed.isNotEmpty() &&
+                        !trimmed.startsWith("//") &&
+                        !trimmed.startsWith("/*") &&
+                        !trimmed.startsWith("*") &&
+                        !trimmed.startsWith("import ") &&
+                        !trimmed.startsWith("package ")
+                }
+            }
+
+        val total = executedTests.get()
+        val maxBudget = ((validLines + 199) / 200 + 1).coerceAtLeast(10)
+
+        println("📊 Test Budget: $total / $maxBudget testes ($validLines linhas úteis)")
+
+        if (total > maxBudget) {
+            throw GradleException(
+                """
+                LIMITE DE TESTES EXCEDIDO: $total executados, mas o teto atual é $maxBudget ($validLines linhas / 200).
+                Ação obrigatória: Remova testes antigos de menor risco para abrir vaga ou peça aprovação humana antes de alterar o divisor.
+                """.trimIndent()
+            )
+        }
+    }
 }
