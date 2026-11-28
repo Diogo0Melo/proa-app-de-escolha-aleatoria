@@ -81,7 +81,7 @@ import com.ogos.apprandomizador.features.oracle.domain.OracleReading
 import kotlinx.coroutines.delay
 
 /** Ações da tela agrupadas para manter a UI independente da implementação do ViewModel. */
-data class YesNoOracleActions(
+data class OracleActions(
     val onQuestionChange: (String) -> Unit = {},
     val onAsk: () -> Unit = {},
     val onReset: () -> Unit = {},
@@ -96,7 +96,7 @@ data class YesNoOracleActions(
 )
 
 @Composable
-fun YesNoOracleRoute(
+fun OracleRoute(
     viewModel: OracleViewModel,
     speechRate: Float = 1.0f,
     autoTtsEnabled: Boolean = false,
@@ -130,9 +130,9 @@ fun YesNoOracleRoute(
         }
     }
 
-    YesNoOracleScreen(
+    OracleScreen(
         state = state,
-        actions = YesNoOracleActions(
+        actions = OracleActions(
             onQuestionChange = viewModel::onQuestionChange,
             onAsk = viewModel::onAsk,
             onReset = viewModel::onReset,
@@ -153,9 +153,9 @@ fun YesNoOracleRoute(
 
 /** Tela de consulta Sim/Não. O ViewModel continua responsável pelas regras e sorteio. */
 @Composable
-fun YesNoOracleScreen(
+fun OracleScreen(
     state: OracleUiState,
-    actions: YesNoOracleActions,
+    actions: OracleActions,
     speechAvailable: Boolean = false,
     speaking: Boolean = false,
     modifier: Modifier = Modifier
@@ -222,18 +222,21 @@ fun YesNoOracleScreen(
         )
 
         if (idle) {
+            val suggestionIdea = stringResource(R.string.oracle_suggestion_idea)
+            val suggestionNow = stringResource(R.string.oracle_suggestion_now)
+            val suggestionTrust = stringResource(R.string.oracle_suggestion_trust)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OracleSuggestionChip("Devo seguir em frente com essa ideia?") {
-                    actions.onQuestionChange("Devo seguir em frente com essa ideia?")
+                OracleSuggestionChip(suggestionIdea) {
+                    actions.onQuestionChange(suggestionIdea)
                 }
-                OracleSuggestionChip("Este é o momento certo para agir?") {
-                    actions.onQuestionChange("Este é o momento certo para agir?")
+                OracleSuggestionChip(suggestionNow) {
+                    actions.onQuestionChange(suggestionNow)
                 }
-                OracleSuggestionChip("Posso confiar nesta decisão?") {
-                    actions.onQuestionChange("Posso confiar nesta decisão?")
+                OracleSuggestionChip(suggestionTrust) {
+                    actions.onQuestionChange(suggestionTrust)
                 }
             }
         }
@@ -385,7 +388,7 @@ private fun OracleAiSection(
     state: OracleUiState,
     speechAvailable: Boolean,
     speaking: Boolean,
-    actions: YesNoOracleActions
+    actions: OracleActions
 ) {
     val action = state.aiAction
     val deepenLabel = stringResource(R.string.oracle_deepen_with_ai)
@@ -433,17 +436,14 @@ private fun OracleAiSection(
     }
 }
 
-/**
- * Hierarquia de cima para baixo: título, essência, leitura curta e, por fim, a afirmação.
- * A afirmação é o clímax do bloco e fica isolada por um divisor.
- */
+// A afirmação é o clímax do bloco e fica isolada por um divisor.
 @Composable
 private fun OracleAiCard(
     reading: OracleReading,
     model: String?,
     speechAvailable: Boolean,
     speaking: Boolean,
-    actions: YesNoOracleActions
+    actions: OracleActions
 ) {
     val onTertiary = MaterialTheme.colorScheme.onTertiaryContainer
     Card(

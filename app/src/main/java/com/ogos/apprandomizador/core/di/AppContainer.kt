@@ -9,26 +9,30 @@ import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.datastore.DataStoreManager
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.entropy.SecureEntropySource
+import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.outcome.OracleRepository
 import com.ogos.apprandomizador.features.randomize.data.ItemListRepository
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
-import com.ogos.apprandomizador.features.oracle_history.data.OracleHistoryRepositoryImpl
+import com.ogos.apprandomizador.features.oracle.history.data.OracleHistoryRepositoryImpl
 
 /** Grafo de dependências da aplicação (composition root dos serviços). */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    val wallClock: WallClock by lazy { SystemWallClock }
     val database by lazy { AppDatabase.getDatabase(appContext) }
     val repository by lazy {
         ItemListRepository(
             database,
             database.itemDao(),
-            database.drawHistoryDao()
+            database.drawHistoryDao(),
+            wallClock
         )
     }
     val dataStoreManager by lazy { DataStoreManager(appContext) }
-    val oracleRepository by lazy { OracleRepository(database.oracleDao()) }
+    val oracleRepository by lazy { OracleRepository(database.oracleDao(), wallClock) }
     val oracleHistoryRepository by lazy { OracleHistoryRepositoryImpl(database.oracleDao()) }
     val aiSettingsRepository by lazy {
         AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore())

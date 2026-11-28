@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.ui.components
+package com.ogos.apprandomizador.features.oracle.history.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever

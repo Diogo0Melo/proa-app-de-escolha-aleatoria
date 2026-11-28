@@ -1,4 +1,4 @@
-package com.ogos.apprandomizador.features.oracle_history.ui.components
+package com.ogos.apprandomizador.features.oracle.history.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

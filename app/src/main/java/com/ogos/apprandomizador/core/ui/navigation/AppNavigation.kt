@@ -50,9 +50,9 @@ import com.ogos.apprandomizador.features.fingers.ui.FingersViewModel
 import com.ogos.apprandomizador.features.hub.ui.ModesHubRoute
 import com.ogos.apprandomizador.features.hub.ui.ModesHubViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
-import com.ogos.apprandomizador.features.oracle.ui.YesNoOracleRoute
-import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryRoute
-import com.ogos.apprandomizador.features.oracle_history.ui.OracleHistoryViewModel
+import com.ogos.apprandomizador.features.oracle.ui.OracleRoute
+import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryRoute
+import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryViewModel
 import com.ogos.apprandomizador.features.randomize.ui.HomeRandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.HomeShuffleViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewRoute
@@ -379,7 +379,7 @@ fun AppNavigation(
                 }
             ) {
                 val viewModel: OracleViewModel = viewModel(factory = factory)
-                YesNoOracleRoute(
+                OracleRoute(
                     viewModel = viewModel,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,

@@ -1,10 +1,10 @@
-package com.ogos.apprandomizador.features.oracle_history.ui
+package com.ogos.apprandomizador.features.oracle.history.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ogos.apprandomizador.features.oracle_history.domain.IOracleHistoryRepository
-import com.ogos.apprandomizador.features.oracle_history.domain.OracleHistoryItem
+import com.ogos.apprandomizador.features.oracle.history.domain.IOracleHistoryRepository
+import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistoryItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
