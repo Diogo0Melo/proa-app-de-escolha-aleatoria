@@ -37,6 +37,27 @@ class ItemListRepository(
 
     override fun getItemFlow(id: Long): Flow<ItemList?> = itemDao.getItemFlow(id)
 
+    override suspend fun setItemEnabled(listId: Long, index: Int, enabled: Boolean) {
+        database.withTransaction {
+            val list = itemDao.getItemById(listId) ?: return@withTransaction
+            if (index !in list.items.indices) return@withTransaction
+            if (list.items[index].enabled == enabled) return@withTransaction
+            if (!enabled && !list.canDisable(index)) return@withTransaction
+
+            val updated = list.items.toMutableList()
+            updated[index] = updated[index].copy(enabled = enabled)
+            itemDao.updateItems(listId, updated)
+        }
+    }
+
+    override suspend fun setAllEnabled(listId: Long, enabled: Boolean) {
+        database.withTransaction {
+            val list = itemDao.getItemById(listId) ?: return@withTransaction
+            if (list.items.all { it.enabled == enabled }) return@withTransaction
+            itemDao.updateItems(listId, list.items.map { it.copy(enabled = enabled) })
+        }
+    }
+
     override suspend fun recordDraw(listId: Long, itemName: String) {
         database.withTransaction {
             itemDao.incrementUses(listId, Instant.now())

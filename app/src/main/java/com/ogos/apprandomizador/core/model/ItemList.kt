@@ -12,4 +12,10 @@ data class ItemList(
     val uses: Int = 0,
     val lastUsedAt: Instant? = null,
     val createdAt: Instant = Instant.now(),
-)
+) {
+    val enabledItems: List<RaffleItem>
+        get() = items.filter { it.enabled }
+
+    fun canDisable(index: Int): Boolean =
+        index in items.indices && items[index].enabled && enabledItems.size > 1
+}

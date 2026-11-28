@@ -3,6 +3,7 @@ package com.ogos.apprandomizador.features.randomize.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.data.IRouletteSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
@@ -17,10 +18,12 @@ import kotlinx.coroutines.launch
 
 class RandomizeViewModel(
     private val repository: IRepository,
-    private val entropySource: EntropySource
+    private val entropySource: EntropySource,
+    private val rouletteSettings: IRouletteSettings,
 ) : ViewModel() {
 
     private var spinRequestId = 0L
+    private val openedListIds = mutableSetOf<Long>()
 
     /** Coleta reativa da lista atual - cancelada ao trocar de lista. */
     private var currentItemJob: Job? = null
@@ -31,6 +34,8 @@ class RandomizeViewModel(
     val currentRandomItem: StateFlow<RaffleItem> = _currentRandomItem.asStateFlow()
     private val _isSpinning = MutableStateFlow(false)
     val isSpinning: StateFlow<Boolean> = _isSpinning.asStateFlow()
+    private val _isInteracting = MutableStateFlow(false)
+    val isInteracting: StateFlow<Boolean> = _isInteracting.asStateFlow()
     private val _spinTarget = MutableStateFlow<SpinTarget?>(null)
     val spinTarget: StateFlow<SpinTarget?> = _spinTarget.asStateFlow()
 
@@ -48,12 +53,12 @@ class RandomizeViewModel(
      */
     fun performRoll() {
         val list = currentItemList.value
-        if (list.items.isEmpty()) return
-        if (_isSpinning.value) return
+        val pool = list.enabledItems
+        if (pool.isEmpty() || _isSpinning.value || _isInteracting.value) return
 
         val nextRequestId = spinRequestId + 1
         val target = planSpin(
-            items = list.items,
+            items = pool,
             listId = list.id,
             seed = entropySource.nextSeed(),
             requestId = nextRequestId,
@@ -78,8 +83,8 @@ class RandomizeViewModel(
         // lets the View lock the landed sequence immediately.
         _spinTarget.value = null
         val list = currentItemList.value
-        // Validate the item is still in the current list (guards against list change during spin)
-        if (target.targetItem in list.items && list.id == target.listId) {
+        // Validate the item is still enabled in the current list (guards against list change during spin)
+        if (target.targetItem in list.enabledItems && list.id == target.listId) {
             // Persist-before-publish: the draw is recorded FIRST; the result is
             // only surfaced (and the button re-enabled) after the Room write
             // commits, so a process death between landing and commit can never
@@ -102,30 +107,45 @@ class RandomizeViewModel(
         _currentRandomItem.value = RaffleItem(defaultString, color)
     }
 
+    fun setInteracting(interacting: Boolean) {
+        _isInteracting.value = interacting
+    }
+
+    fun toggleCenterItem(itemIndex: Int) {
+        if (_isSpinning.value || _isInteracting.value) return
+        val list = _currentItemList.value
+        val item = list.items.getOrNull(itemIndex) ?: return
+        if (item.enabled && !list.canDisable(itemIndex)) return
+        viewModelScope.launch {
+            repository.setItemEnabled(list.id, itemIndex, enabled = !item.enabled)
+        }
+    }
+
+    fun resetDisabledItems() {
+        if (_isSpinning.value || _isInteracting.value) return
+        val listId = _currentItemList.value.id
+        viewModelScope.launch {
+            repository.setAllEnabled(listId, enabled = true)
+        }
+    }
+
     fun setCurrentItem(id: Long) {
-        // Cancel any in-progress spin when switching lists
         _spinTarget.value = null
         _isSpinning.value = false
-        // Cancel previous collection and start reactive observation
+        _isInteracting.value = false
+        if (_currentItemList.value.id != id) {
+            _currentRandomItem.value = RaffleItem("", 0)
+        }
         currentItemJob?.cancel()
         currentItemJob = viewModelScope.launch {
+            if (openedListIds.add(id) && rouletteSettings.resetOnEnterEnabled()) {
+                repository.setAllEnabled(id, true)
+            }
             repository.getItemFlow(id).collect { item ->
                 if (item != null) {
                     _currentItemList.value = item
                 }
             }
-        }
-    }
-
-    fun updateItem(item: ItemList) {
-        viewModelScope.launch {
-            repository.update(item)
-        }
-    }
-
-    fun insertItem(item: ItemList) {
-        viewModelScope.launch {
-            repository.save(item)
         }
     }
 

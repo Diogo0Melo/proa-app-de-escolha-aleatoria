@@ -10,6 +10,6 @@ data class OracleSource(val topic: String?, val items: List<RaffleItem>) {
     }
 }
 
-/** Itens em branco nunca entram no sorteio. */
+/** Itens em branco ou desativados nunca entram no sorteio. */
 fun ItemList.asOracleSource(): OracleSource =
-    OracleSource(topic = topic, items = items.filterNot(RaffleItem::isBlank))
+    OracleSource(topic = topic, items = enabledItems.filterNot(RaffleItem::isBlank))

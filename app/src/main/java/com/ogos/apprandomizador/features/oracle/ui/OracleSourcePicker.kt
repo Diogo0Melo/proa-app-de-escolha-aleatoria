@@ -53,7 +53,7 @@ fun OracleSourcePicker(
             sources.forEach { list ->
                 SourceOption(
                     title = list.topic.ifBlank { "—" },
-                    subtitle = stringResource(R.string.oracle_source_items, list.items.size),
+                    subtitle = stringResource(R.string.oracle_source_items, list.enabledItems.size),
                     selected = list.id == selectedRouletteId,
                     onClick = {
                         onSelectRoulette(list.id)

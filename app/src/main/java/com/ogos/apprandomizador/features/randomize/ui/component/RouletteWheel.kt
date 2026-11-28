@@ -3,11 +3,15 @@ package com.ogos.apprandomizador.features.randomize.ui.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -30,11 +35,17 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,30 +54,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.theme.LocalRouletteBackground
-import com.ogos.apprandomizador.features.randomize.domain.SpinCosmetics
 import com.ogos.apprandomizador.core.ui.voice.TickPlayer
+import com.ogos.apprandomizador.features.randomize.domain.SpinCosmetics
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
+import com.ogos.apprandomizador.features.randomize.ui.DisplaySlot
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-
-internal const val MAX_DISPLAY_SLOTS = 24
+import kotlinx.coroutines.launch
 
 // Física do giro: ver SpinMotion.kt. O roteiro (percurso, excesso, vacilo,
 // duração) é sorteado por rodada a partir do mesmo fluxo criptográfico do
 // vencedor; a curva é amostrada quadro a quadro dentro da coroutine do driver.
-
-// Fracão do percurso reservada ao cruzeiro em listas curtas: listas pequenas
-// giram menos cartas absolutas, então o percurso é escalado pelo tamanho.
-private const val TRAVEL_SIZE_REFERENCE = MAX_DISPLAY_SLOTS.toFloat()
-private const val TRAVEL_SIZE_FLOOR = 0.4f
 
 // Probabilidade do excesso: ~45% dos giros param exatamente no ponto, ~33%
 // passam 1 carta, ~22% passam 2. Sorteado do fluxo, nunca de padrão fixo.
@@ -128,6 +137,11 @@ private val WINNER_EMERALD = Color(0xFF34D399)
 // Cores da sombra hoistadas — nunca alocar por recomposição/frame.
 private val CENTER_SHADOW_AMBIENT = WINNER_EMERALD.copy(alpha = 0.38f)
 private val CENTER_SHADOW_SPOT = WINNER_EMERALD.copy(alpha = 0.28f)
+
+private const val FLING_HORIZON_S = 0.16f
+private const val SNAP_MS = 260
+private const val DISABLED_OVERLAY_ALPHA = 0.58f
+private const val DISABLED_TEXT_ALPHA = 0.6f
 
 // Interpolação linear entre chaves; abaixo da 1ª chave usa o 1º valor,
 // acima da última usa o último.
@@ -207,22 +221,24 @@ private fun buildSpinPlan(
     val slots = max(1, totalSlots)
     val currentInt = startPosition.roundToInt()
 
-    // Percurso assimétrico 10..28 cartas, escalado pelo tamanho da roda: listas
-    // curtas giram menos cartas absolutas (mas ainda várias voltas), listas
-    // cheias têm o alcance completo. Nunca o mesmo número duas vezes seguidas,
-    // porque a unidade vem do fluxo criptográfico da rodada.
-    val sizeScale = (slots / TRAVEL_SIZE_REFERENCE).coerceIn(TRAVEL_SIZE_FLOOR, 1f)
-    val travelCeiling = TRAVEL_MIN_SLOTS +
-        (TRAVEL_MAX_SLOTS - TRAVEL_MIN_SLOTS) * sizeScale
-    val travel = (TRAVEL_MIN_SLOTS + cosmetics.travelUnit * (travelCeiling - TRAVEL_MIN_SLOTS))
+    // Percurso uniforme em cartas (TRAVEL_MIN_SLOTS..TRAVEL_MAX_SLOTS),
+    // independente do tamanho da lista, para manter velocidade e ritmo
+    // consistentes entre roletas pequenas e grandes.
+    val travel = (TRAVEL_MIN_SLOTS + cosmetics.travelUnit * (TRAVEL_MAX_SLOTS - TRAVEL_MIN_SLOTS))
         .roundToInt()
         .coerceIn(TRAVEL_MIN_SLOTS, TRAVEL_MAX_SLOTS)
 
-    // Correção modular idêntica à da onda 1: o resultado é fixo, a roda é teatro.
     val rawTarget = currentInt + travel
     val remainder = ((rawTarget % slots) + slots) % slots
     val delta = ((winnerIndex - remainder) % slots + slots) % slots
-    val winner = (rawTarget + delta).toFloat()
+    val forward = rawTarget + delta
+    val backward = forward - slots
+    val minTarget = currentInt + TRAVEL_MIN_SLOTS
+    val winner = if (backward >= minTarget && (forward - rawTarget) > (rawTarget - backward)) {
+        backward.toFloat()
+    } else {
+        forward.toFloat()
+    }
 
     // Excesso probabilístico: ~45% param no ponto, ~33% passam 1 carta, ~22% 2.
     val overshoot = when {
@@ -248,17 +264,21 @@ private fun spinDurationMillis(cosmetics: SpinCosmetics): Int =
         (SPIN_DURATION_MAX_MS - SPIN_DURATION_MIN_MS)).roundToInt()
 
 @Composable
-fun RouletteWheel(
-    items: List<RaffleItem>,
+internal fun RouletteWheel(
+    items: List<DisplaySlot>,
     spinTarget: SpinTarget?,
     centerHighlighted: Boolean,
+    canDrag: Boolean,
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((pitch: Float) -> Unit)? = null,
     onLanded: (() -> Unit)? = null,
+    onCenterChanged: ((slotIndex: Int) -> Unit)? = null,
+    onDraggingChanged: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val totalItems = items.size
+    val scope = rememberCoroutineScope()
 
     // Posição contínua em unidades de item: position = 0f centraliza o item 0.
     // O giro anima position; TODOS os transforms por frame leem position apenas
@@ -271,6 +291,14 @@ fun RouletteWheel(
 
     val currentOnSlotCrossed by rememberUpdatedState(onSlotCrossed)
     val currentOnLanded by rememberUpdatedState(onLanded)
+    val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
+    val currentOnDraggingChanged by rememberUpdatedState(onDraggingChanged)
+    val currentCanDrag by rememberUpdatedState(canDrag)
+
+    var isInteracting by remember { mutableStateOf(false) }
+    var gestureToken by remember { mutableIntStateOf(0) }
+    var snapJob by remember { mutableStateOf<Job?>(null) }
+    val dragChannel = remember { Channel<Float>(Channel.UNLIMITED) }
 
     // Âncora discreta das shells: floor(pos - 4.5). Muda só em cruzamentos de
     // slot (~uma vez por unidade de position), nunca por frame.
@@ -281,6 +309,34 @@ fun RouletteWheel(
             .map { pos -> floor(pos - VISIBLE_WINDOW_HALF).toInt() }
             .distinctUntilChanged()
             .collect { firstSlot = it }
+    }
+
+    LaunchedEffect(totalItems) {
+        if (totalItems == 0) return@LaunchedEffect
+        snapshotFlow { position.value.roundToInt() }
+            .map { ((it % totalItems) + totalItems) % totalItems }
+            .distinctUntilChanged()
+            .collect { currentOnCenterChanged?.invoke(it) }
+    }
+
+    LaunchedEffect(totalItems) {
+        for (firstDelta in dragChannel) {
+            var sumDelta = firstDelta
+            while (true) {
+                sumDelta += dragChannel.tryReceive().getOrNull() ?: break
+            }
+            position.snapTo(position.value + sumDelta)
+        }
+    }
+
+    LaunchedEffect(isInteracting, spinTarget, totalItems) {
+        if (!isInteracting && spinTarget == null && totalItems > 0) {
+            val currentPos = position.value
+            if (abs(currentPos) > 10f * totalItems) {
+                val normalized = currentPos - floor(currentPos / totalItems) * totalItems
+                position.snapTo(normalized)
+            }
+        }
     }
 
     // Tick sonoro: fronteira inteira (roundToInt), exatamente como antes —
@@ -319,7 +375,7 @@ fun RouletteWheel(
         if (totalItems == 0) {
             onSpinFinished(); return@LaunchedEffect
         }
-        val winnerIndex = items.indexOf(target.targetItem)
+        val winnerIndex = items.indexOfFirst { it.item == target.targetItem }
         if (winnerIndex < 0) {
             onSpinFinished(); return@LaunchedEffect
         }
@@ -362,7 +418,7 @@ fun RouletteWheel(
         onSpinFinished()
     }
 
-    BoxWithConstraints(modifier.background(LocalRouletteBackground.current)) {
+    BoxWithConstraints(modifier.clipToBounds().background(LocalRouletteBackground.current)) {
         if (totalItems > 0) {
             val containerHeightPx = constraints.maxHeight.toFloat()
             // Altura do cartão: base 104dp, teto responsivo (11% do container),
@@ -382,8 +438,8 @@ fun RouletteWheel(
             // Visuais estáticos: gradiente e classe de contraste por item da
             // sequência, calculados só quando a sequência muda.
             val visualsByIndex = remember(items) {
-                items.mapIndexed { index, item ->
-                    val gradient = ColorUtils.curatedGradientFor(item, index)
+                items.mapIndexed { index, slot ->
+                    val gradient = ColorUtils.curatedGradientFor(slot.item, index)
                     ShellVisuals(
                         brush = Brush.verticalGradient(colors = gradient.map { Color(it) }),
                         lightBase = ColorUtils.isLightBase(gradient[1])
@@ -391,11 +447,77 @@ fun RouletteWheel(
                 }
             }
 
+            val currentPitchPx by rememberUpdatedState(pitchPx)
+
             // CONJUNTO FIXO de SHELL_COUNT shells compostas uma vez por âncora
             // discretizada (cruzamento de slot), nunca por frame. Cada shell lê
             // position apenas dentro de graphicsLayer.
             val anchor = firstSlot
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(totalItems) {
+                        val velocityTracker = VelocityTracker()
+                        var dragAccepted = false
+                        detectVerticalDragGestures(
+                            onDragStart = {
+                                dragAccepted = currentCanDrag
+                                if (!dragAccepted) return@detectVerticalDragGestures
+                                gestureToken++
+                                snapJob?.cancel()
+                                justLanded = false
+                                velocityTracker.resetTracking()
+                                isInteracting = true
+                                currentOnDraggingChanged?.invoke(true)
+                            },
+                            onVerticalDrag = { change, dragAmount ->
+                                if (!dragAccepted) return@detectVerticalDragGestures
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                dragChannel.trySend(-dragAmount / currentPitchPx)
+                            },
+                            onDragEnd = {
+                                if (!dragAccepted) return@detectVerticalDragGestures
+                                dragAccepted = false
+                                val token = gestureToken
+                                val velocity = velocityTracker.calculateVelocity().y
+                                snapJob = scope.launch {
+                                    try {
+                                        val projected = position.value - (velocity / currentPitchPx) * FLING_HORIZON_S
+                                        val target = projected.roundToInt().toFloat()
+                                        position.animateTo(
+                                            targetValue = target,
+                                            animationSpec = tween(durationMillis = SNAP_MS, easing = LinearOutSlowInEasing)
+                                        )
+                                    } finally {
+                                        if (token == gestureToken) {
+                                            isInteracting = false
+                                            currentOnDraggingChanged?.invoke(false)
+                                        }
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                if (!dragAccepted) return@detectVerticalDragGestures
+                                dragAccepted = false
+                                val token = gestureToken
+                                snapJob = scope.launch {
+                                    try {
+                                        position.animateTo(
+                                            targetValue = position.value.roundToInt().toFloat(),
+                                            animationSpec = tween(durationMillis = SNAP_MS, easing = LinearOutSlowInEasing)
+                                        )
+                                    } finally {
+                                        if (token == gestureToken) {
+                                            isInteracting = false
+                                            currentOnDraggingChanged?.invoke(false)
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
+            ) {
                 for (off in 0 until SHELL_COUNT) {
                     val absSlot = anchor + off
                     val itemIndex = ((absSlot % totalItems) + totalItems) % totalItems
@@ -409,7 +531,7 @@ fun RouletteWheel(
                             pitchPx = pitchPx,
                             cardHeightDp = cardHeightDp,
                             visuals = visualsByIndex[itemIndex],
-                            item = items[itemIndex],
+                            item = items[itemIndex].item,
                             isCenterShell = off == CENTER_SHELL_OFFSET,
                             centerHighlighted = centerHighlighted,
                             justLanded = justLanded,
@@ -442,7 +564,9 @@ private fun RouletteShell(
     // Contraste estático por item, derivado do stop central do gradiente.
     // O resultado curado tem luminância baixa e, portanto, recebe texto branco;
     // paletas claras personalizadas continuam recebendo texto preto.
-    val textColor = if (visuals.lightBase) Color.Black else Color.White
+    val textColor = (if (visuals.lightBase) Color.Black else Color.White)
+        .let { if (item.enabled) it else it.copy(alpha = DISABLED_TEXT_ALPHA) }
+    val disabledStateDescription = stringResource(R.string.roulette_item_disabled)
 
     // Micro-assentamento do vencedor: dispara SOMENTE ao pousar (justLanded), não
     // durante o giro. O Animatable é um relógio 0→1; a onda amortecida de escala e
@@ -523,7 +647,12 @@ private fun RouletteShell(
                 brush = visuals.brush,
                 shape = CardShape
             )
-            .then(if (highlighted) Modifier.border(2.dp, WINNER_EMERALD, CardShape) else Modifier),
+            .then(if (highlighted) Modifier.border(2.dp, WINNER_EMERALD, CardShape) else Modifier)
+            .semantics {
+                if (!item.enabled) {
+                    stateDescription = disabledStateDescription
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         // Escurecimento por profundidade como CROSSFADE: overlay preto estático
@@ -537,25 +666,42 @@ private fun RouletteShell(
                 .matchParentSize()
                 .graphicsLayer {
                     val ad = abs(absoluteSlot.toFloat() - position.value)
-                    alpha = rampBeyond(
+                    val depthAlpha = rampBeyond(
                         DARKNESS_KEYS, DARKNESS_VALUES, DARKNESS_BEYOND_WINDOW, ad
                     )
+                    alpha = if (item.enabled) depthAlpha else max(depthAlpha, DISABLED_OVERLAY_ALPHA)
                 }
                 .clip(CardShape)
                 .background(Color.Black)
         )
-        Text(
-            text = item.name,
-            color = textColor,
-            fontWeight = if (highlighted) FontWeight.Black else FontWeight.Bold,
-            fontSize = if (highlighted) 30.sp else 20.sp,
-            letterSpacing = if (highlighted) 0.1.em else 0.em,
-            lineHeight = if (highlighted) 1.05.em else 1.2.em,
-            maxLines = if (highlighted) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 12.dp)
-        )
+        ) {
+            Text(
+                text = item.name,
+                color = textColor,
+                fontWeight = if (highlighted) FontWeight.Black else FontWeight.Bold,
+                fontSize = if (highlighted) 30.sp else 20.sp,
+                letterSpacing = if (highlighted) 0.1.em else 0.em,
+                lineHeight = if (highlighted) 1.05.em else 1.2.em,
+                maxLines = if (highlighted) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            if (!item.enabled) {
+                Text(
+                    text = disabledStateDescription,
+                    color = textColor,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.08.em,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
         if (highlighted) {
             Box(
                 modifier = Modifier

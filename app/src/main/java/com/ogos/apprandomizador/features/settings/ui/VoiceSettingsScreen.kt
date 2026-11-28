@@ -19,10 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -34,7 +34,8 @@ fun VoiceSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val clampedRate = speechRate.coerceIn(0.5f, 1.5f)
-    val rateLabel = String.format(Locale.getDefault(), "%.1fx", clampedRate)
+    val locale = LocalLocale.current.platformLocale
+    val rateLabel = String.format(locale, "%.1fx", clampedRate)
 
     Column(
         modifier = modifier

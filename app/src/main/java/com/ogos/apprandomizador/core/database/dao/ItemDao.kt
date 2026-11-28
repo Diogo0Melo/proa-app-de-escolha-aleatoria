@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.model.RaffleItem
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
@@ -30,6 +31,12 @@ interface ItemDao {
 
     @Query("SELECT * FROM item_list WHERE id = :id")
     fun getItemFlow(id: Long): Flow<ItemList?>
+
+    @Query("SELECT * FROM item_list WHERE id = :id")
+    suspend fun getItemById(id: Long): ItemList?
+
+    @Query("UPDATE item_list SET items = :items WHERE id = :id")
+    suspend fun updateItems(id: Long, items: List<RaffleItem>)
 
     @Query("UPDATE item_list SET uses = uses + 1, lastUsedAt = :now WHERE id = :id")
     suspend fun incrementUses(id: Long, now: Instant)
