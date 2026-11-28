@@ -34,13 +34,13 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     //noinspection WrongGradleMethod
     kotlin {
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
     buildFeatures {
@@ -50,28 +50,6 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
-}
-
-// Orçamento de teste: tripwire de dano silencioso, não cobertura.
-// Se estourar, remove o caso de menor risco — não suba o limite.
-tasks.register("verifyTestBudget") {
-    val testRoot = layout.projectDirectory.dir("src/test/java").asFile
-    val budget = 60                                    // <-- orçamento fechado (doc/prática)
-    doLast {
-        val count = testRoot.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .sumOf { file ->
-                Regex("""(?m)^\s*@Test\b""").findAll(file.readText()).count()
-            }
-        check(count <= budget) {
-            "Suíte com $count casos; o orçamento é $budget. Remova cobertura, não aumente o limite."
-        }
-        println("Orçamento de teste ok: $count/$budget")
-    }
-}
-
-tasks.named("check") {
-    dependsOn("verifyTestBudget")
 }
 
 dependencies {
@@ -102,8 +80,26 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
+// Orçamento de teste: tripwire de dano silencioso, não cobertura.
+// Fórmula única: linhas úteis de src/main / 200 + 1 (piso 10).
+// Se estourar, remove o caso de menor risco — não suba o limite.
+val usefulSourceLines: Int by lazy {
+    layout.projectDirectory.dir("src/main").asFile.walkTopDown()
+        .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+        .sumOf { sourceFile ->
+            sourceFile.readLines().count { line ->
+                val trimmed = line.trim()
+                trimmed.isNotEmpty() &&
+                    !trimmed.startsWith("//") &&
+                    !trimmed.startsWith("/*") &&
+                    !trimmed.startsWith("*") &&
+                    !trimmed.startsWith("import ") &&
+                    !trimmed.startsWith("package ")
+            }
+        }
+}
+
 tasks.withType<Test>().configureEach {
-    val srcDir = layout.projectDirectory.dir("src/main")
     val executedTests = objects.property<Long>().convention(0L)
 
     addTestListener(object : TestListener {
@@ -118,20 +114,7 @@ tasks.withType<Test>().configureEach {
     })
 
     doLast {
-        val validLines = srcDir.asFile.walkTopDown()
-            .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
-            .sumOf { sourceFile ->
-                sourceFile.readLines().count { line ->
-                    val trimmed = line.trim()
-                    trimmed.isNotEmpty() &&
-                        !trimmed.startsWith("//") &&
-                        !trimmed.startsWith("/*") &&
-                        !trimmed.startsWith("*") &&
-                        !trimmed.startsWith("import ") &&
-                        !trimmed.startsWith("package ")
-                }
-            }
-
+        val validLines = usefulSourceLines
         val total = executedTests.get()
         val maxBudget = ((validLines + 199) / 200 + 1).coerceAtLeast(10)
 
@@ -140,8 +123,9 @@ tasks.withType<Test>().configureEach {
         if (total > maxBudget) {
             throw GradleException(
                 """
-                LIMITE DE TESTES EXCEDIDO: $total executados, mas o teto atual é $maxBudget ($validLines linhas / 200).
-                Ação obrigatória: Remova testes antigos de menor risco para abrir vaga ou peça aprovação humana antes de alterar o divisor.
+                LIMITE DE TESTES EXCEDIDO: $total executados, mas o teto atual é $maxBudget.
+                Fórmula: linhas úteis de src/main / 200 + 1 (piso 10), com $validLines linhas contadas.
+                Ação obrigatória: remova testes antigos de menor risco para abrir vaga ou peça aprovação humana antes de alterar a fórmula.
                 """.trimIndent()
             )
         }

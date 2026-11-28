@@ -32,7 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -465,7 +465,7 @@ private fun OracleAiCard(
                         }
                     } else {
                         IconButton(onClick = { actions.onSpeak(reading) }) {
-                            Icon(Icons.Filled.VolumeUp, contentDescription = stringResource(R.string.oracle_listen_reading))
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.oracle_listen_reading))
                         }
                     }
                 }

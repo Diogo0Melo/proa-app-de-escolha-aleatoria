@@ -31,7 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -686,7 +686,7 @@ private fun SpeechHeader(
                 }
             } else {
                 IconButton(onClick = onSpeak) {
-                    Icon(Icons.Filled.VolumeUp, contentDescription = stringResource(R.string.tarot_listen_reading))
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.tarot_listen_reading))
                 }
             }
         }

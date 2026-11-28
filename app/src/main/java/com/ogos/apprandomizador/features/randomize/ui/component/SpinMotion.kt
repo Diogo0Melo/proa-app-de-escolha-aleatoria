@@ -234,7 +234,7 @@ internal fun settleBob(elapsedSeconds: Float, amplitude: Float): Float {
 /** Duração prática do assentamento: até o envelope cair abaixo do limiar. */
 internal fun settleDurationSeconds(amplitude: Float): Float {
     if (amplitude <= 0f) return 0f
-    return (ln(amplitude / SETTLE_EPSILON) / SETTLE_DAMPING_PER_SECOND).toFloat()
+    return (ln(amplitude / SETTLE_EPSILON) / SETTLE_DAMPING_PER_SECOND)
         .coerceIn(0f, 1.5f)
 }
 
