@@ -1,6 +1,8 @@
 package com.ogos.apprandomizador.features.randomize.ui
 
+import com.ogos.apprandomizador.core.entropy.EntropyStream
 import com.ogos.apprandomizador.core.entropy.cryptoShuffled
+import com.ogos.apprandomizador.core.entropy.uniformInt
 import com.ogos.apprandomizador.core.model.RaffleItem
 
 private const val MIN_SEQUENCE_SLOTS = 4
@@ -41,5 +43,21 @@ internal fun buildDisplaySequence(
         while (size < MIN_SEQUENCE_SLOTS) {
             addAll(base)
         }
+    }
+}
+
+/**
+ * Ordem do pop-up de lista embaralhada: cada item aparece exatamente uma vez,
+ * sem expansão por quantidade nem preenchimento mínimo de [buildDisplaySequence].
+ * O índice original viaja no slot para a cor bater com a fatia do card.
+ */
+internal fun buildShuffledList(
+    items: List<RaffleItem>,
+    seed: ByteArray,
+): List<DisplaySlot> {
+    if (items.isEmpty()) return emptyList()
+    val stream = EntropyStream(seed)
+    return cryptoShuffled(items.mapIndexed { index, item -> DisplaySlot(index, item) }) { bound ->
+        stream.uniformInt(bound)
     }
 }

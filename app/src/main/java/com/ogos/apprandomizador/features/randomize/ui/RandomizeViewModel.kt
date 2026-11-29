@@ -129,4 +129,7 @@ class RandomizeViewModel(
     }
 
     fun getAllItems(): Flow<List<ItemList>> = repository.allItems
+
+    /** Semente efêmera do pop-up de lista embaralhada: ordena só a exibição, nada é gravado. */
+    fun nextShuffleSeed(): ByteArray = entropySource.nextSeed()
 }
