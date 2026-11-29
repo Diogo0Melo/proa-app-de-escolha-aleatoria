@@ -303,6 +303,7 @@ fun AppNavigation(
                     viewModel(factory = factory)
                 HomeShuffleViewRoute(
                     viewModel = viewModel,
+                    soundEnabled = soundEnabled,
                     onEditList = { listId -> navController.navigate(Routes.listEdit(listId)) },
                     modifier = Modifier.padding(paddingValues)
                 )

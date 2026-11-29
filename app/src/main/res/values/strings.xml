@@ -59,6 +59,10 @@
     <string name="created_at">Criado em: %1$s</string>
     <string name="edit_item">Editar esse item</string>
     <string name="shuffle_item_from_list">Embaralhar uma lista</string>
+    <string name="shuffled_list_title">Lista Embaralhada</string>
+    <string name="shuffled_list_again">Embaralhar novamente</string>
+    <string name="shuffled_list_exit">Sair</string>
+    <string name="shuffled_list_item_format">%1$d - %2$s</string>
     <string name="theme_system">Seguir sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
