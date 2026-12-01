@@ -27,12 +27,6 @@ class StoredOutcomeTest {
         assertFalse(encoded.contains("color"))
     }
 
-    @Test fun `resposta sim nao usa apenas o identificador da resposta`() {
-        val encoded = Json.encodeToString<StoredOutcome>(StoredOutcome.YesNo("YES"))
-        assertTrue(encoded.contains("YES"))
-        assertFalse(encoded.contains("question"))
-    }
-
     @Test fun `oracle com pergunta, cor e leitura da IA sobrevive ao codec`() {
         val original = StoredOutcome.Oracle(
             answer = "SIM",

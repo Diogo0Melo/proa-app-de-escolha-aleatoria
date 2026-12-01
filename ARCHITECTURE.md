@@ -26,7 +26,7 @@ Boas práticas devem servir ao projeto, e não o contrário.
 
 **Por quê:** adicionar, mudar ou remover um modo não pode exigir mexer nos outros, e a infraestrutura (entropia, banco, IA) existe uma única vez.
 
-Exceção intencional: `core/outcome` (`StoredOutcome`) guarda como strings os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`). Não importa nenhuma feature; o acoplamento é só de nome, e preserva a identidade dos modos nos dados da versão atual.
+Exceção intencional: `core/outcome` (`StoredOutcome`) guarda como strings os nomes serializados dos modos (`oracle`, `tarot`, `fingers`). Não importa nenhuma feature; o acoplamento é só de nome, e preserva a identidade dos modos nos dados da versão atual.
 
 > A árvore abaixo é o trecho que mais envelhece. Em caso de dúvida, vale a pasta real.
 
@@ -131,10 +131,10 @@ A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compos
 O Aleastra é um projeto pessoal em desenvolvimento ativo, sem compromisso atual de preservar dados de versões anteriores. Nomes persistidos continuam estáveis por padrão, para evitar mudanças gratuitas e inconsistências dentro da versão atual.
 
 - `Routes.*`: strings fixas (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
-- `ModeCatalog`: o Oráculo usa `id = "yes_no"`. `ORACLE_MODE_ID` (`"yes_no"`) é o mesmo identificador, também usado pelo histórico.
-- `StoredOutcome`: chaves `@SerialName("yes_no")`, `"oracle"`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
+- `ORACLE_MODE_ID` (`"oracle"`) é usado pelo catálogo, pelas estatísticas e pelo histórico.
+- `StoredOutcome`: chaves `@SerialName("oracle")`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
 - `DataStoreManager`: nomes de arquivo e chaves de preferência.
-- `KEY_ALIAS` do Keystore.
+- `KEY_ALIAS` do Keystore. Os novos resultados do Oráculo têm o conteúdo cifrado com AES-GCM sob uma chave do Android Keystore exclusiva do histórico. O identificador do modo e a data ficam disponíveis para consulta e estatísticas.
 - Room: nomes de tabela e coluna; modelos e relacionamentos coerentes com a versão atual.
 
 Alterações nesses contratos exigem aprovação explícita do dono do projeto. Alterações estruturais aprovadas podem descartar os dados anteriores; não há obrigação de criar migrações Room, copiar chaves antigas ou manter leitores de formatos legados. Se o banco for reformulado, pode-se começar com um esquema Room na versão 1, removendo ou substituindo intencionalmente o banco anterior. O descarte aprovado não implica um mecanismo permanente de reset destrutivo em caso de erro ou incompatibilidade.

@@ -299,4 +299,12 @@
     <string name="list_editor_error_quantity">Quantidade deve estar entre 1 e 99.</string>
     <string name="list_editor_error_duplicate">Item repetido com o mesmo nome e cor.</string>
     <string name="list_editor_error_min_items">Adicione pelo menos 2 itens com nome para salvar.</string>
+    <string name="settings_history_protection_title">Proteger históricos</string>
+    <string name="settings_history_protection_description">Oculta perguntas e leituras da IA e bloqueia capturas de tela enquanto a proteção estiver ativa.</string>
+    <string name="history_reveal_content">Revelar segredos</string>
+    <string name="history_delete_title">Excluir registro?</string>
+    <string name="history_delete_message">O registro será removido do histórico.</string>
+    <string name="history_auth_title">Confirme sua identidade</string>
+    <string name="history_auth_use_credential">Usar PIN, padrão ou senha</string>
+    <string name="history_auth_unavailable">Configure um bloqueio de tela no Android para autenticar.</string>
 </resources>

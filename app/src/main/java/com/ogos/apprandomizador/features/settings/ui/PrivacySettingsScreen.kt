@@ -28,13 +28,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.component.ConfirmationDialog
+import com.ogos.apprandomizador.core.ui.rememberDeviceAuthentication
 
 @Composable
 fun PrivacySettingsScreen(
     hasSavedKey: Boolean,
     onRemoveCredentials: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    protectHistory: Boolean,
+    onHistoryProtectionChange: (Boolean) -> Unit
 ) {
+    val authenticate = rememberDeviceAuthentication()
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
 
     if (showRemoveConfirmation) {
@@ -115,6 +119,21 @@ fun PrivacySettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        SettingsGroupCard {
+            SettingsSwitchRow(
+                icon = Icons.Filled.Shield,
+                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                title = stringResource(R.string.settings_history_protection_title),
+                subtitle = stringResource(R.string.settings_history_protection_description),
+                checked = protectHistory,
+                onCheckedChange = { enabled ->
+                    if (enabled) onHistoryProtectionChange(true)
+                    else authenticate { onHistoryProtectionChange(false) }
+                }
+            )
         }
 
         if (hasSavedKey) {

@@ -1,16 +1,18 @@
 package com.ogos.apprandomizador
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ogos.apprandomizador.core.di.ViewModelFactory
@@ -20,9 +22,10 @@ import com.ogos.apprandomizador.core.ui.navigation.AppNavigation
 import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
             val app = application as RandomApplication
@@ -50,10 +53,16 @@ class MainActivity : ComponentActivity() {
             val speechRate by mainViewModel.speechRate.collectAsStateWithLifecycle()
             val autoTtsEnabled by mainViewModel.autoTtsEnabled.collectAsStateWithLifecycle()
             val rouletteResetOnEnter by mainViewModel.rouletteResetOnEnter.collectAsStateWithLifecycle()
+            val historyProtection by mainViewModel.historyProtection.collectAsStateWithLifecycle()
+            val protectHistory = historyProtection
+            SideEffect {
+                if (protectHistory == false) window.clearFlags(FLAG_SECURE)
+                else window.addFlags(FLAG_SECURE)
+            }
             val resolvedThemeMode = themeMode ?: ThemeMode.SYSTEM
 
             AppRandomizadorTheme(themeMode = resolvedThemeMode) {
-                if (isReady && themeMode != null) {
+                if (isReady && themeMode != null && protectHistory != null) {
                     AppNavigation(
                         factory = factory,
                         themeMode = resolvedThemeMode,
@@ -65,7 +74,9 @@ class MainActivity : ComponentActivity() {
                         autoTtsEnabled = autoTtsEnabled,
                         onAutoTtsToggle = mainViewModel::setAutoTtsEnabled,
                         rouletteResetOnEnter = rouletteResetOnEnter,
-                        onRouletteResetOnEnterToggle = mainViewModel::setRouletteResetOnEnter
+                        onRouletteResetOnEnterToggle = mainViewModel::setRouletteResetOnEnter,
+                        protectHistory = protectHistory,
+                        onHistoryProtectionChange = mainViewModel::setHistoryProtection
                     )
                 } else {
                     Box(

@@ -23,6 +23,7 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
         val SPEECH_RATE = floatPreferencesKey("speech_rate")
         val AUTO_TTS = booleanPreferencesKey("auto_tts")
+        private val HISTORY_PROTECTION = booleanPreferencesKey("history_protection")
         val ROULETTE_RESET_ON_ENTER = booleanPreferencesKey("roulette_reset_on_enter")
     }
 
@@ -76,6 +77,14 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
         dataStore.edit {
             it[AUTO_TTS] = enabled
         }
+    }
+
+    override val historyProtection: Flow<Boolean> = dataStore.data.map {
+        it[HISTORY_PROTECTION] ?: false
+    }
+
+    override suspend fun saveHistoryProtection(enabled: Boolean) {
+        dataStore.edit { it[HISTORY_PROTECTION] = enabled }
     }
 
     override val rouletteResetOnEnter: Flow<Boolean> = dataStore.data.map {

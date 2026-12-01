@@ -35,7 +35,7 @@ fun TopBar(state: TopBarState) {
         },
         actions = {
             state.actions.forEach { action ->
-                IconButton(onClick = action.onClick) {
+                IconButton(onClick = action.onClick, enabled = action.enabled) {
                     Icon(
                         imageVector = action.iconImageVector,
                         contentDescription = stringResource(action.contentDescriptionRes)

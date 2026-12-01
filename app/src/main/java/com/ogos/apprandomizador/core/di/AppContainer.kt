@@ -18,6 +18,7 @@ import com.ogos.apprandomizador.features.randomize.data.ItemListRepository
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
 import com.ogos.apprandomizador.features.oracle.history.data.OracleHistoryRepositoryImpl
+import kotlinx.coroutines.Dispatchers
 
 /** Grafo de dependências da aplicação (composition root dos serviços). */
 class AppContainer(context: Context) {
@@ -35,8 +36,13 @@ class AppContainer(context: Context) {
         )
     }
     val dataStoreManager by lazy { DataStoreManager(appContext) }
-    val oracleRepository by lazy { OracleRepository(database.oracleDao(), wallClock) }
-    val oracleHistoryRepository by lazy { OracleHistoryRepositoryImpl(database.oracleDao()) }
+    private val historyStore by lazy { KeystoreSecretStore("aleastra_history_v1") }
+    val oracleRepository by lazy {
+        OracleRepository(database.oracleDao(), historyStore, wallClock, Dispatchers.IO)
+    }
+    val oracleHistoryRepository by lazy {
+        OracleHistoryRepositoryImpl(database.oracleDao(), historyStore, Dispatchers.IO)
+    }
     val aiSettingsRepository by lazy {
         AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore())
     }

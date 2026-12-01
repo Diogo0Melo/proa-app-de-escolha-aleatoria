@@ -52,7 +52,7 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` (`features/hub/ui/`)
 
 Projeto pessoal, sem compromisso atual de compatibilidade retroativa. Por padrão, mantenha nomes persistidos estáveis; se precisar renomear ou alterar estruturas, peça aprovação explícita do dono do projeto.
 
-Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KEY_ALIAS`, id `"yes_no"` do `ModeCatalog`, nomes de tabela/coluna Room.
+Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KEY_ALIAS`, id `"oracle"` do `ModeCatalog`, nomes de tabela/coluna Room.
 
 - Alterações estruturais aprovadas podem descartar dados anteriores. Não implemente migrações, leitores legados ou recuperação de dados antigos sem solicitação explícita.
 - Quando o descarte for aprovado, prefira recriar o banco limpo. É permitido reiniciar o esquema Room na versão 1, com banco anterior removido ou substituído intencionalmente. Não introduza um reset destrutivo silencioso e permanente como comportamento normal.
@@ -60,7 +60,7 @@ Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KE
 - Ao excluir uma roleta, exclua suas configurações, histórico de sorteios e dados estatísticos associados. Resultados independentes de outros modos não devem ganhar dependências novas por causa desta regra; alterações nesses históricos exigem decisão explícita.
 - Mover pacote/arquivo é permitido; antes de mover, confira: Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo; classe polimórfica sem `@SerialName` serializa com o nome do pacote.
 - Para mover código entre pacotes: um commit só (`git mv`), sem mudar comportamento.
-- Exceção intencional, não "corrija": `core/outcome` (`StoredOutcome`) guarda os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`) como strings, sem importar `features/`.
+- Exceção intencional, não "corrija": `core/outcome` (`StoredOutcome`) guarda os nomes serializados dos modos (`oracle`, `tarot`, `fingers`) como strings, sem importar `features/`.
 
 ## Testes: o mínimo
 

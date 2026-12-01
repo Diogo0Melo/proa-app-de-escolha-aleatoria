@@ -18,6 +18,9 @@ interface IAppSettings {
     val autoTts: Flow<Boolean>
     suspend fun saveAutoTts(enabled: Boolean)
 
+    val historyProtection: Flow<Boolean>
+    suspend fun saveHistoryProtection(enabled: Boolean)
+
     val rouletteResetOnEnter: Flow<Boolean>
     suspend fun saveRouletteResetOnEnter(enabled: Boolean)
 }
