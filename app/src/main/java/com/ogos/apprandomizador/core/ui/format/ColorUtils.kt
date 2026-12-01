@@ -63,65 +63,13 @@ object ColorUtils {
         }
     }
 
-    /**
-     * Paleta visual exclusiva da roleta. Respostas verdes/vermelhas recebem
-     * tons esmeralda/rubi consistentes; as demais cores mantêm o gradiente
-     * original, sem alterar o contrato consumido por ListCollection e Oracle.
-     */
-    fun curatedGradientFor(item: RaffleItem, indexInList: Int): List<Long> {
-        val hue = hueDegrees(item.color)
-        val saturation = saturation(item.color)
-        return when {
-            item.color != 0L && saturation >= 0.35f && isGreenHue(hue) -> GREEN_GRADIENT
-            item.color != 0L && saturation >= 0.35f && isRedHue(hue) -> RED_GRADIENT
-            else -> {
-                val (top, bottom) = gradientFor(item, indexInList)
-                listOf(top, lerpArgb(top, bottom, 0.5f), bottom)
-            }
-        }
+    /** O stop central preserva o ARGB da cor base resolvida para o item. */
+    fun rouletteGradientFor(item: RaffleItem, indexInList: Int): List<Long> {
+        val base = baseColorFor(item, indexInList)
+        return listOf(
+            lerpArgb(base, WHITE_ARGB, 0.12f),
+            base,
+            lerpArgb(base, BLACK_ARGB, 0.20f)
+        )
     }
-
-    private fun isGreenHue(hue: Float): Boolean = hue in 90f..160f
-
-    private fun isRedHue(hue: Float): Boolean = hue >= 345f || hue <= 15f
-
-    private fun saturation(argb: Long): Float {
-        val value = argb and 0xFFFFFFFFL
-        val red = ((value shr 16) and 0xFF).toFloat() / 255f
-        val green = ((value shr 8) and 0xFF).toFloat() / 255f
-        val blue = (value and 0xFF).toFloat() / 255f
-        val maximum = maxOf(red, green, blue)
-        val minimum = minOf(red, green, blue)
-        return if (maximum == 0f) 0f else (maximum - minimum) / maximum
-    }
-
-    private fun hueDegrees(argb: Long): Float {
-        val value = argb and 0xFFFFFFFFL
-        val red = ((value shr 16) and 0xFF).toFloat() / 255f
-        val green = ((value shr 8) and 0xFF).toFloat() / 255f
-        val blue = (value and 0xFF).toFloat() / 255f
-        val maximum = maxOf(red, green, blue)
-        val minimum = minOf(red, green, blue)
-        val delta = maximum - minimum
-        if (delta == 0f) return 0f
-
-        val hue = when (maximum) {
-            red -> 60f * (((green - blue) / delta) % 6f)
-            green -> 60f * (((blue - red) / delta) + 2f)
-            else -> 60f * (((red - green) / delta) + 4f)
-        }
-        return if (hue < 0f) hue + 360f else hue
-    }
-
-    private val GREEN_GRADIENT = listOf(
-        0xFF2E7D32L,
-        0xFF388E3CL,
-        0xFF1B5E20L
-    )
-
-    private val RED_GRADIENT = listOf(
-        0xFF7F1D1DL,
-        0xFFB91C1CL,
-        0xFF450A0AL
-    )
 }

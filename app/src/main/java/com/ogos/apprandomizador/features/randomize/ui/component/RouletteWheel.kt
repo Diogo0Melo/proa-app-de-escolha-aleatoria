@@ -367,8 +367,8 @@ internal fun RouletteWheel(
             // Visuais estáticos: gradiente e classe de contraste por item da
             // sequência, calculados só quando a sequência muda.
             val visualsByIndex = remember(items) {
-                items.mapIndexed { index, slot ->
-                    val gradient = ColorUtils.curatedGradientFor(slot.item, index)
+                items.map { slot ->
+                    val gradient = ColorUtils.rouletteGradientFor(slot.item, slot.itemIndex)
                     ShellVisuals(
                         brush = Brush.verticalGradient(colors = gradient.map { Color(it) }),
                         lightBase = ColorUtils.isLightBase(gradient[1])
