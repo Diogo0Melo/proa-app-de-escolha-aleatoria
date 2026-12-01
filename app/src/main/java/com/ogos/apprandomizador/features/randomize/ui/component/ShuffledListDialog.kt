@@ -48,11 +48,10 @@ import com.ogos.apprandomizador.features.randomize.ui.buildShuffledList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val SHUFFLE_TICK_PITCHES = floatArrayOf(0.82f, 0.86f, 0.90f, 0.96f, 1.02f, 1.08f, 1.14f)
+private val SHUFFLE_TICK_PITCHES = floatArrayOf(0.86f, 0.90f, 0.96f, 1.02f, 1.08f, 1.14f)
 private const val INITIAL_SHUFFLE_DELAY_MS = 200L
 private const val ITEM_PLACEMENT_DURATION_MS = 500
-private const val SHUFFLE_TICK_STEP_MS = 120L
-private const val SHUFFLE_LANDING_DELAY_MS = 130L
+private const val SHUFFLE_LANDING_PAUSE_MS = 130L
 
 @Composable
 fun ShuffledListDialog(
@@ -96,11 +95,16 @@ fun ShuffledListDialog(
         displayedEntries = targetEntries
 
         val tickCount = targetEntries.size.coerceIn(1, SHUFFLE_TICK_PITCHES.size)
-        for (i in 0 until tickCount) {
-            currentOnPlayTick?.invoke(SHUFFLE_TICK_PITCHES[i])
-            delay(SHUFFLE_TICK_STEP_MS)
+        val tickWindowMs = ITEM_PLACEMENT_DURATION_MS - SHUFFLE_LANDING_PAUSE_MS
+        val tickIntervals = (tickCount - 1).coerceAtLeast(1)
+        var previousTickTimeMs = 0L
+        repeat(tickCount) { index ->
+            val tickTimeMs = tickWindowMs * index / tickIntervals
+            delay(tickTimeMs - previousTickTimeMs)
+            currentOnPlayTick?.invoke(SHUFFLE_TICK_PITCHES[index])
+            previousTickTimeMs = tickTimeMs
         }
-        delay(SHUFFLE_LANDING_DELAY_MS)
+        delay(ITEM_PLACEMENT_DURATION_MS - previousTickTimeMs)
         currentOnPlayLanded?.invoke()
     }
 
