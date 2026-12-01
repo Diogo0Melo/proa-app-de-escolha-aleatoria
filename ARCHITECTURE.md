@@ -3,17 +3,30 @@
 > Documento normativo: explica **o que** vale e **por quê**. As regras operacionais e os comandos para assistentes de IA estão em [`AGENTS.md`](AGENTS.md), que também define o vocabulário (feature, modo, subfeature, composition root).
 > Se o código divergir daqui, um dos dois está errado: decida qual e conserte.
 
+## Filosofia de desenvolvimento
+
+O Aleastra é um projeto pessoal, de código aberto, que prioriza simplicidade, autonomia, correção funcional e organização arquitetural.
+
+- Preferir a solução mais simples que satisfaça os requisitos reais.
+- Não implementar funcionalidades ou abstrações baseadas exclusivamente em necessidades hipotéticas.
+- Evitar otimizações prematuras e complexidade defensiva desproporcional.
+- Não refatorar código funcional sem benefício concreto.
+- Preservar a correção da lógica de negócio e a integridade dos dados da versão atual.
+- Introduzir complexidade somente quando houver justificativa técnica ou funcional clara.
+
+Boas práticas devem servir ao projeto, e não o contrário.
+
 ## Princípio fundamental
 
 **Core vs. Features. A dependência aponta para dentro.**
 
-- `core/` — infraestrutura compartilhada. **NUNCA** importa de `features/`.
+- `core/` — infraestrutura compartilhada. **NUNCA** importa de `features/`, exceto nos três arquivos do composition root indicados abaixo.
 - `features/` — cada feature é autocontida. Depende **só** de `core/` (e de si mesma).
 - **Composition root** — `core/di/AppContainer.kt`, `core/di/ViewModelFactory.kt` e `core/ui/navigation/AppNavigation.kt` são os **únicos** arquivos que conhecem todas as features.
 
 **Por quê:** adicionar, mudar ou remover um modo não pode exigir mexer nos outros, e a infraestrutura (entropia, banco, IA) existe uma única vez.
 
-Exceção intencional: `core/outcome` (`StoredOutcome`) guarda como strings os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`). Não importa nenhuma feature; o acoplamento é só de nome, e é o preço de ler dados já gravados.
+Exceção intencional: `core/outcome` (`StoredOutcome`) guarda como strings os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`). Não importa nenhuma feature; o acoplamento é só de nome, e preserva a identidade dos modos nos dados da versão atual.
 
 > A árvore abaixo é o trecho que mais envelhece. Em caso de dúvida, vale a pasta real.
 
@@ -74,7 +87,7 @@ Toda feature segue o mesmo corte. Só crie a pasta de que precisa.
 
 ## Como adicionar um modo
 
-Tocam-se estes pontos, e **nenhuma feature existente**:
+Tocam-se estes pontos, sem modificar as demais features existentes. O registro no catálogo do `hub` é a exceção prevista:
 
 1. Criar `features/nome_do_modo/` (`domain/`, `ui/` e, se precisar, `data/`).
 2. Registrar o modo em `features/hub/ui/ModeCatalog.kt`, com id novo e estável.
@@ -82,7 +95,7 @@ Tocam-se estes pontos, e **nenhuma feature existente**:
 4. Registrar serviços em `AppContainer` e o ViewModel em `ViewModelFactory`.
 5. Textos em `res/values/strings.xml`.
 
-Id e rota, depois de publicados, nunca mudam (ver *Compatibilidade*).
+Id e rota permanecem estáveis por padrão; alterações exigem aprovação explícita (ver *Compatibilidade e persistência*).
 
 ## Contratos compartilhados
 
@@ -104,29 +117,33 @@ Convenção de nomes: interfaces existentes com prefixo `I` são mantidas; inter
 
 ```
 Compose (ui/)
-  └─ ViewModel (ui/)  ── StateFlow<UiState @Immutable>
+  └─ ViewModel (ui/)  ── StateFlow somente leitura
        └─ domínio puro (domain/)  ── EntropyStream para qualquer sorteio
             └─ contrato (core/data|outcome|ai)
                  └─ implementação (data/ ou core/*/data)
                       └─ Room / DataStore / Keystore / HTTP
 ```
 
-A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compose.*` além de `@Immutable`.
+A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compose.*` além de `@Immutable`. Prefira um `StateFlow<UiState>` quando o estado agregado fizer sentido; múltiplos `StateFlow` somente leitura já existentes podem ser mantidos sem refatoração obrigatória.
 
-## Compatibilidade que não pode quebrar
+## Compatibilidade e persistência
 
-Estes valores são contrato com dados já gravados no aparelho do usuário. Renomear sem migração quebra histórico e estatísticas.
-
-Por padrão não se renomeia: um nome gravado antigo custa só um pouco de confusão (ex.: `yes_no` é o nome antigo do Oráculo e ficou como identificador estável; o nome exibido ao usuário é outro). Trocar é decisão explícita do dono do projeto e exige migração junto: `Migration` no Room, cópia da chave antiga no DataStore, leitura do nome antigo no `StoredOutcome`.
+O Aleastra é um projeto pessoal em desenvolvimento ativo, sem compromisso atual de preservar dados de versões anteriores. Nomes persistidos continuam estáveis por padrão, para evitar mudanças gratuitas e inconsistências dentro da versão atual.
 
 - `Routes.*`: strings fixas (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
-- `ModeCatalog`: o modo Sim/Não usa `id = "yes_no"`. `ORACLE_MODE_ID` (`"yes_no"`) é o mesmo identificador, também usado pelo histórico.
-- `StoredOutcome`: chaves `@SerialName("yes_no")`, `"oracle"`, `"tarot"`, `"fingers"`. Campos novos de `Oracle` (`question`, `answerColor`, `aiReading`) são opcionais, então registros antigos continuam válidos.
+- `ModeCatalog`: o Oráculo usa `id = "yes_no"`. `ORACLE_MODE_ID` (`"yes_no"`) é o mesmo identificador, também usado pelo histórico.
+- `StoredOutcome`: chaves `@SerialName("yes_no")`, `"oracle"`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
 - `DataStoreManager`: nomes de arquivo e chaves de preferência.
 - `KEY_ALIAS` do Keystore.
-- Room: nomes de tabela e coluna. Mudou entidade → subir a versão e escrever `Migration`; nunca `fallbackToDestructiveMigration`.
+- Room: nomes de tabela e coluna; modelos e relacionamentos coerentes com a versão atual.
 
-**Mover código é permitido; mudar nome gravado não.** Antes de mover um pacote, confira dois casos: o Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo, e classe polimórfica sem `@SerialName` serializa com o nome do pacote.
+Alterações nesses contratos exigem aprovação explícita do dono do projeto. Alterações estruturais aprovadas podem descartar os dados anteriores; não há obrigação de criar migrações Room, copiar chaves antigas ou manter leitores de formatos legados. Se o banco for reformulado, pode-se começar com um esquema Room na versão 1, removendo ou substituindo intencionalmente o banco anterior. O descarte aprovado não implica um mecanismo permanente de reset destrutivo em caso de erro ou incompatibilidade.
+
+A integridade dos dados da versão atual continua obrigatória. Ao excluir uma roleta, excluir também suas configurações, histórico e dados estatísticos associados. Resultados independentes de outros modos seguem seus próprios ciclos de vida; não criar novas dependências entre históricos sem aprovação.
+
+**Mover código é permitido; mudar nome gravado exige aprovação.** Antes de mover um pacote, confira dois casos: o Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo, e classe polimórfica sem `@SerialName` serializa com o nome do pacote.
+
+Esta política pode ser revista futuramente caso a preservação entre versões se torne um requisito.
 
 ## Isolamento entre features
 
@@ -138,7 +155,7 @@ Não existe import de uma feature para outra. O que for compartilhado sobe para 
 
 ## Testes
 
-Mínimo necessário, com teto dinâmico de `linhas úteis de src/main / 200 + 1` (arredondado para cima, piso 10), verificado ao fim de cada task `Test`. Teste só onde um erro seria **silencioso e caro**: lógica de `domain/` com semente fixa, migração do Room e leitura de dados já gravados (`StoredOutcome` e afins). O que não se testa está em `AGENTS.md`.
+Mínimo necessário, com teto dinâmico de `linhas úteis de src/main / 200 + 1` (arredondado para cima, piso 10), verificado ao fim de cada task `Test`. Teste só onde um erro seria **silencioso e caro**: lógica de `domain/` com semente fixa, persistência e leitura de dados da versão atual (`StoredOutcome` e afins) quando houver risco concreto. Migrações e formatos legados só entram se solicitados. Se a complexidade de uma regra justificar superar o teto, peça aprovação antes de alterar a fórmula ou a verificação. O que não se testa está em `AGENTS.md`.
 
 - A árvore de testes espelha a de produção: `app/src/test/.../core` e `.../features`; idem em `androidTest`. Nada de teste na raiz do pacote.
 - `MainDispatcherRule` mora em `test/core/testing/` e serve aos ViewModels que forem testados.
