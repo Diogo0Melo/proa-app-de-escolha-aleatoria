@@ -25,6 +25,8 @@ import com.ogos.apprandomizador.features.tarot.domain.ReadingInterpreter
 import com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel
 import com.ogos.apprandomizador.features.hub.ui.ModesHubViewModel
 import com.ogos.apprandomizador.features.oracle.ui.OracleViewModel
+import com.ogos.apprandomizador.features.tarot.history.domain.TarotHistoryRepository
+import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryViewModel
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
 import com.ogos.apprandomizador.features.randomize.editor.ui.ListEditorViewModel
@@ -46,6 +48,8 @@ class ViewModelFactory(
     private val aiClient: LlmClient,
     private val oracleAiService: IOracleAiService,
     private val oracleHistoryRepository: IOracleHistoryRepository,
+    private val tarotHistoryRepository: TarotHistoryRepository,
+    private val tarotFallbackSummary: String,
     private val monotonicClock: MonotonicClock = AndroidMonotonicClock,
     private val wallClock: WallClock = SystemWallClock,
 ) : ViewModelProvider.Factory {
@@ -74,9 +78,11 @@ class ViewModelFactory(
                     aiService = oracleAiService
                 ) as T
             modelClass.isAssignableFrom(TarotViewModel::class.java) ->
-                TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository) as T
+                TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository, fallbackSummary = tarotFallbackSummary) as T
             modelClass.isAssignableFrom(com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel::class.java) ->
                 com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel(aiSettingsRepository, aiClient, monotonicClock) as T
+            modelClass.isAssignableFrom(TarotHistoryViewModel::class.java) ->
+                TarotHistoryViewModel(tarotHistoryRepository, deckProvider) as T
             modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
                 OracleHistoryViewModel(oracleHistoryRepository) as T
             modelClass.isAssignableFrom(SettingsHubViewModel::class.java) ->

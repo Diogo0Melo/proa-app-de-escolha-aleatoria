@@ -16,6 +16,7 @@ import com.ogos.apprandomizador.core.outcome.OracleRepository
 import com.ogos.apprandomizador.features.randomize.data.DefaultInitialize
 import com.ogos.apprandomizador.features.randomize.data.ItemListRepository
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
+import com.ogos.apprandomizador.features.tarot.history.data.TarotHistoryRepositoryImpl
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
 import com.ogos.apprandomizador.features.oracle.history.data.OracleHistoryRepositoryImpl
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,9 @@ class AppContainer(context: Context) {
     }
     val oracleHistoryRepository by lazy {
         OracleHistoryRepositoryImpl(database.oracleDao(), historyStore, Dispatchers.IO)
+    }
+    val tarotHistoryRepository by lazy {
+        TarotHistoryRepositoryImpl(database, historyStore, Dispatchers.IO)
     }
     val aiSettingsRepository by lazy {
         AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore())

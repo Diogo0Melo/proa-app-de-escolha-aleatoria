@@ -8,6 +8,7 @@ object Routes {
     const val MODE_ORACLE = "mode_oracle"
     const val MODE_ORACLE_HISTORY = "mode_oracle_history"
     const val MODE_TAROT = "mode_tarot"
+    const val MODE_TAROT_HISTORY = "mode_tarot_history"
     const val MODE_AI_SETTINGS = "mode_ai_settings"
     const val SETTINGS_HUB = "settings_hub"
     const val SETTINGS_APPEARANCE = "settings_appearance"

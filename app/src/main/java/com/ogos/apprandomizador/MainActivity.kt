@@ -42,6 +42,8 @@ class MainActivity : FragmentActivity() {
                     aiClient = app.container.llmClient,
                     oracleAiService = app.container.oracleAiService,
                     oracleHistoryRepository = app.container.oracleHistoryRepository,
+                    tarotHistoryRepository = app.container.tarotHistoryRepository,
+                    tarotFallbackSummary = getString(R.string.tarot_reading_fallback_summary),
                     monotonicClock = AndroidMonotonicClock,
                     wallClock = app.container.wallClock
                 )

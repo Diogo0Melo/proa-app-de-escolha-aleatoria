@@ -91,6 +91,11 @@ fun TarotRoute(
             viewModel.onRevealFinished(state.requestId)
         }
     }
+    LaunchedEffect(state.historySaveFailed, state.aiSucceeded) {
+        if (state.historySaveFailed) {
+            android.widget.Toast.makeText(context, R.string.tarot_history_save_error, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     TarotScreen(
         state = state,
         onFlip = { index -> if (soundEnabled) tickPlayer.play(volume = 0.42f, pitch = 0.92f + (index * 0.08f)) },
