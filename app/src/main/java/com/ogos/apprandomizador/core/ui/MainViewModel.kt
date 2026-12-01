@@ -76,6 +76,15 @@ class MainViewModel(
         }
     }
 
+    val historyProtection: StateFlow<Boolean?> = appSettings.historyProtection
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setHistoryProtection(enabled: Boolean) {
+        viewModelScope.launch {
+            appSettings.saveHistoryProtection(enabled)
+        }
+    }
+
     val rouletteResetOnEnter: StateFlow<Boolean> = appSettings.rouletteResetOnEnter
         .stateIn(
             scope = viewModelScope,

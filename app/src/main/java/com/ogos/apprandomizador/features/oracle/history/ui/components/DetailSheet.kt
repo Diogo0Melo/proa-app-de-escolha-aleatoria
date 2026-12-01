@@ -43,7 +43,8 @@ fun OracleHistoryDetailSheet(
     item: OracleHistoryItem,
     timeLabel: String,
     onDelete: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onReveal: (() -> Unit)? = null
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -66,10 +67,15 @@ fun OracleHistoryDetailSheet(
                 )
             }
 
-            QuestionBlock(question = item.question)
-
-            val reading = item.aiReading
-            if (reading != null) AiReadingBlock(reading) else QuickReadingNote()
+            if (onReveal == null) {
+                QuestionBlock(question = item.question)
+                val reading = item.aiReading
+                if (reading != null) AiReadingBlock(reading) else QuickReadingNote()
+            } else {
+                OutlinedButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.history_reveal_content))
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

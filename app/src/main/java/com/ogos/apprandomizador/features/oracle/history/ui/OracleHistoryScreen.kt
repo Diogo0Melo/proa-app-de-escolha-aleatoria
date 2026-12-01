@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,10 +25,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
+import com.ogos.apprandomizador.core.ui.component.ConfirmationDialog
+import com.ogos.apprandomizador.core.ui.rememberDeviceAuthentication
 import com.ogos.apprandomizador.features.oracle.history.ui.components.ClearConfirmDialog
 import com.ogos.apprandomizador.features.oracle.history.ui.components.HistoryCard
 import com.ogos.apprandomizador.features.oracle.history.ui.components.HistoryEmptyState
@@ -39,11 +44,22 @@ fun OracleHistoryRoute(
     viewModel: OracleHistoryViewModel,
     showClearConfirm: Boolean,
     onDismissClearConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    protectHistory: Boolean
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val authenticate = rememberDeviceAuthentication()
+    var revealed by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { revealed = false }
+
+    val hidden = protectHistory && !revealed
+    val visibleState = remember(state, hidden) {
+        if (hidden) state.copy(items = state.items.map { it.copy(question = null, aiReading = null) })
+        else state
+    }
     OracleHistoryScreen(
-        state = state,
+        state = visibleState,
+        onReveal = if (hidden) ({ authenticate { revealed = true } }) else null,
         onDelete = viewModel::delete,
         showClearConfirm = showClearConfirm,
         onClearAll = viewModel::clearAll,
@@ -64,9 +80,11 @@ fun OracleHistoryScreen(
     onClearAll: () -> Unit,
     onDismissClearConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    wallClock: WallClock = SystemWallClock
+    wallClock: WallClock = SystemWallClock,
+    onReveal: (() -> Unit)? = null
 ) {
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isEmpty = state.items.isEmpty()
 
     // Sem nada para apagar, a confirmação não faz sentido: fecha em vez de ficar pendente
@@ -94,6 +112,13 @@ fun OracleHistoryScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
+            if (onReveal != null) {
+                item(key = "reveal-history") {
+                    OutlinedButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.history_reveal_content))
+                    }
+                }
+            }
             groups.forEach { group ->
                 item(key = "section-${group.section.name}") {
                     Text(
@@ -122,11 +147,24 @@ fun OracleHistoryScreen(
         OracleHistoryDetailSheet(
             item = item,
             timeLabel = historyFullTimeLabel(item.drawnAt, zone),
-            onDelete = {
-                onDelete(item.id)
+            onDelete = { pendingDeleteId = item.id },
+            onDismiss = { selectedId = null },
+            onReveal = onReveal
+        )
+    }
+
+    pendingDeleteId?.let { id ->
+        ConfirmationDialog(
+            title = stringResource(R.string.history_delete_title),
+            message = stringResource(R.string.history_delete_message),
+            confirmLabel = stringResource(R.string.oracle_history_delete),
+            dismissLabel = stringResource(R.string.cancel),
+            onConfirm = {
+                pendingDeleteId = null
                 selectedId = null
+                onDelete(id)
             },
-            onDismiss = { selectedId = null }
+            onDismiss = { pendingDeleteId = null }
         )
     }
 

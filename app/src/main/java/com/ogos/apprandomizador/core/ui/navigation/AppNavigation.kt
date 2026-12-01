@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -88,8 +89,12 @@ fun AppNavigation(
     autoTtsEnabled: Boolean = false,
     onAutoTtsToggle: (Boolean) -> Unit = {},
     rouletteResetOnEnter: Boolean = false,
-    onRouletteResetOnEnterToggle: (Boolean) -> Unit = {}
+    onRouletteResetOnEnterToggle: (Boolean) -> Unit = {},
+    protectHistory: Boolean = false,
+    onHistoryProtectionChange: (Boolean) -> Unit = {}
 ) {
+    val currentHistoryProtection by rememberUpdatedState(protectHistory)
+    val currentHistoryProtectionChange by rememberUpdatedState(onHistoryProtectionChange)
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
@@ -406,6 +411,8 @@ fun AppNavigation(
                 val aiState by aiViewModel.state.collectAsStateWithLifecycle()
                 PrivacySettingsScreen(
                     hasSavedKey = aiState.hasSavedKey,
+                    protectHistory = currentHistoryProtection,
+                    onHistoryProtectionChange = currentHistoryProtectionChange,
                     onRemoveCredentials = aiViewModel::removeCredentials,
                     modifier = Modifier.padding(paddingValues)
                 )
@@ -463,6 +470,7 @@ fun AppNavigation(
                 OracleHistoryRoute(
                     viewModel = viewModel,
                     showClearConfirm = showClearHistoryConfirm,
+                    protectHistory = currentHistoryProtection,
                     onDismissClearConfirm = { showClearHistoryConfirm = false },
                     modifier = Modifier.padding(paddingValues)
                 )
