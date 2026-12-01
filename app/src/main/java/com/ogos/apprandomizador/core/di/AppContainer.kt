@@ -5,6 +5,7 @@ import com.ogos.apprandomizador.core.ai.data.AiSettingsDataStore
 import com.ogos.apprandomizador.core.ai.data.AiSettingsRepositoryImpl
 import com.ogos.apprandomizador.core.ai.data.KeystoreSecretStore
 import com.ogos.apprandomizador.core.ai.data.OpenAiCompatibleClient
+import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.datastore.DataStoreManager
 import com.ogos.apprandomizador.core.entropy.EntropySource
@@ -12,6 +13,7 @@ import com.ogos.apprandomizador.core.entropy.SecureEntropySource
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.outcome.OracleRepository
+import com.ogos.apprandomizador.features.randomize.data.DefaultInitialize
 import com.ogos.apprandomizador.features.randomize.data.ItemListRepository
 import com.ogos.apprandomizador.features.tarot.domain.AiReadingService
 import com.ogos.apprandomizador.features.oracle.domain.OracleAiService
@@ -22,6 +24,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val wallClock: WallClock by lazy { SystemWallClock }
+    val defaultInitialization: IDefaultInitialization by lazy { DefaultInitialize(wallClock) }
     val database by lazy { AppDatabase.getDatabase(appContext) }
     val repository by lazy {
         ItemListRepository(
