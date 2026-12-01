@@ -1,16 +1,26 @@
 package com.ogos.apprandomizador.features.oracle.history.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +29,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,21 +61,24 @@ fun OracleHistoryRoute(
     showClearConfirm: Boolean,
     onDismissClearConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    protectHistory: Boolean
+    historyLocked: Boolean,
+    onHistoryRevealed: () -> Unit,
+    onHistorySessionEnded: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val authenticate = rememberDeviceAuthentication()
-    var revealed by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { revealed = false }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, onEvent = onHistorySessionEnded)
 
-    val hidden = protectHistory && !revealed
-    val visibleState = remember(state, hidden) {
-        if (hidden) state.copy(items = state.items.map { it.copy(question = null, aiReading = null) })
-        else state
+    val visibleState = remember(state, historyLocked) {
+        if (historyLocked) {
+            state.copy(items = state.items.map { it.copy(question = null, aiReading = null) })
+        } else {
+            state
+        }
     }
     OracleHistoryScreen(
         state = visibleState,
-        onReveal = if (hidden) ({ authenticate { revealed = true } }) else null,
+        onReveal = if (historyLocked) ({ authenticate(onHistoryRevealed) }) else null,
         onDelete = viewModel::delete,
         showClearConfirm = showClearConfirm,
         onClearAll = viewModel::clearAll,
@@ -87,10 +106,10 @@ fun OracleHistoryScreen(
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isEmpty = state.items.isEmpty()
 
-    // Sem nada para apagar, a confirmação não faz sentido: fecha em vez de ficar pendente
-    // e aparecer de surpresa quando um novo item chegar.
-    LaunchedEffect(showClearConfirm, isEmpty) {
-        if (showClearConfirm && isEmpty) onDismissClearConfirm()
+    val canDelete = onReveal == null
+    LaunchedEffect(showClearConfirm, isEmpty, canDelete) {
+        if (showClearConfirm && (isEmpty || !canDelete)) onDismissClearConfirm()
+        if (!canDelete) pendingDeleteId = null
     }
 
     val zone = remember { ZoneId.systemDefault() }
@@ -99,45 +118,79 @@ fun OracleHistoryScreen(
     // Derivado da lista atual: se o item sumir, a folha fecha sozinha.
     val selected = state.items.firstOrNull { it.id == selectedId }
 
-    when {
-        state.isLoading -> Unit
-        isEmpty -> HistoryEmptyState(
-            icon = Icons.Filled.History,
-            title = stringResource(R.string.oracle_history_empty_title),
-            body = stringResource(R.string.oracle_history_empty_body),
-            modifier = modifier.fillMaxSize()
-        )
-        else -> LazyColumn(
-            modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
-            if (onReveal != null) {
-                item(key = "reveal-history") {
-                    OutlinedButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.history_reveal_content))
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                state.isLoading -> Unit
+                isEmpty -> HistoryEmptyState(
+                    icon = Icons.Filled.History,
+                    title = stringResource(R.string.oracle_history_empty_title),
+                    body = stringResource(R.string.oracle_history_empty_body),
+                    modifier = Modifier.fillMaxSize()
+                )
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    groups.forEach { group ->
+                        item(key = "section-${group.section.name}") {
+                            Text(
+                                text = stringResource(sectionTitleRes(group.section)),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 4.dp, top = 8.dp)
+                                    .semantics { heading() }
+                            )
+                        }
+                        items(group.items, key = { it.id }) { item ->
+                            HistoryCard(
+                                item = item,
+                                timeLabel = historyTimeLabel(item.drawnAt, now, zone),
+                                onClick = { selectedId = item.id }
+                            )
+                        }
                     }
                 }
             }
-            groups.forEach { group ->
-                item(key = "section-${group.section.name}") {
-                    Text(
-                        text = stringResource(sectionTitleRes(group.section)),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 4.dp, top = 8.dp)
-                            .semantics { heading() }
-                    )
-                }
-                items(group.items, key = { it.id }) { item ->
-                    HistoryCard(
-                        item = item,
-                        timeLabel = historyTimeLabel(item.drawnAt, now, zone),
-                        onClick = { selectedId = item.id }
-                    )
+        }
+
+        if (onReveal != null && !isEmpty) {
+            val sweep = rememberInfiniteTransition(label = "historyUnlock")
+                .animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(durationMillis = 1900, easing = LinearEasing)),
+                    label = "sweep"
+                )
+            FloatingActionButton(
+                onClick = onReveal,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).size(60.dp),
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val bandWidth = size.width * 0.55f
+                            val highlight = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent),
+                                endX = bandWidth
+                            )
+                            onDrawBehind {
+                                translate(left = (size.width + bandWidth) * sweep.value - bandWidth) {
+                                    drawRect(highlight, size = Size(bandWidth, size.height))
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.history_reveal_content))
                 }
             }
         }
@@ -153,7 +206,7 @@ fun OracleHistoryScreen(
         )
     }
 
-    pendingDeleteId?.let { id ->
+    pendingDeleteId?.takeIf { canDelete }?.let { id ->
         ConfirmationDialog(
             title = stringResource(R.string.history_delete_title),
             message = stringResource(R.string.history_delete_message),
@@ -168,7 +221,7 @@ fun OracleHistoryScreen(
         )
     }
 
-    if (showClearConfirm && !isEmpty) {
+    if (showClearConfirm && !isEmpty && canDelete) {
         ClearConfirmDialog(
             onConfirm = {
                 onClearAll()

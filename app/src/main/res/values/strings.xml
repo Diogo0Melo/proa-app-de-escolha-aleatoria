@@ -301,7 +301,7 @@
     <string name="list_editor_error_min_items">Adicione pelo menos 2 itens com nome para salvar.</string>
     <string name="settings_history_protection_title">Proteger históricos</string>
     <string name="settings_history_protection_description">Oculta perguntas e leituras da IA e bloqueia capturas de tela enquanto a proteção estiver ativa.</string>
-    <string name="history_reveal_content">Revelar perguntas e leituras da IA</string>
+    <string name="history_reveal_content">Revelar segredos</string>
     <string name="history_delete_title">Excluir registro?</string>
     <string name="history_delete_message">O registro será removido do histórico.</string>
     <string name="history_auth_title">Confirme sua identidade</string>

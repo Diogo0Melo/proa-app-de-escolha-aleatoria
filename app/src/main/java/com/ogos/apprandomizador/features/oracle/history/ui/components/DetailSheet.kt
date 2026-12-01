@@ -1,6 +1,12 @@
 package com.ogos.apprandomizador.features.oracle.history.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,7 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,9 +85,7 @@ fun OracleHistoryDetailSheet(
                 val reading = item.aiReading
                 if (reading != null) AiReadingBlock(reading) else QuickReadingNote()
             } else {
-                OutlinedButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.history_reveal_content))
-                }
+                LockedHistoryStrip(onClick = onReveal)
             }
 
             Row(
@@ -84,6 +95,7 @@ fun OracleHistoryDetailSheet(
             ) {
                 OutlinedButton(
                     onClick = onDelete,
+                    enabled = onReveal == null,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -93,6 +105,50 @@ fun OracleHistoryDetailSheet(
                     Text(stringResource(R.string.close))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LockedHistoryStrip(onClick: () -> Unit) {
+    val sweep = rememberInfiniteTransition(label = "historyUnlock")
+        .animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 1900, easing = LinearEasing)),
+            label = "sweep"
+        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawWithCache {
+                    val bandWidth = size.width * 0.55f
+                    val highlight = Brush.horizontalGradient(
+                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent),
+                        endX = bandWidth
+                    )
+                    onDrawBehind {
+                        translate(left = (size.width + bandWidth) * sweep.value - bandWidth) {
+                            drawRect(highlight, size = Size(bandWidth, size.height))
+                        }
+                    }
+                }
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                text = stringResource(R.string.history_reveal_content),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }

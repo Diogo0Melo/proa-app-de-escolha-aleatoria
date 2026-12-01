@@ -100,6 +100,8 @@ fun AppNavigation(
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    var revealedHistoryEntryId by remember { mutableStateOf<String?>(null) }
+    val historyLocked = protectHistory && revealedHistoryEntryId != navBackStackEntry?.id
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val randomizeList = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
         val randomizeEntry = remember(navBackStackEntry) {
@@ -112,7 +114,7 @@ fun AppNavigation(
     } else {
         null
     }
-    val topBarState = remember(currentRoute, randomizeList, navController, backDispatcher) {
+    val topBarState = remember(currentRoute, randomizeList, navController, backDispatcher, historyLocked) {
         when {
             currentRoute == Routes.HOME_RANDOMIZE || currentRoute == null -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
@@ -191,7 +193,11 @@ fun AppNavigation(
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() },
                 actions = listOf(
-                    TopBarAction(Icons.Filled.DeleteSweep, R.string.oracle_history_clear_all) {
+                    TopBarAction(
+                        Icons.Filled.DeleteSweep,
+                        R.string.oracle_history_clear_all,
+                        enabled = !historyLocked
+                    ) {
                         showClearHistoryConfirm = true
                     }
                 )
@@ -465,12 +471,16 @@ fun AppNavigation(
                 popExitTransition = {
                     slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut(tween(150))
                 }
-            ) {
+            ) { entry ->
                 val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
                 OracleHistoryRoute(
                     viewModel = viewModel,
                     showClearConfirm = showClearHistoryConfirm,
-                    protectHistory = currentHistoryProtection,
+                    historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
+                    onHistoryRevealed = { revealedHistoryEntryId = entry.id },
+                    onHistorySessionEnded = {
+                        if (revealedHistoryEntryId == entry.id) revealedHistoryEntryId = null
+                    },
                     onDismissClearConfirm = { showClearHistoryConfirm = false },
                     modifier = Modifier.padding(paddingValues)
                 )
