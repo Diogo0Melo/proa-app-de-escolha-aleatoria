@@ -5,10 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface StoredOutcome {
-    /** Formato antigo do Sim ou Não. Mantido para decodificar o histórico já salvo. */
-    @Serializable @SerialName("yes_no")
-    data class YesNo(val answer: String) : StoredOutcome
-
     /**
      * Resposta do oráculo.
      * - [sourceTopic] é nulo no oráculo clássico.
