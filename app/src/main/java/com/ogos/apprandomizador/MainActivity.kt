@@ -19,7 +19,6 @@ import com.ogos.apprandomizador.core.ui.MainViewModel
 import com.ogos.apprandomizador.core.ui.navigation.AppNavigation
 import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
-import com.ogos.apprandomizador.features.randomize.data.DefaultInitialize
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +31,7 @@ class MainActivity : ComponentActivity() {
                     repository = app.container.repository,
                     appSettings = app.container.dataStoreManager,
                     rouletteSettings = app.container.dataStoreManager,
-                    defaultInitialization = DefaultInitialize(app.container.wallClock),
+                    defaultInitialization = app.container.defaultInitialization,
                     entropySource = app.container.entropySource,
                     oracleRepository = app.container.oracleRepository,
                     aiSettingsRepository = app.container.aiSettingsRepository,

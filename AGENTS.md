@@ -4,6 +4,10 @@ Android nativo: Kotlin, Jetpack Compose, MVVM, Room, DataStore.
 Arquitetura e motivos em [`ARCHITECTURE.md`](ARCHITECTURE.md): consulte só a seção relevante.
 Se uma regra conflitar com o código existente, **pare e pergunte**.
 
+## Filosofia de trabalho
+
+Projeto pessoal: prefira a solução mais simples que satisfaça os requisitos aprovados. Não crie abstrações, tratamentos defensivos, otimizações, refatorações ou funcionalidades sem benefício concreto. Não altere código funcional fora do escopo da tarefa. Preserve a correção da lógica e a integridade dos dados da versão atual.
+
 ## Vocabulário
 
 - **core/**: infraestrutura compartilhada. Não conhece features.
@@ -26,7 +30,7 @@ A lista de features é a pasta `features/`; não duplique aqui.
 | Registro de ViewModel e serviços | `core/di/ViewModelFactory.kt`, `core/di/AppContainer.kt` |
 | Texto exibido ao usuário | `res/values/strings.xml` (pt-BR) |
 
-Feature nova que é modo de jogo: registre no `ModeCatalog` com id novo e estável, rota nova em `Routes.kt`, e ligue em `core/di`.
+Feature nova que é modo de jogo: registre no `ModeCatalog` (`features/hub/ui/`) com id novo e estável, rota nova em `Routes.kt`, e ligue em `core/di`. O registro no catálogo do hub é a exceção prevista à regra de não modificar outras features ao adicionar um modo.
 
 ## Regras de arquitetura
 
@@ -39,32 +43,35 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` com id novo e estáv
 
 ## ViewModel e Compose
 
-- ViewModel: dependências pelo construtor, por interface (`IRepository`, `EntropySource`, `IOracleRepository`, `LlmClient`). Expõe `StateFlow<UiState>`; `UiState` é `@Immutable`.
+- ViewModel: dependências pelo construtor, por interface (`IRepository`, `EntropySource`, `IOracleRepository`, `LlmClient`). Prefira `StateFlow<UiState>` quando um estado agregado fizer sentido; `UiState` é `@Immutable`. ViewModels existentes que expõem múltiplos `StateFlow` somente leitura podem manter esse formato. Não refatore apenas para unificar estados.
 - Estado de exibição (lista embaralhada, ordem, animação) é da `ui/`, não do ViewModel. Ver `features/randomize/ui/DisplaySequence.kt`.
 - Dispatcher injetado; sem `GlobalScope`; sem `MutableStateFlow` público.
 - Compose: state hoisting (tela recebe `UiState` + callbacks), `collectAsStateWithLifecycle()`, componente público com `modifier: Modifier = Modifier` como primeiro parâmetro opcional.
 
-## Nomes gravados no aparelho: não renomear sem aprovação
+## Compatibilidade e persistência
 
-Por padrão, não toque. Se achar que um nome gravado está errado ou confuso, **pergunte**; só troque com aprovação explícita do dono do projeto, e junto com a migração dos dados existentes.
+Projeto pessoal, sem compromisso atual de compatibilidade retroativa. Por padrão, mantenha nomes persistidos estáveis; se precisar renomear ou alterar estruturas, peça aprovação explícita do dono do projeto.
 
 Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KEY_ALIAS`, id `"yes_no"` do `ModeCatalog`, nomes de tabela/coluna Room.
 
-- Mover pacote/arquivo é permitido; mudar nome serializado ou de tabela não. Antes de mover, confira: Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo; classe polimórfica sem `@SerialName` serializa com o nome do pacote.
-- Mudou entidade Room: suba a versão, escreva `Migration`, nunca `fallbackToDestructiveMigration`.
+- Alterações estruturais aprovadas podem descartar dados anteriores. Não implemente migrações, leitores legados ou recuperação de dados antigos sem solicitação explícita.
+- Quando o descarte for aprovado, prefira recriar o banco limpo. É permitido reiniciar o esquema Room na versão 1, com banco anterior removido ou substituído intencionalmente. Não introduza um reset destrutivo silencioso e permanente como comportamento normal.
+- Mantenha a integridade dos dados da versão atual: operações relacionadas devem permanecer consistentes; não apague dados fora do escopo aprovado.
+- Ao excluir uma roleta, exclua suas configurações, histórico de sorteios e dados estatísticos associados. Resultados independentes de outros modos não devem ganhar dependências novas por causa desta regra; alterações nesses históricos exigem decisão explícita.
+- Mover pacote/arquivo é permitido; antes de mover, confira: Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo; classe polimórfica sem `@SerialName` serializa com o nome do pacote.
 - Para mover código entre pacotes: um commit só (`git mv`), sem mudar comportamento.
 - Exceção intencional, não "corrija": `core/outcome` (`StoredOutcome`) guarda os nomes serializados dos modos (`yes_no`, `oracle`, `tarot`, `fingers`) como strings, sem importar `features/`.
 
 ## Testes: o mínimo
 
 Teto dinâmico: **linhas úteis de `src/main` / 200 + 1** (arredondado para cima, piso **10**), aplicado no `doLast` de toda task `Test`. Linhas úteis ignoram branco, comentário, `import` e `package`.
-Se estourar, remova o caso de menor risco — não altere a fórmula sem aprovação.
+Se estourar, avalie os casos de menor risco. Quando a lógica justificar mais testes, apresente a necessidade ao dono do projeto; não exceda o teto nem altere a fórmula ou o mecanismo de verificação sem aprovação.
 
 Não crie teste por padrão. Escreva apenas quando o erro seria **silencioso e caro**:
 
 1. Lógica de `domain/` onde um bug passa despercebido (sorteio, distribuição, regras do jogo). Use semente fixa.
-2. Migração Room (perder dado do usuário).
-3. Leitura de dados já gravados (`StoredOutcome` e afins).
+2. Persistência da versão atual, quando houver risco concreto de inconsistência silenciosa.
+3. Leitura de dados gravados pela versão atual (`StoredOutcome` e afins). Migrações e formatos legados só entram se forem explicitamente solicitados.
 
 Não teste: ViewModel simples, UI/Composable, getters, mappers triviais, wiring de DI, nem código que só delega.
 Ao mudar código que já tem teste, mantenha o teste passando; não amplie a cobertura por conta própria.
@@ -91,7 +98,7 @@ O código deve se explicar por nomes. Comente apenas o que ele não consegue diz
 
 - o comando completo acima está verde;
 - `grep -rl "\.features\." core/ --include=*.kt` retorna no máximo os três arquivos do composition root (ajuste ao pacote real);
-- nenhum nome persistido alterado.
+- nenhum nome persistido ou esquema alterado fora do escopo aprovado; se houver descarte de dados autorizado, reportá-lo e indicar como iniciar com o banco limpo.
 
 ## Limites do agente
 
