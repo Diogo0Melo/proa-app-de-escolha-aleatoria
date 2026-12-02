@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -17,6 +18,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -24,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
+import com.ogos.apprandomizador.core.ui.component.HistoryRevealFab
 import com.ogos.apprandomizador.core.ui.rememberDeviceAuthentication
 import com.ogos.apprandomizador.features.tarot.history.domain.TarotHistoryItem
 import java.text.Normalizer
@@ -182,48 +188,62 @@ fun TarotHistoryRoute(
     }
     BackHandler(selecting) { selected = emptySet() }
     val hasRecords = rawItems.isNotEmpty() || state.history?.unreadable == true
+    val colors = MaterialTheme.colorScheme
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(if (selecting) pluralStringResource(R.plurals.tarot_history_selected, selectedIds.size, selectedIds.size)
-                        else stringResource(R.string.tarot_history_title))
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (selecting) selected = emptySet() else onBack() }) {
-                        Icon(if (selecting) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                            stringResource(if (selecting) R.string.tarot_history_close else R.string.back))
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+                    title = {
+                        Text(if (selecting) pluralStringResource(R.plurals.tarot_history_selected, selectedIds.size, selectedIds.size)
+                            else stringResource(R.string.tarot_history_title), fontWeight = FontWeight.SemiBold)
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { if (selecting) selected = emptySet() else onBack() }) {
+                            Icon(if (selecting) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(if (selecting) R.string.close else R.string.back))
+                        }
+                    },
+                    actions = {
+                        if (!selecting) IconButton(onClick = { draft = applied }) {
+                            Icon(Icons.Filled.FilterList, stringResource(R.string.tarot_history_filter),
+                                tint = if (applied != TarotFilters()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(
+                            enabled = !locked && hasRecords && !state.deleting,
+                            onClick = { confirmation = if (selecting) DeleteAction.SELECTED else DeleteAction.ALL }
+                        ) {
+                            Icon(Icons.Filled.DeleteSweep, stringResource(
+                                if (selecting) R.string.delete else R.string.oracle_history_clear_all
+                            ))
+                        }
                     }
-                },
-                actions = {
-                    if (!selecting) IconButton(onClick = { draft = applied }) {
-                        Icon(Icons.Filled.FilterList, stringResource(R.string.tarot_history_filter),
-                            tint = if (applied != TarotFilters()) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(
-                        enabled = !locked && hasRecords && !state.deleting,
-                        onClick = { confirmation = if (selecting) DeleteAction.SELECTED else DeleteAction.ALL }
-                    ) {
-                        Icon(Icons.Filled.DeleteSweep, stringResource(
-                            if (selecting) R.string.tarot_history_delete else R.string.oracle_history_clear_all
-                        ))
-                    }
-                }
-            )
+                )
+                HorizontalDivider(color = colors.outlineVariant)
+            }
         },
         floatingActionButton = {
-            if (locked && hasRecords) FloatingActionButton(onClick = onReveal) {
-                Icon(Icons.Filled.Lock, stringResource(R.string.tarot_history_reveal))
-            }
+            if (locked && hasRecords) HistoryRevealFab(onClick = onReveal)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp)) {
             if (!selecting) OutlinedTextField(
                 value = currentQuery,
                 onValueChange = { if (!locked) query = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.surfaceContainerHigh,
+                    unfocusedContainerColor = colors.surfaceContainerHigh,
+                    disabledContainerColor = colors.surfaceContainerHigh,
+                    unfocusedBorderColor = colors.outlineVariant,
+                    disabledBorderColor = colors.outlineVariant,
+                    disabledPlaceholderColor = colors.onSurfaceVariant,
+                    disabledLeadingIconColor = colors.onSurfaceVariant
+                ),
                 enabled = !locked,
                 singleLine = true,
                 placeholder = { Text(stringResource(if (locked) R.string.tarot_history_locked_search else R.string.tarot_history_search)) },
@@ -248,11 +268,14 @@ fun TarotHistoryRoute(
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(if (hasRecords) Icons.Filled.Search else Icons.Filled.History, null,
-                            Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                            Modifier.size(40.dp), tint = colors.primary)
                         Text(stringResource(if (hasRecords) R.string.tarot_history_no_match else R.string.tarot_history_empty),
-                            Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+                            Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(if (hasRecords) R.string.tarot_history_no_match_body else R.string.tarot_history_empty_body),
-                            Modifier.padding(vertical = 8.dp))
+                            Modifier.padding(top = 8.dp, bottom = 8.dp),
+                            color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center)
                         if (hasRecords) TextButton(onClick = { filters = TarotFilters(); query = "" }) {
                             Text(stringResource(R.string.tarot_history_reset_search))
                         }
@@ -260,15 +283,16 @@ fun TarotHistoryRoute(
                 }
                 else -> LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(top = 12.dp, bottom = if (locked && hasRecords) 88.dp else 16.dp)
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
                 ) {
                     groups.forEach { (section, records) ->
                         item(key = section) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(stringResource(section), style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(section), style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                                 HorizontalDivider(Modifier.weight(1f))
                                 Text(pluralStringResource(R.plurals.tarot_history_count, records.size, records.size),
-                                    style = MaterialTheme.typography.labelSmall)
+                                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                             }
                         }
                         items(records, key = { it.id }) { item ->
@@ -277,17 +301,22 @@ fun TarotHistoryRoute(
                             val isSelected = item.id in selectedIds
                             val selectLabel = stringResource(R.string.tarot_history_select)
                             Card(
-                                modifier = Modifier.fillMaxWidth().combinedClickable(
-                                    onClick = {
-                                        if (!currentLocked && selecting) selected =
-                                            if (isSelected) selectedIds - item.id else selectedIds + item.id
-                                        else detailId = item.id
-                                    },
-                                    onLongClickLabel = if (locked) null else selectLabel,
-                                    onLongClick = if (locked) null else ({ if (!currentLocked) selected = selectedIds + item.id })
+                                modifier = Modifier.fillMaxWidth()
+                                    .semantics { if (selecting) this.selected = isSelected }
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (!currentLocked && selecting) selected =
+                                                if (isSelected) selectedIds - item.id else selectedIds + item.id
+                                            else detailId = item.id
+                                        },
+                                        onLongClickLabel = if (locked) null else selectLabel,
+                                        onLongClick = if (locked) null else ({ if (!currentLocked) selected = selectedIds + item.id })
+                                    ),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isSelected) colors.surfaceContainerHigh else colors.surfaceContainer
                                 ),
-                                border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant)
+                                border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.outlineVariant)
                             ) {
                                 TarotHistoryCardContent(item, viewModel.cards, time, locked, selecting, isSelected)
                             }
@@ -332,7 +361,7 @@ fun TarotHistoryRoute(
                         }
                     }
                     confirmation = null
-                }) { Text(stringResource(if (action == DeleteAction.ALL) R.string.oracle_history_clear_confirm else R.string.tarot_history_delete)) }
+                }) { Text(stringResource(if (action == DeleteAction.ALL) R.string.oracle_history_clear_confirm else R.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text(stringResource(R.string.cancel)) } }
         )
