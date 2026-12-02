@@ -68,6 +68,9 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
     <string name="theme_amoled">AMOLED</string>
+    <string name="voice_input">Ditar pergunta</string>
+    <string name="voice_prompt">Diga sua pergunta</string>
+    <string name="voice_input_unavailable">Ditado por voz indisponível neste aparelho.</string>
     <string name="tarot_listen_reading">Ouvir leitura</string>
     <string name="tarot_stop_reading">Parar leitura</string>
     <string name="tarot_ai_retrying">Tentando novamente…</string>

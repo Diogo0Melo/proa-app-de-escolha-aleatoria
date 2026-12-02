@@ -182,8 +182,7 @@ fun OracleScreen(
             onValueChange = actions.onQuestionChange,
             label = stringResource(R.string.oracle_question_label),
             placeholder = stringResource(R.string.oracle_question_placeholder),
-            enabled = idle,
-            onDone = { if (state.canAsk) actions.onAsk() }
+            enabled = idle
         )
 
         if (idle) {
