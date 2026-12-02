@@ -24,7 +24,8 @@ A lista de features é a pasta `features/`; não duplique aqui.
 | Regra de negócio pura (sem Android) | `features/<nome>/domain/` |
 | Tela, ViewModel, componente visual | `features/<nome>/ui/` |
 | Banco, rede, armazenamento **da feature** | `features/<nome>/data/` |
-| Usado por 2+ features | `core/` (extraia o contrato, não a implementação) |
+| Componente visual compartilhado entre features | `core/ui/component/` |
+| Contrato ou infraestrutura compartilhada entre features | `core/` |
 | Tema, navegação, formatação, TTS | `core/ui/` |
 | Aleatoriedade, entropia, relógio | `core/entropy/` |
 | Registro de ViewModel e serviços | `core/di/ViewModelFactory.kt`, `core/di/AppContainer.kt` |
@@ -47,6 +48,18 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` (`features/hub/ui/`)
 - Estado de exibição (lista embaralhada, ordem, animação) é da `ui/`, não do ViewModel. Ver `features/randomize/ui/DisplaySequence.kt`.
 - Dispatcher injetado; sem `GlobalScope`; sem `MutableStateFlow` público.
 - Compose: state hoisting (tela recebe `UiState` + callbacks), `collectAsStateWithLifecycle()`, componente público com `modifier: Modifier = Modifier` como primeiro parâmetro opcional.
+
+## Componentização e reuso
+
+- Antes de implementar, procure componentes, contratos e soluções existentes que atendam à mesma responsabilidade. Prefira reutilizar ou adaptar uma implementação existente a criar outra equivalente.
+- No primeiro uso, implemente no menor escopo necessário, com responsabilidade clara e possibilidade de extração futura. Não antecipe abstrações, extensibilidade ou pontos de configuração sem necessidade concreta.
+- A partir do segundo uso equivalente, avalie obrigatoriamente o reuso antes de duplicar a implementação. Quando os usos compartilham responsabilidade, comportamento e expectativas de evolução, prefira uma implementação única.
+- Componentize por responsabilidade compartilhada, não apenas por semelhança visual ou estrutural. Implementações semelhantes que precisam evoluir independentemente devem permanecer separadas.
+- Ao extrair, reúna apenas a parte efetivamente comum em uma API pequena, adapte os consumidores envolvidos e remova a duplicação substituída. A implementação compartilhada passa a ser o padrão para novos usos equivalentes.
+- Componentes compartilhados não devem conhecer seus consumidores. Evite parâmetros, condicionais e dependências específicas de cada chamador. Se a API começar a acumular exceções, reavalie os limites da abstração.
+- Coloque o código no menor escopo que atende aos consumidores, respeitando as dependências entre feature e subfeature. Entre features, compartilhe componentes visuais genéricos em `core/ui/component/` e contratos ou infraestrutura em `core/`.
+- Mantenha regras de negócio específicas, persistência e decisões de apresentação da feature na camada de origem.
+- A extração necessária para evitar duplicação introduzida pela tarefa faz parte do seu escopo. Não aproveite a oportunidade para refatorar componentes ou consumidores não relacionados.
 
 ## Compatibilidade e persistência
 
