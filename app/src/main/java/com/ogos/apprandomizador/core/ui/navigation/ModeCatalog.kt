@@ -1,10 +1,9 @@
-package com.ogos.apprandomizador.features.hub.ui
+package com.ogos.apprandomizador.core.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.outcome.ORACLE_MODE_ID
-import com.ogos.apprandomizador.core.ui.navigation.Routes
 
 data class ModeEntry(
     val id: String,

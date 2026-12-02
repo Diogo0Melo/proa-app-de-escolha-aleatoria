@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
+import com.ogos.apprandomizador.core.ui.navigation.ModeEntry
 import com.ogos.apprandomizador.core.ui.navigation.Routes
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.SystemWallClock

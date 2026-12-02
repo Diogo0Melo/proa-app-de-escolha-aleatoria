@@ -45,11 +45,11 @@ com.ogos.apprandomizador
 │   ├── entropy/                    EntropySource, SecureEntropySource, EntropyStream, MonotonicClock
 │   ├── model/                      RaffleItem, ItemList, DrawHistoryEntry
 │   ├── outcome/                    StoredOutcome, IOracleRepository, OracleRepository
-│   └── ui/                         MainViewModel, navigation (AppNavigation ← composition root), theme, component, format, voice (SpeechChunking)
+│   └── ui/                         MainViewModel, navigation (AppNavigation ← composition root, ModeCatalog ← catálogo de modos), theme, component, format, voice (SpeechChunking)
 └── features/
     ├── ai_settings/  ui/
     ├── fingers/      domain/, ui/
-    ├── hub/          ui/           ← ModeCatalog (catálogo de modos)
+    ├── hub/          ui/
     ├── oracle/       domain/, ui/ (OracleSpeechText)
     │   └── history/  domain/, data/, ui/   ← subfeature: histórico do Oráculo (lê o mesmo banco)
     ├── randomize/    data/, domain/, ui/ (component/SpinCurves)
@@ -87,10 +87,10 @@ Toda feature segue o mesmo corte. Só crie a pasta de que precisa.
 
 ## Como adicionar um modo
 
-Tocam-se estes pontos, sem modificar as demais features existentes. O registro no catálogo do `hub` é a exceção prevista:
+Tocam-se estes pontos, sem modificar as demais features existentes:
 
 1. Criar `features/nome_do_modo/` (`domain/`, `ui/` e, se precisar, `data/`).
-2. Registrar o modo em `features/hub/ui/ModeCatalog.kt`, com id novo e estável.
+2. Registrar o modo em `core/ui/navigation/ModeCatalog.kt`, com id novo e estável.
 3. Adicionar a rota em `core/ui/navigation/Routes.kt` e o destino em `AppNavigation.kt`.
 4. Registrar serviços em `AppContainer` e o ViewModel em `ViewModelFactory`.
 5. Textos em `res/values/strings.xml`.
@@ -130,7 +130,7 @@ A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compos
 
 O Aleastra é um projeto pessoal em desenvolvimento ativo, sem compromisso atual de preservar dados de versões anteriores. Nomes persistidos continuam estáveis por padrão, para evitar mudanças gratuitas e inconsistências dentro da versão atual.
 
-- `Routes.*`: strings fixas (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
+- `Routes.*`: destinos tipados com `@SerialName` estável (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
 - `ORACLE_MODE_ID` (`"oracle"`) é usado pelo catálogo, pelas estatísticas e pelo histórico.
 - `StoredOutcome`: chaves `@SerialName("oracle")`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
 - `DataStoreManager`: nomes de arquivo e chaves de preferência.
