@@ -16,20 +16,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.navigation.Routes
 
 @Composable
 fun BottomBar(
     navController: NavController,
-    currentRoute: String?
+    destination: NavDestination?
 ) {
     NavigationBar {
         NavigationBarItem(
-            selected = currentRoute == Routes.HOME_RANDOMIZE,
+            selected = destination?.hasRoute<Routes.HomeRandomize>() == true,
             onClick = {
-                navController.navigate(Routes.HOME_RANDOMIZE) {
-                    popUpTo(Routes.HOME_RANDOMIZE) { saveState = true }
+                navController.navigate(Routes.HomeRandomize) {
+                    popUpTo(Routes.HomeRandomize) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
                 }
@@ -50,10 +52,10 @@ fun BottomBar(
             }
         )
         NavigationBarItem(
-            selected = currentRoute == Routes.HOME_SHUFFLE,
+            selected = destination?.hasRoute<Routes.HomeShuffle>() == true,
             onClick = {
-                navController.navigate(Routes.HOME_SHUFFLE) {
-                    popUpTo(Routes.HOME_RANDOMIZE) { saveState = true }
+                navController.navigate(Routes.HomeShuffle) {
+                    popUpTo(Routes.HomeRandomize) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
                 }
@@ -74,10 +76,10 @@ fun BottomBar(
             }
         )
         NavigationBarItem(
-            selected = currentRoute == Routes.HOME_FINGERS,
+            selected = destination?.hasRoute<Routes.HomeFingers>() == true,
             onClick = {
-                navController.navigate(Routes.HOME_FINGERS) {
-                    popUpTo(Routes.HOME_RANDOMIZE) { saveState = true }
+                navController.navigate(Routes.HomeFingers) {
+                    popUpTo(Routes.HomeRandomize) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
                 }
@@ -98,10 +100,10 @@ fun BottomBar(
             }
         )
         NavigationBarItem(
-            selected = currentRoute == Routes.HOME_MODES,
+            selected = destination?.hasRoute<Routes.HomeModes>() == true,
             onClick = {
-                navController.navigate(Routes.HOME_MODES) {
-                    popUpTo(Routes.HOME_RANDOMIZE) { saveState = true }
+                navController.navigate(Routes.HomeModes) {
+                    popUpTo(Routes.HomeRandomize) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
                 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.navigation.Routes
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
@@ -39,7 +40,7 @@ import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 
 @Composable
 fun ModesHubRoute(
-    onModeSelected: (String) -> Unit,
+    onModeSelected: (Routes.Mode) -> Unit,
     stats: Map<String, OracleModeStats>,
     modifier: Modifier = Modifier
 ) {
@@ -55,7 +56,7 @@ fun ModesHubRoute(
 fun ModesHubScreen(
     modes: List<ModeEntry>,
     stats: Map<String, OracleModeStats>,
-    onModeSelected: (String) -> Unit,
+    onModeSelected: (Routes.Mode) -> Unit,
     modifier: Modifier = Modifier,
     wallClock: WallClock = SystemWallClock
 ) {
