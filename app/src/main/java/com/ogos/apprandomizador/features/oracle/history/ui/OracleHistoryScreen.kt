@@ -1,25 +1,15 @@
 package com.ogos.apprandomizador.features.oracle.history.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,11 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +33,7 @@ import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.ui.component.ConfirmationDialog
+import com.ogos.apprandomizador.core.ui.component.HistoryRevealFab
 import com.ogos.apprandomizador.core.ui.rememberDeviceAuthentication
 import com.ogos.apprandomizador.features.oracle.history.ui.components.ClearConfirmDialog
 import com.ogos.apprandomizador.features.oracle.history.ui.components.HistoryCard
@@ -159,40 +145,10 @@ fun OracleHistoryScreen(
         }
 
         if (onReveal != null && !isEmpty) {
-            val sweep = rememberInfiniteTransition(label = "historyUnlock")
-                .animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(durationMillis = 1900, easing = LinearEasing)),
-                    label = "sweep"
-                )
-            FloatingActionButton(
+            HistoryRevealFab(
                 onClick = onReveal,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).size(60.dp),
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .drawWithCache {
-                            val bandWidth = size.width * 0.55f
-                            val highlight = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent),
-                                endX = bandWidth
-                            )
-                            onDrawBehind {
-                                translate(left = (size.width + bandWidth) * sweep.value - bandWidth) {
-                                    drawRect(highlight, size = Size(bandWidth, size.height))
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.history_reveal_content))
-                }
-            }
+                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
+            )
         }
     }
 
@@ -210,7 +166,7 @@ fun OracleHistoryScreen(
         ConfirmationDialog(
             title = stringResource(R.string.history_delete_title),
             message = stringResource(R.string.history_delete_message),
-            confirmLabel = stringResource(R.string.oracle_history_delete),
+            confirmLabel = stringResource(R.string.delete),
             dismissLabel = stringResource(R.string.cancel),
             onConfirm = {
                 pendingDeleteId = null

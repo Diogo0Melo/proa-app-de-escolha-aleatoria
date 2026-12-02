@@ -12,4 +12,7 @@ interface IOracleRepository {
 
     /** Anexa a leitura da IA a um registro de oráculo já gravado. Sem efeito se o registro não existir. */
     suspend fun attachAiReading(recordId: Long, reading: StoredAiReading)
+
+    /** Retorna true se a leitura foi anexada ao registro original do Tarô. */
+    suspend fun attachTarotAiReading(recordId: Long, reading: StoredTarotAiReading): Boolean
 }

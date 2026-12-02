@@ -23,6 +23,10 @@ import com.ogos.apprandomizador.features.tarot.domain.ReadingInterpreter
 import com.ogos.apprandomizador.features.tarot.domain.ReadingSection
 import com.ogos.apprandomizador.features.tarot.domain.Spread
 import com.ogos.apprandomizador.features.tarot.domain.TarotDrawer
+import com.ogos.apprandomizador.core.outcome.StoredTarotAiReading
+import com.ogos.apprandomizador.core.outcome.StoredTarotReading
+import com.ogos.apprandomizador.core.outcome.StoredTarotReadingSection
+import com.ogos.apprandomizador.core.outcome.TAROT_MODE_ID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,10 +56,12 @@ data class TarotUiState(
     val aiLoading: Boolean = false,
     val aiAttempt: Int = 0,
     val aiError: String? = null,
-    val aiCancelled: Boolean = false
+    val aiCancelled: Boolean = false,
+    val aiSucceeded: Boolean = false,
+    val historySaveFailed: Boolean = false
 ) {
     val aiAction: AiAction
-        get() = aiActionFor(aiEnabled, phase == TarotPhase.Revealed, aiReading != null, aiLoading, aiError, aiCancelled)
+        get() = aiActionFor(aiEnabled, phase == TarotPhase.Revealed, aiSucceeded, aiLoading, aiError, aiCancelled)
 }
 
 class TarotViewModel(
@@ -64,11 +70,14 @@ class TarotViewModel(
     private val readingInterpreter: ReadingInterpreter = OfflineReadingInterpreter(),
     private val oracleRepository: IOracleRepository? = null,
     private val aiReadingService: IAiReadingService? = null,
-    aiSettingsRepository: AiSettingsRepository? = null
+    aiSettingsRepository: AiSettingsRepository? = null,
+    private val fallbackSummary: String = ""
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TarotUiState())
     val uiState: StateFlow<TarotUiState> = _uiState.asStateFlow()
     private var nextRequestId = 0L
+    private var recordId: Long? = null
+    private var attemptId = 0L
     private var aiJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -134,19 +143,7 @@ class TarotViewModel(
         val requestId = current.requestId
         _uiState.value = current.copy(phase = TarotPhase.Interpreting)
         viewModelScope.launch {
-            try {
-                oracleRepository?.record(
-                    "tarot",
-                    StoredOutcome.Tarot(
-                        spread = current.spread.name,
-                        cards = current.drawn.map { StoredTarotCard(it.card.id, it.reversed) }
-                    )
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                java.util.logging.Logger.getLogger("TarotViewModel").log(java.util.logging.Level.WARNING, "Não foi possível registrar o uso do oráculo", error)
-            }
+
             val reading = try {
                 readingInterpreter.interpret(current.question, current.drawn)
             } catch (cancelled: CancellationException) {
@@ -159,9 +156,30 @@ class TarotViewModel(
                     }
                 )
             }
+            val completed = reading.copy(summary = reading.summary.ifEmpty { fallbackSummary })
+            if (_uiState.value.requestId != requestId) return@launch
+            recordId = try {
+                oracleRepository?.record(
+                    TAROT_MODE_ID,
+                    StoredOutcome.Tarot(
+                        spread = current.spread.name,
+                        cards = current.drawn.map { StoredTarotCard(it.card.id, it.reversed) },
+                        offlineReading = completed.snapshot(),
+                        question = current.question.takeUnless { it.isBlank() }
+                    )
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             val latest = _uiState.value
             if (latest.phase == TarotPhase.Interpreting && latest.requestId == requestId) {
-                _uiState.value = latest.copy(phase = TarotPhase.Revealed, reading = reading)
+                _uiState.value = latest.copy(
+                    phase = TarotPhase.Revealed,
+                    reading = completed,
+                    historySaveFailed = oracleRepository != null && recordId == null
+                )
             }
         }
     }
@@ -170,45 +188,64 @@ class TarotViewModel(
         val current = _uiState.value
         if (current.aiAction != AiAction.Deepen && current.aiAction != AiAction.Retry) return
         val service = aiReadingService ?: return
-        aiJob?.cancel()
-        val requestId = current.requestId
+        val attempt = ++attemptId
+        val originalRecord = recordId
+        fun active() = attempt == attemptId && _uiState.value.requestId == current.requestId
+        _uiState.value = current.copy(aiLoading = true, aiAttempt = 1, aiError = null, aiCancelled = false)
         aiJob = viewModelScope.launch {
-            _uiState.value = current.copy(aiLoading = true, aiAttempt = 1, aiError = null, aiReading = null, aiModel = null, aiCancelled = false)
-            val onRetry: (Int) -> Unit = { attempt ->
-                val latest = _uiState.value
-                if (latest.aiLoading && latest.requestId == requestId) _uiState.value = latest.copy(aiAttempt = attempt)
+            val result = service.deepen(current.question, current.drawn) { retry ->
+                if (active()) _uiState.value = _uiState.value.copy(aiAttempt = retry)
             }
-            when (val result = service.deepen(current.question, current.drawn, onRetry)) {
+            if (!active()) return@launch
+            when (result) {
                 is AiReadingResult.Success -> {
-                    val latest = _uiState.value
-                    if (latest.phase == TarotPhase.Revealed && latest.requestId == requestId) {
-                        _uiState.value = latest.copy(aiLoading = false, aiAttempt = 0, aiReading = result.reading, aiModel = result.modelId, aiError = null)
+                    _uiState.value = _uiState.value.copy(aiSucceeded = true)
+                    val saved = try {
+                        originalRecord != null && oracleRepository?.attachTarotAiReading(
+                            originalRecord, StoredTarotAiReading(result.reading.snapshot(), result.modelId)
+                        ) == true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (active()) {
+                        _uiState.value = _uiState.value.copy(
+                            aiLoading = false, aiAttempt = 0, aiReading = result.reading,
+                            aiModel = result.modelId, aiSucceeded = true,
+                            historySaveFailed = oracleRepository != null && !saved
+                        )
                     }
                 }
                 is AiReadingResult.Failure -> {
-                    val latest = _uiState.value
-                    if (latest.phase == TarotPhase.Revealed && latest.requestId == requestId) {
-                        _uiState.value = latest.copy(aiLoading = false, aiAttempt = 0, aiError = result.reason)
-                    }
+                    _uiState.value = _uiState.value.copy(aiLoading = false, aiAttempt = 0, aiError = result.reason)
                 }
             }
         }
     }
 
+    private fun Reading.snapshot() = StoredTarotReading(
+        summary, sections.map { StoredTarotReadingSection(it.position.name, it.title, it.text) },
+        title, opening, guidance, synthesis
+    )
+
     private fun clearAiState() {
-        aiJob?.cancel()
+        attemptId++
+        if (!_uiState.value.aiSucceeded) aiJob?.cancel()
         _uiState.value = _uiState.value.copy(aiReading = null, aiModel = null, aiLoading = false, aiAttempt = 0, aiError = null, aiCancelled = false)
     }
 
     fun onCancelAi() {
-        if (!_uiState.value.aiLoading) return
+        if (!_uiState.value.aiLoading || _uiState.value.aiSucceeded) return
+        attemptId++
         aiJob?.cancel()
         _uiState.value = _uiState.value.copy(aiLoading = false, aiAttempt = 0, aiCancelled = true)
     }
 
     fun onReset() {
         if (_uiState.value.phase == TarotPhase.Revealing || _uiState.value.phase == TarotPhase.Interpreting || _uiState.value.aiLoading) return
-        aiJob?.cancel()
-        _uiState.value = _uiState.value.copy(question = "", phase = TarotPhase.Idle, drawn = emptyList(), landedCount = 0, reading = null, aiReading = null, aiModel = null, aiLoading = false, aiAttempt = 0, aiError = null, aiCancelled = false)
+        attemptId++
+        recordId = null
+        _uiState.value = _uiState.value.copy(aiSucceeded = false, historySaveFailed = false, question = "", phase = TarotPhase.Idle, drawn = emptyList(), landedCount = 0, reading = null, aiReading = null, aiModel = null, aiLoading = false, aiAttempt = 0, aiError = null, aiCancelled = false)
     }
 }

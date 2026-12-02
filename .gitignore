@@ -36,21 +36,5 @@ google-services.json
 # Codegraph
 .codegraph
 
-# Deepwork progress (kept local)
-.slim/deepwork/
-
-# OpenCode session data
-.opencode/
-
-# Generated AI bundle (via bundle.bat)
-aleastra-bundle.md
-aleastra-project.zip
-bundle.bat
-bundle-project.mjs
-
 # Kotlin compiler sessions
 .kotlin/
-
-# Project artifacts (zips) and stray tool index
-*.zip
-index/

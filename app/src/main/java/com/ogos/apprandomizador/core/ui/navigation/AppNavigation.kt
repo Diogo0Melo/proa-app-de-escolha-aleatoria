@@ -66,6 +66,8 @@ import com.ogos.apprandomizador.features.settings.ui.PrivacySettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubRoute
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
 import com.ogos.apprandomizador.features.settings.ui.VoiceSettingsScreen
+import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryRoute
+import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryViewModel
 import com.ogos.apprandomizador.features.tarot.ui.TarotRoute
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 
@@ -206,7 +208,10 @@ fun AppNavigation(
             currentRoute == Routes.MODE_TAROT -> TopBarState(
                 titleRes = R.string.mode_tarot,
                 showBackButton = true,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                actions = listOf(TopBarAction(Icons.Filled.History, R.string.tarot_history_action) {
+                    navController.navigate(Routes.MODE_TAROT_HISTORY) { launchSingleTop = true }
+                })
             )
 
             currentRoute == Routes.LIST_CREATE -> TopBarState(
@@ -243,7 +248,7 @@ fun AppNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(state = topBarState)
+            if (currentRoute != Routes.MODE_TAROT_HISTORY) TopBar(state = topBarState)
         },
         bottomBar = {
             if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(
@@ -483,6 +488,28 @@ fun AppNavigation(
                     },
                     onDismissClearConfirm = { showClearHistoryConfirm = false },
                     modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable(
+                route = Routes.MODE_TAROT_HISTORY,
+                enterTransition = {
+                    slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
+                },
+                exitTransition = {
+                    slideOutHorizontally(targetOffsetX = { it / 4 }) + fadeOut(tween(150))
+                },
+                popEnterTransition = {
+                    slideInHorizontally(initialOffsetX = { -it / 4 }) + fadeIn(tween(200))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut(tween(150))
+                }
+            ) {
+                val viewModel: TarotHistoryViewModel = viewModel(factory = factory)
+                TarotHistoryRoute(
+                    viewModel = viewModel,
+                    protectHistory = currentHistoryProtection,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(

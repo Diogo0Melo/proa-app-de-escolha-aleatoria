@@ -9,13 +9,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StoredOutcomeTest {
-    @Test fun `round trip salva somente spread id da carta e orientacao`() {
-        val original: StoredOutcome = StoredOutcome.Tarot("PAST_PRESENT_FUTURE", listOf(StoredTarotCard("tower", true)))
-        val encoded = Json.encodeToString(original)
-        assertEquals(original, Json.decodeFromString<StoredOutcome>(encoded))
-        assertFalse(encoded.contains("question"))
-        assertFalse(encoded.contains("essence"))
-        assertFalse(encoded.contains("reading"))
+    @Test fun `tarot preserva pergunta, cartas ordenadas e snapshots completos`() {
+        val offline = StoredTarotReading("Resumo apresentado", listOf(
+            StoredTarotReadingSection("PAST", "A Torre", "Texto offline")
+        ))
+        val original = StoredOutcome.Tarot(
+            spread = "PAST_PRESENT_FUTURE",
+            cards = listOf(StoredTarotCard("16", true), StoredTarotCard("17", false), StoredTarotCard("18", true)),
+            offlineReading = offline,
+            question = "O que muda?",
+            aiReading = StoredTarotAiReading(
+                offline.copy(title = "Título", opening = "Abertura", guidance = "Orientação", synthesis = "Síntese"),
+                "modelo"
+            )
+        )
+        assertEquals(original, StoredOutcomeCodec.decode(StoredOutcomeCodec.encode(original)))
     }
 
     @Test fun `sorteio dos dedos salva so indice, quantidade e sentido`() {

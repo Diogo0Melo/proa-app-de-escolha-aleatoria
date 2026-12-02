@@ -43,8 +43,9 @@
     <string name="tarot_position_past">Passado</string>
     <string name="tarot_position_present">Presente</string>
     <string name="tarot_position_future">Futuro</string>
-    <string name="optional_question">Pergunta (opcional)</string>
-    <string name="question_not_saved">Opcional: sua pergunta não é salva.</string>
+    <string name="oracle_question_label">Pergunta</string>
+    <string name="oracle_question_placeholder">O que você deseja perguntar?</string>
+    <string name="question_character_count">%1$d/%2$d</string>
     <string name="items_count">Itens: %1$d</string>
     <string name="uses_count">Usos: %1$d</string>
     <plurals name="list_card_items_count">
@@ -69,6 +70,7 @@
     <string name="theme_amoled">AMOLED</string>
     <string name="voice_input">Ditar pergunta</string>
     <string name="voice_prompt">Diga sua pergunta</string>
+    <string name="voice_input_unavailable">Ditado por voz indisponível neste aparelho.</string>
     <string name="tarot_listen_reading">Ouvir leitura</string>
     <string name="tarot_stop_reading">Parar leitura</string>
     <string name="tarot_ai_retrying">Tentando novamente…</string>
@@ -93,12 +95,10 @@
     <string name="tarot_meaning_upright">Em pé · Essência</string>
     <string name="tarot_meaning_reversed">Invertida · Essência</string>
     <string name="mode_oracle">Oráculo</string>
-    <string name="mode_oracle_description">Pergunte em voz alta e receba uma resposta sorteada, com leitura da IA.</string>
+    <string name="mode_oracle_description">Faça uma pergunta e receba uma resposta sorteada, com leitura opcional da IA.</string>
     <string name="oracle_prompt">Pergunte ao oráculo</string>
     <string name="oracle_intro">Concentre-se na sua questão antes de consultar.</string>
     <string name="oracle_synchronizing">Sintonizando sua intenção…</string>
-    <string name="oracle_hold_to_speak">Aperte para falar</string>
-    <string name="oracle_voice_unavailable">Ditado por voz indisponível neste aparelho.</string>
     <string name="oracle_source_label">Fonte</string>
     <string name="oracle_source_classic">Sim ou Não</string>
     <string name="oracle_source_classic_hint">Seis respostas: do definitivamente sim ao absolutamente não.</string>
@@ -132,7 +132,6 @@
     <string name="close">Fechar</string>
 
     <!-- Histórico do Oráculo -->
-    <string name="oracle_question_saved">Opcional: sua pergunta fica salva apenas neste aparelho.</string>
     <string name="oracle_history_action">Abrir histórico do Oráculo</string>
     <string name="oracle_history_title">Histórico do Oráculo</string>
     <string name="oracle_history_clear_all">Limpar histórico</string>
@@ -146,7 +145,7 @@
     <string name="oracle_history_ai_badge">IA</string>
     <string name="oracle_history_ai_label">Leitura da IA</string>
     <string name="oracle_history_quick_reading">Resposta rápida sem leitura complementar de IA.</string>
-    <string name="oracle_history_delete">Excluir</string>
+    <string name="delete">Excluir</string>
     <string name="oracle_history_clear_title">Limpar histórico?</string>
     <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente. A contagem de usos do Oráculo no hub também será zerada.</string>
     <string name="oracle_history_clear_confirm">Limpar tudo</string>
@@ -184,8 +183,8 @@
     <string name="ai_remove_confirm_title">Remover configuração?</string>
     <string name="ai_remove_confirm_message">A URL, o modelo e a chave criptografada serão removidos deste aparelho.</string>
     <string name="ai_remove_confirm_action">Remover</string>
-    <string name="settings_voice_title">Entrada e saída de voz</string>
-    <string name="settings_voice_subtitle">Reconhecimento de fala e leitura em voz alta (TTS)</string>
+    <string name="settings_voice_title">Configurações de voz</string>
+    <string name="settings_voice_subtitle">Leitura em voz alta (TTS)</string>
     <string name="settings_voice_tts_group">Leitura em voz alta (TTS)</string>
     <string name="settings_voice_auto_tts_title">Leitura de voz automática</string>
     <string name="settings_voice_auto_tts_subtitle">Lê automaticamente a interpretação quando revelada</string>
@@ -193,9 +192,6 @@
     <string name="settings_voice_rate_slow">0.5x</string>
     <string name="settings_voice_rate_normal">1.0x</string>
     <string name="settings_voice_rate_fast">1.5x</string>
-    <string name="settings_voice_dictation_group">Ditado por voz</string>
-    <string name="settings_voice_language_title">Idioma do reconhecimento</string>
-    <string name="settings_voice_language_value">Português (Brasil)</string>
     <string name="settings_version_footer">Aleastra v%1$s</string>
 
     <!-- Tempo relativo -->
@@ -300,11 +296,63 @@
     <string name="list_editor_error_duplicate">Item repetido com o mesmo nome e cor.</string>
     <string name="list_editor_error_min_items">Adicione pelo menos 2 itens com nome para salvar.</string>
     <string name="settings_history_protection_title">Proteger históricos</string>
-    <string name="settings_history_protection_description">Oculta perguntas e leituras da IA e bloqueia capturas de tela enquanto a proteção estiver ativa.</string>
+    <string name="settings_history_protection_description">Oculta perguntas, leituras da IA e interpretações offline do Tarô e bloqueia capturas de tela enquanto a proteção estiver ativa.</string>
     <string name="history_reveal_content">Revelar segredos</string>
     <string name="history_delete_title">Excluir registro?</string>
     <string name="history_delete_message">O registro será removido do histórico.</string>
     <string name="history_auth_title">Confirme sua identidade</string>
     <string name="history_auth_use_credential">Usar PIN, padrão ou senha</string>
     <string name="history_auth_unavailable">Configure um bloqueio de tela no Android para autenticar.</string>
+    <string name="tarot_history_action">Abrir histórico do Tarô</string>
+    <string name="tarot_history_title">Histórico do Tarô</string>
+    <string name="tarot_history_search">Buscar tiragens…</string>
+    <string name="tarot_history_locked_search">Busca bloqueada</string>
+    <string name="tarot_history_locked_question">Pergunta protegida</string>
+    <string name="tarot_history_no_question">Sem pergunta</string>
+    <string name="tarot_history_filter">Filtrar tiragens</string>
+    <string name="tarot_history_type">Tipo de tiragem</string>
+    <string name="tarot_history_all_types">Todas as tiragens</string>
+    <string name="tarot_history_one">Uma carta</string>
+    <string name="tarot_history_three">Três cartas</string>
+    <string name="tarot_history_one_short">1 carta</string>
+    <string name="tarot_history_three_short">3 cartas</string>
+    <string name="tarot_history_ai">Interpretação por IA</string>
+    <string name="tarot_history_all_ai">Todas</string>
+    <string name="tarot_history_with_ai">Com interpretação por IA</string>
+    <string name="tarot_history_without_ai">Sem interpretação por IA</string>
+    <string name="tarot_history_period">Período</string>
+    <string name="tarot_history_all_time">Todo o período</string>
+    <string name="tarot_history_week">Últimos 7 dias</string>
+    <string name="tarot_history_month">Últimos 30 dias</string>
+    <string name="tarot_history_reset_filters">Limpar filtros</string>
+    <string name="tarot_history_apply">Aplicar filtros</string>
+    <string name="tarot_history_offline">Interpretação offline</string>
+    <plurals name="tarot_history_confirm_selected">
+        <item quantity="one">Excluir %d tiragem selecionada?</item>
+        <item quantity="other">Excluir %d tiragens selecionadas?</item>
+    </plurals>
+    <string name="tarot_history_delete_body">A remoção é permanente e altera a contagem de usos do Tarô no hub.</string>
+    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente, inclusive fora dos filtros. A contagem de usos no hub será zerada.</string>
+    <string name="tarot_history_empty">Nenhuma tiragem ainda</string>
+    <string name="tarot_history_empty_body">Suas tiragens concluídas aparecerão aqui.</string>
+    <string name="tarot_history_no_match">Nenhuma tiragem encontrada</string>
+    <string name="tarot_history_no_match_body">Tente outra pergunta ou limpe os filtros.</string>
+    <string name="tarot_history_reset_search">Limpar busca e filtros</string>
+    <string name="tarot_history_read_error">Algumas tiragens estão indisponíveis ou o histórico não pôde ser consultado.</string>
+    <string name="tarot_history_write_error">Não foi possível excluir as tiragens.</string>
+    <string name="tarot_history_save_error">Não foi possível salvar o resultado no histórico.</string>
+    <string name="tarot_history_retry">Tentar novamente</string>
+    <string name="tarot_history_unknown">Carta indisponível</string>
+    <string name="tarot_history_select">Selecionar registro</string>
+    <string name="tarot_history_clear_search">Limpar busca</string>
+    <string name="tarot_history_model">Modelo: %1$s</string>
+    <string name="tarot_history_metadata">%1$s · %2$s</string>
+    <plurals name="tarot_history_count">
+        <item quantity="one">%d tiragem</item>
+        <item quantity="other">%d tiragens</item>
+    </plurals>
+    <plurals name="tarot_history_selected">
+        <item quantity="one">%d selecionada</item>
+        <item quantity="other">%d selecionadas</item>
+    </plurals>
 </resources>

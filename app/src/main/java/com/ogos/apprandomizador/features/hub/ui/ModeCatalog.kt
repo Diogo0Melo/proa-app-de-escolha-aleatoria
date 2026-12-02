@@ -1,10 +1,7 @@
 package com.ogos.apprandomizador.features.hub.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.outcome.ORACLE_MODE_ID
 import com.ogos.apprandomizador.core.ui.navigation.Routes
@@ -14,7 +11,7 @@ data class ModeEntry(
     val route: String,
     @StringRes val titleRes: Int,
     @StringRes val descriptionRes: Int,
-    val icon: ImageVector
+    @DrawableRes val iconRes: Int
 )
 
 object ModeCatalog {
@@ -24,14 +21,14 @@ object ModeCatalog {
             route = Routes.MODE_ORACLE,
             titleRes = R.string.mode_oracle,
             descriptionRes = R.string.mode_oracle_description,
-            icon = Icons.Filled.AutoAwesome
+            iconRes = R.drawable.ic_mode_oracle
         ),
         ModeEntry(
             id = "tarot",
             route = Routes.MODE_TAROT,
             titleRes = R.string.mode_tarot,
             descriptionRes = R.string.mode_tarot_description,
-            icon = Icons.Filled.Style
+            iconRes = R.drawable.ic_mode_tarot
         )
     )
 }

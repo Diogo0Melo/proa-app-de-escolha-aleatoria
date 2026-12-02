@@ -29,6 +29,12 @@ interface OracleDao {
     @Query("DELETE FROM oracle_readings WHERE id = :id AND modeId = :modeId")
     suspend fun deleteByIdAndMode(id: Long, modeId: String)
 
+    @Query("UPDATE oracle_readings SET outcomeJson = :updated WHERE id = :id AND modeId = :modeId AND outcomeJson = :expected")
+    suspend fun updateOutcomeIfUnchanged(id: Long, modeId: String, expected: String, updated: String): Int
+
+    @Query("DELETE FROM oracle_readings WHERE modeId = :modeId AND id IN (:ids)")
+    suspend fun deleteManyByMode(modeId: String, ids: List<Long>)
+
     @Query("DELETE FROM oracle_readings WHERE modeId = :modeId")
     suspend fun deleteByMode(modeId: String)
 }

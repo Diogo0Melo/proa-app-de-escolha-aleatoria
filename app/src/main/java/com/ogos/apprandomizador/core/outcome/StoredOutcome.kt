@@ -23,7 +23,13 @@ sealed interface StoredOutcome {
     ) : StoredOutcome
 
     @Serializable @SerialName("tarot")
-    data class Tarot(val spread: String, val cards: List<StoredTarotCard>) : StoredOutcome
+    data class Tarot(
+        val spread: String,
+        val cards: List<StoredTarotCard>,
+        val offlineReading: StoredTarotReading,
+        val question: String? = null,
+        val aiReading: StoredTarotAiReading? = null
+    ) : StoredOutcome
 
     /**
      * Sorteio por dedos. [fingerIndex] é a posição do vencedor na lista de dedos no
@@ -40,6 +46,22 @@ sealed interface StoredOutcome {
 
 @Serializable
 data class StoredTarotCard(val cardId: String, val reversed: Boolean)
+
+@Serializable
+data class StoredTarotReadingSection(val position: String, val title: String, val text: String)
+
+@Serializable
+data class StoredTarotReading(
+    val summary: String,
+    val sections: List<StoredTarotReadingSection>,
+    val title: String? = null,
+    val opening: String? = null,
+    val guidance: String? = null,
+    val synthesis: String? = null
+)
+
+@Serializable
+data class StoredTarotAiReading(val reading: StoredTarotReading, val model: String? = null)
 
 /** Leitura da IA guardada junto de um uso do oráculo. [model] é o id do modelo que respondeu. */
 @Serializable

@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 import com.ogos.apprandomizador.core.ui.voice.TickPlayer
-import com.ogos.apprandomizador.core.ui.voice.rememberSpeechInput
 import com.ogos.apprandomizador.core.ui.voice.rememberSpeechPlayer
 import com.ogos.apprandomizador.features.tarot.domain.Reading
 import com.ogos.apprandomizador.features.tarot.domain.Spread
@@ -59,9 +58,6 @@ fun TarotRoute(
     val speech by speechPlayer.state.collectAsStateWithLifecycle()
     var lastAutoSpokenOfflineKey by remember { mutableStateOf<Pair<Long, Reading>?>(null) }
     var lastAutoSpokenAiKey by remember { mutableStateOf<Pair<Long, Reading>?>(null) }
-    val voiceInput = rememberSpeechInput(prompt = stringResource(R.string.voice_prompt)) { spoken ->
-        viewModel.onQuestionChange(listOf(state.question, spoken).filter(String::isNotBlank).joinToString(" "))
-    }
     LaunchedEffect(state.phase) {
         if (state.phase != TarotPhase.Revealed) speechPlayer.stop()
     }
@@ -91,6 +87,11 @@ fun TarotRoute(
             viewModel.onRevealFinished(state.requestId)
         }
     }
+    LaunchedEffect(state.historySaveFailed, state.aiSucceeded) {
+        if (state.historySaveFailed) {
+            android.widget.Toast.makeText(context, R.string.tarot_history_save_error, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     TarotScreen(
         state = state,
         onFlip = { index -> if (soundEnabled) tickPlayer.play(volume = 0.42f, pitch = 0.92f + (index * 0.08f)) },
@@ -102,8 +103,6 @@ fun TarotRoute(
         onDeepenAi = viewModel::onDeepenWithAi,
         onCancelAi = viewModel::onCancelAi,
         onCardLanded = { index -> viewModel.onCardLanded(state.requestId, index) },
-        voiceInputAvailable = voiceInput.available,
-        onVoiceInput = voiceInput.start,
         speechAvailable = speech.available,
         speaking = speech.speaking,
         onSpeakReading = { reading -> speechPlayer.speak(reading.toSpeechText()) },
@@ -128,8 +127,6 @@ fun TarotScreen(
     onDeepenAi: () -> Unit = {},
     onCancelAi: () -> Unit = {},
     onCardLanded: (Int) -> Unit = {},
-    voiceInputAvailable: Boolean = false,
-    onVoiceInput: () -> Unit = {},
     speechAvailable: Boolean = false,
     speaking: Boolean = false,
     onSpeakReading: (Reading) -> Unit = {},
@@ -155,9 +152,7 @@ fun TarotScreen(
                     onQuestionChange = onQuestionChange,
                     onSpreadChange = onSpreadChange,
                     onAllowReversedChange = onAllowReversedChange,
-                    onDraw = onDraw,
-                    voiceInputAvailable = voiceInputAvailable,
-                    onVoiceInput = onVoiceInput
+                    onDraw = onDraw
                 )
             }
         } else {

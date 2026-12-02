@@ -18,7 +18,7 @@ class OracleRepository(
     override suspend fun record(modeId: String, outcome: StoredOutcome): Long {
         require(modeId.isNotBlank())
         val json = StoredOutcomeCodec.encode(outcome)
-        val storedJson = if (modeId == ORACLE_MODE_ID) {
+        val storedJson = if (modeId == ORACLE_MODE_ID || modeId == TAROT_MODE_ID) {
             withContext(dispatcher) { historyStore.encrypt(json) }
         } else {
             json
@@ -43,4 +43,15 @@ class OracleRepository(
         } ?: return
         dao.updateOutcomeJson(recordId, updated)
     }
+
+    override suspend fun attachTarotAiReading(recordId: Long, reading: StoredTarotAiReading): Boolean =
+        withContext(dispatcher) {
+            val entity = dao.getById(recordId) ?: return@withContext false
+            if (entity.modeId != TAROT_MODE_ID) return@withContext false
+            val json = historyStore.decrypt(entity.outcomeJson) ?: return@withContext false
+            val outcome = StoredOutcomeCodec.decode(json) as? StoredOutcome.Tarot ?: return@withContext false
+            if (outcome.aiReading != null) return@withContext false
+            val updated = historyStore.encrypt(StoredOutcomeCodec.encode(outcome.copy(aiReading = reading)))
+            dao.updateOutcomeIfUnchanged(recordId, TAROT_MODE_ID, entity.outcomeJson, updated) == 1
+        }
 }
