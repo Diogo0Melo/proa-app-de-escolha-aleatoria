@@ -1,6 +1,7 @@
 package com.ogos.apprandomizador.core.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -15,11 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,27 +32,37 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import com.ogos.apprandomizador.core.ui.navigation.ModeEntry
@@ -63,73 +74,208 @@ fun BottomBar(
     onEditSlot: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onModeClick: ((String) -> Unit)? = null,
-    onModesClick: (() -> Unit)? = null
+    onModesClick: (() -> Unit)? = null,
+    editingPosition: Int? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    val dockShape = RoundedCornerShape(28.dp)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val modesLabel = stringResource(R.string.modes)
+    val labelHeight = with(density) {
+        textMeasurer.measure(modesLabel, style = labelStyle, maxLines = 1, softWrap = false)
+            .size.height.toDp()
+    }
     BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        val margin = (maxWidth - 240.dp).coerceIn(0.dp, 32.dp) / 2
-        val slotWidth = (maxWidth - margin * 2) / 5
-        val centerSize = slotWidth.coerceAtMost(64.dp)
-        Box(Modifier.fillMaxWidth().padding(horizontal = margin)) {
+        val margin = ((maxWidth - 280.dp) / 2).coerceIn(0.dp, 8.dp)
+        val dockWidth = (maxWidth - margin * 2).coerceAtMost(480.dp)
+        val edgePadding = 2.dp
+        val innerWidth = (dockWidth - edgePadding * 2).coerceAtLeast(0.dp)
+        val preferredCenter = if (dockWidth >= 400.dp) 64.dp else 56.dp
+        val centerWidth = (innerWidth - 192.dp).coerceIn(48.dp, preferredCenter)
+            .coerceAtMost(innerWidth / 5 + 16.dp)
+        val sideWidth = ((innerWidth - centerWidth) / 2).coerceAtLeast(0.dp)
+        // Single geometry source for the center slot, elevated button and border opening.
+        // Both halves keep the same width while the active shortcut expands.
+        val centerStart = edgePadding + sideWidth
+        val lift = 22.dp
+        val dockRadius = 16.dp
+        val dockHeight = (centerWidth + labelHeight + 8.dp - lift)
+            .coerceAtLeast(56.dp)
+            .coerceAtLeast(labelHeight + 16.dp)
+
+        Box(Modifier.align(Alignment.TopCenter).width(dockWidth).selectableGroup()) {
             Box(
                 Modifier.matchParentSize()
-                    .padding(top = 18.dp)
-                    .shadow(3.dp, dockShape)
-                    .background(colors.surfaceContainerHigh, dockShape)
-                    .border(1.dp, colors.outlineVariant, dockShape)
+                    .padding(top = lift)
+                    .background(colors.surfaceContainerHigh, RoundedCornerShape(dockRadius))
+                    .dockOutline(
+                        color = colors.outlineVariant.copy(alpha = 0.85f),
+                        centerStart = centerStart,
+                        centerWidth = centerWidth,
+                        cornerRadius = dockRadius
+                    )
             )
             Row(
-                modifier = Modifier.fillMaxWidth()
-                    .heightIn(min = 94.dp)
-                    .selectableGroup(),
-                verticalAlignment = Alignment.Bottom
+                Modifier.fillMaxWidth().padding(top = lift)
+                    .padding(horizontal = edgePadding)
+                    .heightIn(min = dockHeight),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                for (column in 0..4) {
-                    val cell = Modifier.weight(1f)
-                    if (column == 2) {
-                        ModesButton(centerSize, selectedId == ModeCatalog.MODES_ID, onModesClick, cell)
-                    } else {
-                        val position = if (column < 2) column else column - 1
-                        val mode = ModeCatalog.find(slots[position])
-                        key(mode?.id ?: position) {
+                for (side in 0..1) {
+                    if (side == 1) Spacer(Modifier.width(centerWidth))
+                    val first = side * 2
+                    val firstMode = ModeCatalog.find(slots.getOrNull(first))
+                    val secondMode = ModeCatalog.find(slots.getOrNull(first + 1))
+                    val firstActive = firstMode != null && firstMode.id == selectedId
+                    val secondActive = secondMode != null && secondMode.id == selectedId
+                    val minCell = 48.dp.coerceAtMost(sideWidth / 2)
+                    val targetFirstWidth = when {
+                        firstActive -> sideWidth - minCell
+                        secondActive -> minCell
+                        else -> sideWidth / 2
+                    }
+                    val animatedFirstWidth by animateDpAsState(
+                        targetFirstWidth, tween(200), label = "dockSlotWidth$side"
+                    )
+                    // Both cells share a fixed half of the dock; neither can move the center.
+                    val firstWidth = animatedFirstWidth.coerceIn(minCell, sideWidth - minCell)
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        for (offset in 0..1) {
+                            val position = first + offset
+                            val mode = if (offset == 0) firstMode else secondMode
+                            val active = if (offset == 0) firstActive else secondActive
+                            val cellWidth = if (offset == 0) firstWidth else sideWidth - firstWidth
                             ShortcutButton(
                                 mode = mode,
-                                selected = mode != null && mode.id == selectedId,
+                                active = active,
+                                editing = editingPosition == position,
+                                iconFirst = side == 0,
+                                cellWidth = cellWidth,
                                 onClick = {
                                     if (mode != null && onModeClick != null) onModeClick(mode.id)
                                     else onEditSlot(position)
                                 },
                                 onLongClick = if (mode != null) ({ onEditSlot(position) }) else null,
-                                modifier = cell
+                                modifier = if (offset == 0) Modifier.width(firstWidth) else Modifier.weight(1f)
                             )
                         }
                     }
                 }
             }
+            ModesButton(
+                size = centerWidth,
+                selected = selectedId == ModeCatalog.MODES_ID,
+                onClick = onModesClick,
+                modifier = Modifier.align(Alignment.TopStart).offset(x = centerStart).width(centerWidth)
+            )
         }
     }
+}
+
+// Match the outline opening to the center button so the stroke clears its label.
+private fun Modifier.dockOutline(
+    color: Color,
+    centerStart: Dp,
+    centerWidth: Dp,
+    cornerRadius: Dp
+): Modifier = drawBehind {
+    val stroke = 1.dp.toPx()
+    val inset = stroke / 2f
+    val left = inset
+    val top = inset
+    val right = size.width - inset
+    val bottom = size.height - inset
+    if (right <= left || bottom <= top) return@drawBehind
+    val radius = (cornerRadius.toPx() - inset)
+        .coerceIn(0f, minOf(right - left, bottom - top) / 2f)
+    val logicalCenter = centerStart.toPx() + centerWidth.toPx() / 2f
+    val center = if (layoutDirection == LayoutDirection.Rtl) size.width - logicalCenter else logicalCenter
+    val halfGap = centerWidth.toPx() / 2f + 3.dp.toPx()
+    val gapStart = (center - halfGap).coerceIn(left + radius, right - radius)
+    val gapEnd = (center + halfGap).coerceIn(gapStart, right - radius)
+
+    // One continuous open path: top right, both ends, bottom, top left.
+    // Do not close the path: that would draw a line across the center again.
+    val outline = Path().apply {
+        moveTo(gapEnd, top)
+        lineTo(right - radius, top)
+        arcTo(Rect(right - 2f * radius, top, right, top + 2f * radius), -90f, 90f, false)
+        lineTo(right, bottom - radius)
+        arcTo(Rect(right - 2f * radius, bottom - 2f * radius, right, bottom), 0f, 90f, false)
+        lineTo(left + radius, bottom)
+        arcTo(Rect(left, bottom - 2f * radius, left + 2f * radius, bottom), 90f, 90f, false)
+        lineTo(left, top + radius)
+        arcTo(Rect(left, top, left + 2f * radius, top + 2f * radius), 180f, 90f, false)
+        lineTo(gapStart, top)
+    }
+    drawPath(outline, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
 }
 
 @Composable
 private fun ShortcutButton(
     mode: ModeEntry?,
-    selected: Boolean,
+    active: Boolean,
+    editing: Boolean,
+    iconFirst: Boolean,
+    cellWidth: Dp,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val accent = mode?.dockAccent ?: colors.outline
+    val activeTint = lerp(accent, colors.onSurface, if (colors.surface.luminance() > 0.5f) 0.65f else 0.22f)
+    val label = stringResource(mode?.titleRes ?: R.string.navigation_add)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(if (pressed) 80 else 120))
-    val selectionScale by animateFloatAsState(if (selected) 1.08f else 1f, tween(200))
-    val selection by animateFloatAsState(if (selected) 1f else 0f, tween(200))
-    val tint by animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant, tween(200))
+    val pressScale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(if (pressed) 80 else 140), label = "dockPress")
+    val fill by animateColorAsState(
+        if (active) lerp(colors.surface, accent, 0.30f) else Color.Transparent,
+        tween(180), label = "dockFill"
+    )
+    val outline by animateColorAsState(
+        if (active) activeTint else Color.Transparent, tween(180), label = "dockOutline"
+    )
+    val tint by animateColorAsState(
+        if (active) activeTint else colors.onSurfaceVariant, tween(180), label = "dockTint"
+    )
+    val pill = RoundedCornerShape(50)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val fullLabelWidth = with(density) {
+        textMeasurer.measure(label, style = labelStyle, maxLines = 1, softWrap = false)
+            .size.width.toDp()
+    }
+    val showLabel = active && mode != null && cellWidth - 37.dp >= fullLabelWidth.coerceAtMost(26.dp)
+    val glyph: @Composable () -> Unit = {
+        val iconModifier = Modifier.size(if (mode == null) 24.dp else 22.dp).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        }
+        if (mode == null) Icon(Icons.Filled.Add, null, iconModifier, tint)
+        else CatalogModeIcon(mode, iconModifier, tint)
+    }
+    val labelContent: @Composable (Modifier) -> Unit = { textModifier ->
+        Text(
+            text = label,
+            color = tint,
+            style = labelStyle,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = textModifier
+        )
+    }
+
     Box(
-        modifier.heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(17.dp))
-            .semantics { this.selected = selected }
+        modifier.heightIn(min = 48.dp)
+            .clip(pill)
+            .semantics {
+                if (!showLabel) contentDescription = label
+                if (mode != null) selected = active
+            }
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(),
@@ -138,33 +284,32 @@ private fun ShortcutButton(
                 onLongClick = onLongClick,
                 onClick = onClick
             ),
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.Center
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        if (mode == null) {
             Box(
-                Modifier.widthIn(max = 52.dp).fillMaxWidth().height(34.dp)
-                    .drawBehind {
-                        val radius = 17.dp.toPx()
-                        if (mode == null) {
-                            drawRoundRect(colors.outlineVariant, cornerRadius = CornerRadius(radius), style = Stroke(1.dp.toPx()))
-                        } else {
-                            drawRoundRect(colors.primaryContainer.copy(alpha = selection), cornerRadius = CornerRadius(radius))
-                        }
-                    },
+                Modifier.size(36.dp)
+                    .border(
+                        1.dp,
+                        colors.outline.copy(alpha = if (editing || pressed) 1f else 0.55f),
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
+            ) { glyph() }
+        } else {
+            Row(
+                modifier = Modifier.padding(horizontal = 1.dp)
+                    .clip(pill).background(fill).border(1.dp, outline, pill)
+                    .heightIn(min = 44.dp).padding(horizontal = 5.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val glyph = Modifier.size(24.dp).graphicsLayer {
-                    scaleX = pressScale * selectionScale
-                    scaleY = scaleX
+                if (!showLabel || iconFirst) glyph()
+                if (showLabel) {
+                    labelContent(Modifier.weight(1f, fill = false))
+                    if (!iconFirst) glyph()
                 }
-                if (mode == null) Icon(Icons.Filled.Add, null, glyph, tint)
-                else CatalogModeIcon(mode, glyph, tint)
             }
-            DockLabel(mode?.titleRes ?: R.string.navigation_add, selected, tint)
         }
     }
 }
@@ -174,44 +319,103 @@ private fun ModesButton(size: Dp, selected: Boolean, onClick: (() -> Unit)?, mod
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(if (pressed) 80 else 140))
-    val halo by animateFloatAsState(if (selected) 0.38f else 0f, tween(220))
-    val background by animateColorAsState(if (selected) colors.primary else colors.primaryContainer, tween(220))
-    val foreground by animateColorAsState(if (selected) colors.onPrimary else colors.onPrimaryContainer, tween(220))
-    val labelColor by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant, tween(200))
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(if (pressed) 80 else 160), label = "modesPress")
+    val elevation by animateDpAsState(if (selected) 7.dp else 3.dp, tween(200), label = "modesElevation")
+    val labelColor by animateColorAsState(
+        if (selected) colors.secondary else colors.onSurfaceVariant, tween(200), label = "modesLabel"
+    )
+    val ringColor by animateColorAsState(
+        if (selected) colors.secondary.copy(alpha = 0.9f) else colors.outlineVariant,
+        tween(200), label = "modesRing"
+    )
+    val diamond = RoundedCornerShape(12.dp)
+    val glowAlpha by animateFloatAsState(
+        if (selected) 0.24f else 0f, tween(220), label = "modesGlow"
+    )
+    // Use a stable light/dark foreground for the whole gradient and preserve
+    // contrast even when a theme has very bright accent colors.
+    val glyphTint = if (colors.primaryContainer.luminance() < 0.179f) Color.White else Color.Black
+    val gradientTop by animateColorAsState(
+        centerGradientStop(lerp(colors.primaryContainer, colors.primary, if (selected) 0.62f else 0.42f), glyphTint),
+        tween(220), label = "modesGradientTop"
+    )
+    val gradientMiddle by animateColorAsState(
+        centerGradientStop(lerp(colors.primaryContainer, colors.secondaryContainer, if (selected) 0.22f else 0.12f), glyphTint),
+        tween(220), label = "modesGradientMiddle"
+    )
+    val gradientBottom by animateColorAsState(
+        centerGradientStop(lerp(colors.secondaryContainer, colors.secondary, if (selected) 0.72f else 0.45f), glyphTint),
+        tween(220), label = "modesGradientBottom"
+    )
     val action = if (onClick == null) Modifier else Modifier
         .semantics { this.selected = selected }
-        .combinedClickable(interactionSource = interaction, indication = ripple(), role = Role.Tab, onClick = onClick)
+        .combinedClickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
     Column(
-        modifier.then(action).padding(top = 6.dp, bottom = 8.dp),
+        modifier.then(action).padding(bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(size).graphicsLayer {
+            Modifier.size(size).drawBehind {
+                if (glowAlpha > 0f && this.size.minDimension > 0f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(colors.secondary.copy(alpha = glowAlpha), Color.Transparent),
+                            center = center,
+                            radius = this.size.minDimension * 0.64f
+                        ),
+                        radius = this.size.minDimension * 0.64f
+                    )
+                }
+            }.graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }.drawBehind {
-                drawCircle(colors.primary.copy(alpha = halo), radius = this.size.minDimension / 2 + 3.dp.toPx(),
-                    style = Stroke(2.dp.toPx()))
-            }.shadow(5.dp, CircleShape).background(background, CircleShape),
+            },
             contentAlignment = Alignment.Center
         ) {
-            Icon(painterResource(R.drawable.ic_modes_catalog), null, Modifier.size(28.dp), foreground)
+            Box(
+                Modifier.size(size * 0.72f).rotate(45f)
+                    .shadow(elevation, diamond, ambientColor = colors.primary, spotColor = colors.secondary)
+                    .background(
+                        Brush.linearGradient(
+                            0f to gradientTop,
+                            0.52f to gradientMiddle,
+                            1f to gradientBottom
+                        ), diamond
+                    )
+                    .border(1.dp, ringColor, diamond)
+            )
+            Icon(
+                painterResource(R.drawable.ic_modes_catalog), null,
+                Modifier.size(26.dp.coerceAtMost(size * 0.48f)), glyphTint
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        DockLabel(R.string.modes, selected, labelColor)
+        Text(
+            stringResource(R.string.modes),
+            color = labelColor,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
-@Composable
-private fun DockLabel(titleRes: Int, selected: Boolean, color: Color) {
-    Text(
-        text = stringResource(titleRes),
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
-    )
+// Keep the gradient within a readable luminance range for its foreground.
+// This runs only when the target colors change, not as an infinite animation.
+private fun centerGradientStop(color: Color, foreground: Color): Color {
+    val darken = foreground == Color.White
+    val contrastBackground = if (darken) Color.Black else Color.White
+    fun readable(value: Color): Boolean {
+        val luminance = value.luminance()
+        return if (darken) luminance <= 0.183f else luminance >= 0.175f
+    }
+    if (readable(color)) return color
+    var low = 0f
+    var high = 1f
+    repeat(8) {
+        val mid = (low + high) / 2f
+        if (readable(lerp(color, contrastBackground, mid))) high = mid else low = mid
+    }
+    return lerp(color, contrastBackground, high)
 }

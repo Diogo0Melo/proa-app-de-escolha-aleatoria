@@ -8,8 +8,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -117,11 +119,11 @@ fun AppNavigation(
     val destination = navBackStackEntry?.destination
     val slots = navigationPreferences.shortcuts
     val mode = navBackStackEntry?.catalogMode()
-    val isTab = mode != null && navBackStackEntry.modeOrigin(mode) == Origin.TAB
+    val isTab = navBackStackEntry != null && mode != null && navBackStackEntry.modeOrigin(mode) == Origin.TAB
     val atCatalog = destination?.hasRoute<Routes.HomeModes>() == true
     val selectedId = when {
         atCatalog -> ModeCatalog.MODES_ID
-        isTab && mode.id in slots -> mode.id
+        isTab && mode != null && mode.id in slots -> mode.id
         else -> null
     }
     var startupApplied by rememberSaveable { mutableStateOf(false) }
@@ -314,6 +316,7 @@ fun AppNavigation(
     }
 
     val showContent = startupApplied || navigationPreferences.startupScreen == ModeCatalog.MODES_ID
+    val systemBars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     Scaffold(
         modifier = Modifier.fillMaxSize().drawWithContent {
             if (showContent) drawContent()
@@ -325,10 +328,10 @@ fun AppNavigation(
             if (selectedId != null) BottomBar(
                 slots = slots,
                 selectedId = selectedId,
-                onEditSlot = { editingPosition = it },
+                editingPosition = editingPosition.takeIf { it in slots.indices },
+                onEditSlot = { if (it in slots.indices) editingPosition = it },
                 modifier = Modifier.windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                    systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                 ),
                 onModeClick = ::openTab,
                 onModesClick = {
@@ -337,7 +340,14 @@ fun AppNavigation(
             )
         },
     ) { paddingValues ->
-        val modePadding = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
+        val layoutDirection = LocalLayoutDirection.current
+        val modeInsets = if (selectedId == null) paddingValues else PaddingValues(
+            start = paddingValues.calculateStartPadding(layoutDirection),
+            top = paddingValues.calculateTopPadding(),
+            end = paddingValues.calculateEndPadding(layoutDirection),
+            bottom = systemBars.asPaddingValues().calculateBottomPadding()
+        )
+        val modeViewportPadding = Modifier.padding(modeInsets).consumeWindowInsets(modeInsets)
         NavHost(navController = navController, startDestination = Routes.HomeModes) {
             composable<Routes.HomeRandomize>() { backStackEntry ->
                 val viewModel: RandomizeViewModel =
@@ -354,7 +364,7 @@ fun AppNavigation(
                         }
                     },
                     onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
             composable<Routes.Randomize>(
@@ -374,7 +384,6 @@ fun AppNavigation(
                 val itemID = backStackEntry.toRoute<Routes.Randomize>().itemID
                 val viewModel: RandomizeViewModel =
                     viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
-                val layoutDirection = LocalLayoutDirection.current
                 RandomizeViewRoute(
                     itemID = itemID,
                     viewModel = viewModel,
@@ -393,7 +402,7 @@ fun AppNavigation(
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
                     onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
             composable<Routes.ListCreate>() {
@@ -427,7 +436,7 @@ fun AppNavigation(
                 val viewModel: FingersViewModel = viewModel(factory = factory)
                 FingersRoute(
                     viewModel = viewModel,
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
             composable<Routes.HomeModes>() {
@@ -440,7 +449,7 @@ fun AppNavigation(
                             navController.navigate(selectedMode.route(Origin.CATALOG))
                         }
                     },
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
             composable<Routes.SettingsHub>(
@@ -467,7 +476,7 @@ fun AppNavigation(
             composable<Routes.SettingsNavigation> {
                 NavigationSettingsScreen(
                     slots = slots,
-                    onEditSlot = { editingPosition = it },
+                    onEditSlot = { if (it in slots.indices) editingPosition = it },
                     onReset = onResetNavigationShortcuts,
                     modifier = Modifier.padding(paddingValues)
                 )
@@ -537,7 +546,7 @@ fun AppNavigation(
                     viewModel = viewModel,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
             composable<Routes.OracleHistory>(
@@ -608,13 +617,13 @@ fun AppNavigation(
                     soundEnabled = soundEnabled,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = modePadding
+                    modifier = modeViewportPadding
                 )
             }
         }
     }
 
-    if (editingPosition >= 0) {
+    if (editingPosition in slots.indices) {
         val position = editingPosition
         ShortcutPicker(
             position = position,
