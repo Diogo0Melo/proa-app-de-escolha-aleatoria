@@ -119,14 +119,6 @@ class OracleViewModel(
         _uiState.value = _uiState.value.copy(question = value.take(AiServicePolicy.MAX_QUESTION_CHARS))
     }
 
-    /** Texto ditado é acrescentado à pergunta. Quem confirma a pergunta é o usuário. */
-    fun onSpokenQuestion(spoken: String) {
-        val current = _uiState.value
-        if (current.phase != OraclePhase.Idle) return
-        val merged = listOf(current.question, spoken).filter(String::isNotBlank).joinToString(" ")
-        _uiState.value = current.copy(question = merged.take(AiServicePolicy.MAX_QUESTION_CHARS))
-    }
-
     /**
      * Vincula uma roleta do usuário como fonte. Só em Idle: trocar a fonte durante a leitura
      * faria um aprofundamento posterior usar um tema diferente do da pergunta original.

@@ -1,11 +1,5 @@
 package com.ogos.apprandomizador.features.tarot.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -20,37 +14,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.component.ModeHeroIcon
+import com.ogos.apprandomizador.core.ui.component.QuestionTextField
 import com.ogos.apprandomizador.features.tarot.domain.Spread
 
 @Composable
@@ -59,16 +43,14 @@ internal fun SetupContent(
     onQuestionChange: (String) -> Unit,
     onSpreadChange: (Spread) -> Unit,
     onAllowReversedChange: (Boolean) -> Unit,
-    onDraw: () -> Unit,
-    voiceInputAvailable: Boolean,
-    onVoiceInput: () -> Unit
+    onDraw: () -> Unit
 ) {
     Hero()
-    QuestionField(
-        question = state.question,
-        onQuestionChange = onQuestionChange,
-        voiceInputAvailable = voiceInputAvailable,
-        onVoiceInput = onVoiceInput
+    QuestionTextField(
+        value = state.question,
+        onValueChange = onQuestionChange,
+        label = stringResource(R.string.tarot_intent_label),
+        placeholder = stringResource(R.string.tarot_intent_placeholder)
     )
     SuggestionRow(onQuestionChange = onQuestionChange)
     SpreadPicker(selected = state.spread, onSpreadChange = onSpreadChange)
@@ -94,45 +76,12 @@ internal fun SetupContent(
 
 @Composable
 internal fun Hero() {
-    val transition = rememberInfiniteTransition(label = "mystic-halo")
-    val pulse by transition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "mystic-halo-alpha"
-    )
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .graphicsLayer {
-                        alpha = pulse
-                        scaleX = 0.98f + 0.04f * pulse
-                        scaleY = 0.98f + 0.04f * pulse
-                    }
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
-            )
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
+        ModeHeroIcon(painterResource(R.drawable.ic_mode_tarot))
         Text(
             stringResource(R.string.tarot_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -146,43 +95,6 @@ internal fun Hero() {
             textAlign = TextAlign.Center
         )
     }
-}
-
-@Composable
-internal fun QuestionField(
-    question: String,
-    onQuestionChange: (String) -> Unit,
-    voiceInputAvailable: Boolean,
-    onVoiceInput: () -> Unit
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    val voiceIcon: @Composable () -> Unit = {
-        IconButton(onClick = onVoiceInput) {
-            Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.voice_input))
-        }
-    }
-    OutlinedTextField(
-        value = question,
-        onValueChange = onQuestionChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.tarot_intent_label)) },
-        placeholder = { Text(stringResource(R.string.tarot_intent_placeholder)) },
-        supportingText = {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.question_not_saved), style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "${question.length}/140",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (question.length >= 130) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
-                )
-            }
-        },
-        trailingIcon = if (voiceInputAvailable) voiceIcon else null,
-        minLines = 2,
-        maxLines = 3,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { keyboard?.hide() })
-    )
 }
 
 @Composable

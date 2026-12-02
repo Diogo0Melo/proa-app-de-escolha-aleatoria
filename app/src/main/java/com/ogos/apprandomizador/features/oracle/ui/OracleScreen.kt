@@ -1,19 +1,13 @@
 package com.ogos.apprandomizador.features.oracle.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,26 +19,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,9 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -67,7 +54,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,7 +61,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.ai.AiAction
-import com.ogos.apprandomizador.core.ui.voice.rememberSpeechInput
+import com.ogos.apprandomizador.core.ui.component.ModeHeroIcon
+import com.ogos.apprandomizador.core.ui.component.QuestionTextField
 import com.ogos.apprandomizador.core.ui.voice.rememberSpeechPlayer
 import com.ogos.apprandomizador.features.oracle.domain.OracleReading
 import kotlinx.coroutines.delay
@@ -85,8 +72,6 @@ data class OracleActions(
     val onQuestionChange: (String) -> Unit = {},
     val onAsk: () -> Unit = {},
     val onReset: () -> Unit = {},
-    val onVoice: () -> Unit = {},
-    val voiceAvailable: Boolean = false,
     val onDeepenAi: () -> Unit = {},
     val onCancelAi: () -> Unit = {},
     val onSpeak: (OracleReading) -> Unit = {},
@@ -103,9 +88,6 @@ fun OracleRoute(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val voice = rememberSpeechInput(prompt = stringResource(R.string.voice_prompt)) { spoken ->
-        viewModel.onSpokenQuestion(spoken)
-    }
     val speechPlayer = rememberSpeechPlayer(speechRate)
     val speech by speechPlayer.state.collectAsStateWithLifecycle()
     var lastAutoSpokenKey by remember { mutableStateOf<Pair<Long, OracleReading>?>(null) }
@@ -136,8 +118,6 @@ fun OracleRoute(
             onQuestionChange = viewModel::onQuestionChange,
             onAsk = viewModel::onAsk,
             onReset = viewModel::onReset,
-            onVoice = voice.start,
-            voiceAvailable = voice.available,
             onDeepenAi = viewModel::onDeepenWithAi,
             onCancelAi = viewModel::onCancelAi,
             onSpeak = { reading -> speechPlayer.speak(reading.toSpeechText()) },
@@ -164,7 +144,6 @@ fun OracleScreen(
     val scrollState = rememberScrollState()
     val idle = state.phase == OraclePhase.Idle
     val revealed = state.phase == OraclePhase.Revealed
-    val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(state.aiReading) {
         if (state.aiReading != null) {
@@ -195,30 +174,16 @@ fun OracleScreen(
         }
 
         if (idle) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OracleVoiceButton(enabled = actions.voiceAvailable, onClick = actions.onVoice)
-                Text(
-                    text = stringResource(if (actions.voiceAvailable) R.string.oracle_hold_to_speak else R.string.oracle_voice_unavailable),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ModeHeroIcon(painterResource(R.drawable.ic_mode_oracle))
         }
 
-        OutlinedTextField(
+        QuestionTextField(
             value = state.question,
             onValueChange = actions.onQuestionChange,
+            label = stringResource(R.string.oracle_question_label),
+            placeholder = stringResource(R.string.oracle_question_placeholder),
             enabled = idle,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.optional_question)) },
-            supportingText = { Text(stringResource(R.string.oracle_question_saved)) },
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = {
-                keyboard?.hide()
-                if (state.canAsk) actions.onAsk()
-            })
+            onDone = { if (state.canAsk) actions.onAsk() }
         )
 
         if (idle) {
@@ -329,32 +294,6 @@ fun OracleScreen(
             onSelectRoulette = actions.onLinkRoulette,
             onDismiss = { showSources = false }
         )
-    }
-}
-
-@Composable
-private fun OracleVoiceButton(enabled: Boolean, onClick: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "oracle-voice-halo")
-    val haloAlpha by transition.animateFloat(
-        initialValue = 0.18f,
-        targetValue = 0.42f,
-        animationSpec = infiniteRepeatable(tween(1800), repeatMode = RepeatMode.Reverse),
-        label = "oracle-voice-halo-alpha"
-    )
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(116.dp)) {
-        Box(
-            modifier = Modifier.size(108.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = haloAlpha))
-                .alpha(if (enabled) 1f else 0.45f)
-        )
-        FilledIconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.size(88.dp),
-            shape = CircleShape
-        ) {
-            Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.voice_input), modifier = Modifier.size(36.dp))
-        }
     }
 }
 
