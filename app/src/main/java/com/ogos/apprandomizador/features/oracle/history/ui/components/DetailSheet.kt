@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -116,11 +117,12 @@ private fun QuestionBlock(question: String?) {
 
 @Composable
 private fun AiReadingBlock(reading: StoredAiReading) {
-    val primary = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val accent = colors.tertiary
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+        color = lerp(colors.surfaceContainer, accent, 0.07f),
+        border = BorderStroke(1.dp, lerp(colors.outlineVariant, accent, 0.35f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -130,11 +132,11 @@ private fun AiReadingBlock(reading: StoredAiReading) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                     Text(
                         text = stringResource(R.string.oracle_history_ai_label),
                         style = MaterialTheme.typography.labelMedium,
-                        color = primary
+                        color = accent
                     )
                 }
                 reading.model?.let {
@@ -154,14 +156,14 @@ private fun AiReadingBlock(reading: StoredAiReading) {
             reading.essence?.let {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = primary.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, primary.copy(alpha = 0.3f))
+                    color = accent.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.3f))
                 ) {
                     Text(
                         text = "✦ $it",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = primary
+                        color = accent
                     )
                 }
             }
@@ -178,7 +180,7 @@ private fun AiReadingBlock(reading: StoredAiReading) {
                     text = "“$it”",
                     style = MaterialTheme.typography.titleMedium,
                     fontStyle = FontStyle.Italic,
-                    color = primary,
+                    color = accent,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
