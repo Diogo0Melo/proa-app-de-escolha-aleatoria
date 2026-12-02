@@ -222,7 +222,6 @@ fun TarotHistoryRoute(
                         }
                     }
                 )
-                HorizontalDivider(color = colors.outlineVariant)
             }
         },
         floatingActionButton = {
