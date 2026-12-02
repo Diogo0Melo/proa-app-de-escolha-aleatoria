@@ -4,19 +4,23 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object Routes {
-    sealed interface Mode
+    enum class Origin { TAB, CATALOG }
+
+    sealed interface Mode {
+        val origin: Origin
+    }
 
     @Serializable
     @SerialName("home_randomize")
-    data object HomeRandomize
+    data class HomeRandomize(override val origin: Origin) : Mode
 
     @Serializable
     @SerialName("home_shuffle")
-    data object HomeShuffle
+    data class HomeShuffle(override val origin: Origin) : Mode
 
     @Serializable
     @SerialName("home_fingers")
-    data object HomeFingers
+    data class HomeFingers(override val origin: Origin) : Mode
 
     @Serializable
     @SerialName("home_modes")
@@ -24,7 +28,7 @@ object Routes {
 
     @Serializable
     @SerialName("mode_oracle")
-    data object Oracle : Mode
+    data class Oracle(override val origin: Origin) : Mode
 
     @Serializable
     @SerialName("mode_oracle_history")
@@ -32,7 +36,7 @@ object Routes {
 
     @Serializable
     @SerialName("mode_tarot")
-    data object Tarot : Mode
+    data class Tarot(override val origin: Origin) : Mode
 
     @Serializable
     @SerialName("mode_tarot_history")
@@ -69,4 +73,8 @@ object Routes {
     @Serializable
     @SerialName("list_edit")
     data class ListEdit(val listId: Long)
+
+    @Serializable
+    @SerialName("settings_navigation")
+    data object SettingsNavigation
 }

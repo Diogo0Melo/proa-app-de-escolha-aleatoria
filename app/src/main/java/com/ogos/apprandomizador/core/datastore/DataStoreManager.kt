@@ -8,9 +8,16 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IRouletteSettings
+import com.ogos.apprandomizador.core.data.NavigationPreferences
+import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
@@ -18,6 +25,10 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
     private val dataStore = context.dataStore
 
     companion object {
+        private val NAVIGATION_SHORTCUTS = stringPreferencesKey("navigation_shortcuts")
+        private val STARTUP_SCREEN = stringPreferencesKey("startup_screen")
+        private val DEFAULT_SHORTCUTS = listOf("draw", "shuffle", "fingers", null)
+
         val IS_FIRST_TIME = booleanPreferencesKey("is_first_time")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
@@ -25,6 +36,59 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
         val AUTO_TTS = booleanPreferencesKey("auto_tts")
         private val HISTORY_PROTECTION = booleanPreferencesKey("history_protection")
         val ROULETTE_RESET_ON_ENTER = booleanPreferencesKey("roulette_reset_on_enter")
+
+        internal fun decodeShortcuts(encoded: String?): List<String?> {
+            if (encoded == null) return DEFAULT_SHORTCUTS
+            val slots = try {
+                Json.parseToJsonElement(encoded) as? JsonArray
+            } catch (_: SerializationException) {
+                null
+            }
+            if (slots == null || slots.size != DEFAULT_SHORTCUTS.size) return DEFAULT_SHORTCUTS
+            val used = mutableSetOf<String>()
+            return slots.map { slot ->
+                when {
+                    slot == JsonNull -> null
+                    slot is JsonPrimitive && slot.isString ->
+                        ModeCatalog.find(slot.content)?.id?.takeIf(used::add)
+                    else -> return DEFAULT_SHORTCUTS
+                }
+            }
+        }
+    }
+
+    override val navigationPreferences: Flow<NavigationPreferences> = dataStore.data.map {
+        NavigationPreferences(
+            shortcuts = decodeShortcuts(it[NAVIGATION_SHORTCUTS]),
+            startupScreen = ModeCatalog.find(it[STARTUP_SCREEN])?.id ?: ModeCatalog.MODES_ID
+        )
+    }
+
+    override suspend fun setNavigationShortcut(position: Int, modeId: String?) {
+        require(position in DEFAULT_SHORTCUTS.indices)
+        val id = ModeCatalog.find(modeId)?.id
+        dataStore.edit { preferences ->
+            val slots = decodeShortcuts(preferences[NAVIGATION_SHORTCUTS]).toMutableList()
+            val previous = slots[position]
+            if (previous != id) {
+                if (id != null) {
+                    val other = slots.indexOf(id)
+                    if (other >= 0) slots[other] = previous
+                }
+                slots[position] = id
+                preferences[NAVIGATION_SHORTCUTS] = Json.encodeToString(slots.toList())
+            }
+        }
+    }
+
+    override suspend fun resetNavigationShortcuts() {
+        dataStore.edit { it[NAVIGATION_SHORTCUTS] = Json.encodeToString(DEFAULT_SHORTCUTS) }
+    }
+
+    override suspend fun saveStartupScreen(modeId: String) {
+        dataStore.edit {
+            it[STARTUP_SCREEN] = ModeCatalog.find(modeId)?.id ?: ModeCatalog.MODES_ID
+        }
     }
 
     /** Marca o conteúdo inicial como semeado. Depois disso a inicialização não roda de novo. */

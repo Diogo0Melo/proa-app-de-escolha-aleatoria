@@ -24,16 +24,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.component.CatalogModeIcon
 import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import com.ogos.apprandomizador.core.ui.navigation.ModeEntry
-import com.ogos.apprandomizador.core.ui.navigation.Routes
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
@@ -42,7 +41,7 @@ import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 
 @Composable
 fun ModesHubRoute(
-    onModeSelected: (Routes.Mode) -> Unit,
+    onModeSelected: (ModeEntry) -> Unit,
     stats: Map<String, OracleModeStats>,
     modifier: Modifier = Modifier
 ) {
@@ -58,7 +57,7 @@ fun ModesHubRoute(
 fun ModesHubScreen(
     modes: List<ModeEntry>,
     stats: Map<String, OracleModeStats>,
-    onModeSelected: (Routes.Mode) -> Unit,
+    onModeSelected: (ModeEntry) -> Unit,
     modifier: Modifier = Modifier,
     wallClock: WallClock = SystemWallClock
 ) {
@@ -88,14 +87,20 @@ fun ModesHubScreen(
         }
         items(modes, key = ModeEntry::id) { mode ->
             val usage = stats[mode.id]
-            val accessibilityLabel = stringResource(mode.titleRes) + ". " +
-                stringResource(mode.descriptionRes) + ". " +
-                stringResource(R.string.uses_count, usage?.uses ?: 0) + ". " +
+            val usageLabel = if (mode.hasUsageStats) stringResource(R.string.uses_count, usage?.uses ?: 0) else null
+            val lastUseLabel = if (mode.hasUsageStats) {
                 stringResource(R.string.last_use, TimeAgoFormatter.formatLastUse(usage?.lastUsedAt, now))
+            } else null
+            val accessibilityLabel = listOfNotNull(
+                stringResource(mode.titleRes),
+                stringResource(mode.descriptionRes),
+                usageLabel,
+                lastUseLabel
+            ).joinToString(". ")
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onModeSelected(mode.route) }
+                    .clickable { onModeSelected(mode) }
                     .testTag("mode-${mode.id}")
                     .semantics { contentDescription = accessibilityLabel },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -104,25 +109,21 @@ fun ModesHubScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(mode.iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    CatalogModeIcon(mode, tint = MaterialTheme.colorScheme.primary)
                     Text(stringResource(mode.titleRes), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(mode.descriptionRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (usageLabel != null && lastUseLabel != null) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            stringResource(R.string.uses_count, usage?.uses ?: 0),
+                            usageLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            stringResource(R.string.last_use, TimeAgoFormatter.formatLastUse(usage?.lastUsedAt, now)),
+                            lastUseLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.data.NavigationPreferences
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,21 @@ class MainViewModel(
 ) : ViewModel() {
     private val _isReady = MutableStateFlow(false)
     val isReady = _isReady.asStateFlow()
+
+    val navigationPreferences: StateFlow<NavigationPreferences?> = appSettings.navigationPreferences
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setNavigationShortcut(position: Int, modeId: String?) {
+        viewModelScope.launch { appSettings.setNavigationShortcut(position, modeId) }
+    }
+
+    fun resetNavigationShortcuts() {
+        viewModelScope.launch { appSettings.resetNavigationShortcuts() }
+    }
+
+    fun setStartupScreen(modeId: String) {
+        viewModelScope.launch { appSettings.saveStartupScreen(modeId) }
+    }
 
     val themeMode: StateFlow<ThemeMode?> = appSettings.themeMode
         .map<String, ThemeMode?> { ThemeMode.fromKey(it) }
