@@ -11,7 +11,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -341,13 +340,14 @@ fun AppNavigation(
         },
     ) { paddingValues ->
         val layoutDirection = LocalLayoutDirection.current
-        val modeInsets = if (selectedId == null) paddingValues else PaddingValues(
-            start = paddingValues.calculateStartPadding(layoutDirection),
-            top = paddingValues.calculateTopPadding(),
-            end = paddingValues.calculateEndPadding(layoutDirection),
-            bottom = systemBars.asPaddingValues().calculateBottomPadding()
-        )
-        val modeViewportPadding = Modifier.padding(modeInsets).consumeWindowInsets(modeInsets)
+        val modeViewportPadding = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
+        val scrollingModePadding = Modifier.padding(
+            PaddingValues(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                top = paddingValues.calculateTopPadding(),
+                end = paddingValues.calculateEndPadding(layoutDirection)
+            )
+        ).consumeWindowInsets(paddingValues)
         NavHost(navController = navController, startDestination = Routes.HomeModes) {
             composable<Routes.HomeRandomize>() { backStackEntry ->
                 val viewModel: RandomizeViewModel =
@@ -364,7 +364,8 @@ fun AppNavigation(
                         }
                     },
                     onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = modeViewportPadding
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
             composable<Routes.Randomize>(
@@ -388,11 +389,15 @@ fun AppNavigation(
                     itemID = itemID,
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
-                    modifier = Modifier.padding(
-                        start = paddingValues.calculateStartPadding(layoutDirection),
-                        top = paddingValues.calculateTopPadding(),
-                        end = paddingValues.calculateEndPadding(layoutDirection),
-                    )
+                    modifier = if (selectedId != null) {
+                        modeViewportPadding
+                    } else {
+                        Modifier.padding(
+                            start = paddingValues.calculateStartPadding(layoutDirection),
+                            top = paddingValues.calculateTopPadding(),
+                            end = paddingValues.calculateEndPadding(layoutDirection),
+                        )
+                    }
                 )
             }
             composable<Routes.HomeShuffle>() {
@@ -402,7 +407,8 @@ fun AppNavigation(
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
                     onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = modeViewportPadding
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
             composable<Routes.ListCreate>() {
@@ -449,7 +455,8 @@ fun AppNavigation(
                             navController.navigate(selectedMode.route(Origin.CATALOG))
                         }
                     },
-                    modifier = modeViewportPadding
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
             composable<Routes.SettingsHub>(
@@ -546,7 +553,8 @@ fun AppNavigation(
                     viewModel = viewModel,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = modeViewportPadding
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
             composable<Routes.OracleHistory>(
@@ -617,7 +625,8 @@ fun AppNavigation(
                     soundEnabled = soundEnabled,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = modeViewportPadding
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
         }

@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.component.CatalogModeIcon
@@ -43,13 +44,15 @@ import com.ogos.apprandomizador.core.ui.theme.AppRandomizadorTheme
 fun ModesHubRoute(
     onModeSelected: (ModeEntry) -> Unit,
     stats: Map<String, OracleModeStats>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp
 ) {
     ModesHubScreen(
         modes = ModeCatalog.entries,
         stats = stats,
         onModeSelected = onModeSelected,
-        modifier = modifier
+        modifier = modifier,
+        bottomContentPadding = bottomContentPadding
     )
 }
 
@@ -59,13 +62,14 @@ fun ModesHubScreen(
     stats: Map<String, OracleModeStats>,
     onModeSelected: (ModeEntry) -> Unit,
     modifier: Modifier = Modifier,
-    wallClock: WallClock = SystemWallClock
+    wallClock: WallClock = SystemWallClock,
+    bottomContentPadding: Dp = 0.dp
 ) {
     val now = remember(stats) { wallClock.now() }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 20.dp + bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
