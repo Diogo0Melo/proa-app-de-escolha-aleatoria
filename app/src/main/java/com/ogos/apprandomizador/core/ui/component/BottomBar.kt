@@ -318,8 +318,8 @@ private fun ShortcutButton(
             Row(
                 modifier = Modifier.padding(horizontal = 1.dp)
                     .clip(pill).background(fill).border(1.dp, outline, pill)
-                    .heightIn(min = 44.dp).padding(horizontal = 5.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                    .heightIn(min = 44.dp).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!showLabel || iconFirst) glyph()
