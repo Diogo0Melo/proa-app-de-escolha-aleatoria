@@ -32,6 +32,7 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
         val IS_FIRST_TIME = booleanPreferencesKey("is_first_time")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
+        private val FINGERS_VOICE_ENABLED = booleanPreferencesKey("fingers_voice_enabled")
         val SPEECH_RATE = floatPreferencesKey("speech_rate")
         val AUTO_TTS = booleanPreferencesKey("auto_tts")
         private val HISTORY_PROTECTION = booleanPreferencesKey("history_protection")
@@ -121,6 +122,14 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
         dataStore.edit {
             it[IS_SOUND_ON] = enabled
         }
+    }
+
+    override val fingersVoiceEnabled: Flow<Boolean> = dataStore.data.map {
+        it[FINGERS_VOICE_ENABLED] ?: true
+    }
+
+    override suspend fun saveFingersVoiceEnabled(enabled: Boolean) {
+        dataStore.edit { it[FINGERS_VOICE_ENABLED] = enabled }
     }
 
     override val speechRate: Flow<Float> = dataStore.data.map {

@@ -27,6 +27,8 @@ import kotlin.math.roundToInt
 fun VoiceSettingsScreen(
     autoTtsEnabled: Boolean,
     onAutoTtsToggle: (Boolean) -> Unit,
+    fingersVoiceEnabled: Boolean,
+    onFingersVoiceToggle: (Boolean) -> Unit,
     speechRate: Float,
     onSpeechRateChange: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -53,6 +55,18 @@ fun VoiceSettingsScreen(
                     subtitle = stringResource(R.string.settings_voice_auto_tts_subtitle),
                     checked = autoTtsEnabled,
                     onCheckedChange = onAutoTtsToggle
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                )
+                SettingsSwitchRow(
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    title = stringResource(R.string.settings_fingers_voice_title),
+                    subtitle = stringResource(R.string.settings_fingers_voice_subtitle),
+                    checked = fingersVoiceEnabled,
+                    onCheckedChange = onFingersVoiceToggle
                 )
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)

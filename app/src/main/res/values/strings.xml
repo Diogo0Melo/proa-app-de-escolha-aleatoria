@@ -181,7 +181,7 @@
     <string name="settings_ai_status_disabled">Desativada</string>
     <string name="settings_ai_status_not_configured">Não configurada</string>
     <string name="settings_sound_title">Som</string>
-    <string name="settings_sound_subtitle">Efeitos sonoros ao girar a roleta e virar as cartas</string>
+    <string name="settings_sound_subtitle">Sons e efeitos dos modos de sorteio.</string>
     <string name="settings_roulette_reset_title">Resetar roleta ao entrar</string>
     <string name="settings_roulette_reset_subtitle">Desligado: mantém itens desativados. Ligado: reativa todos ao abrir a roleta.</string>
     <string name="settings_appearance_title">Aparência e tema</string>
@@ -374,4 +374,12 @@
         <item quantity="one">%d selecionada</item>
         <item quantity="other">%d selecionadas</item>
     </plurals>
+    <string name="settings_fingers_voice_title">Voz da contagem</string>
+    <string name="settings_fingers_voice_subtitle">Narra as instruções e a contagem regressiva do modo Dedos.</string>
+    <string name="fingers_voice_instruction">Mantenha os dedos na tela!</string>
+    <string-array name="fingers_voice_numbers">
+        <item>um</item>
+        <item>dois</item>
+        <item>três</item>
+    </string-array>
 </resources>
