@@ -327,7 +327,6 @@ fun AppNavigation(
             if (selectedId != null) BottomBar(
                 slots = slots,
                 selectedId = selectedId,
-                editingPosition = editingPosition.takeIf { it in slots.indices },
                 onEditSlot = { if (it in slots.indices) editingPosition = it },
                 modifier = Modifier.windowInsetsPadding(
                     systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
