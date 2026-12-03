@@ -100,6 +100,8 @@ fun AppNavigation(
     onThemeModeChange: (ThemeMode) -> Unit,
     soundEnabled: Boolean = true,
     onSoundToggle: (Boolean) -> Unit = {},
+    fingersVoiceEnabled: Boolean = true,
+    onFingersVoiceToggle: (Boolean) -> Unit = {},
     speechRate: Float = 1.0f,
     onSpeechRateChange: (Float) -> Unit = {},
     autoTtsEnabled: Boolean = false,
@@ -441,6 +443,9 @@ fun AppNavigation(
                 val viewModel: FingersViewModel = viewModel(factory = factory)
                 FingersRoute(
                     viewModel = viewModel,
+                    soundEnabled = soundEnabled,
+                    fingersVoiceEnabled = fingersVoiceEnabled,
+                    speechRate = speechRate,
                     modifier = modeViewportPadding
                 )
             }
@@ -493,6 +498,8 @@ fun AppNavigation(
             ) {
                 VoiceSettingsScreen(
                     autoTtsEnabled = autoTtsEnabled,
+                    fingersVoiceEnabled = fingersVoiceEnabled,
+                    onFingersVoiceToggle = onFingersVoiceToggle,
                     onAutoTtsToggle = onAutoTtsToggle,
                     speechRate = speechRate,
                     onSpeechRateChange = onSpeechRateChange,
