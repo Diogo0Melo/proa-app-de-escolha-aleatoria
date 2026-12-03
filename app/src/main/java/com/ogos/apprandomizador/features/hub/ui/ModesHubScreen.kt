@@ -34,6 +34,8 @@ import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.component.CatalogModeIcon
 import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import com.ogos.apprandomizador.core.ui.navigation.ModeEntry
+import com.ogos.apprandomizador.core.ui.navigation.NavigationSharedKey
+import com.ogos.apprandomizador.core.ui.navigation.navigationSharedContainer
 import com.ogos.apprandomizador.core.database.OracleModeStats
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
@@ -103,6 +105,7 @@ fun ModesHubScreen(
             ).joinToString(". ")
             Card(
                 modifier = Modifier
+                    .navigationSharedContainer(NavigationSharedKey.ModeCard(mode.id))
                     .fillMaxWidth()
                     .clickable { onModeSelected(mode) }
                     .testTag("mode-${mode.id}")
