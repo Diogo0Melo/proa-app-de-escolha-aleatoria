@@ -3,6 +3,11 @@ package com.ogos.apprandomizador.core.data
 import kotlinx.coroutines.flow.Flow
 
 interface IAppSettings {
+    val navigationPreferences: Flow<NavigationPreferences>
+    suspend fun setNavigationShortcut(position: Int, modeId: String?)
+    suspend fun resetNavigationShortcuts()
+    suspend fun saveStartupScreen(modeId: String)
+
     val needsSeed: Flow<Boolean>
     suspend fun markSeeded()
 

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
@@ -28,6 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 
 @Composable
 fun SettingsHubRoute(
@@ -49,6 +55,9 @@ fun SettingsHubRoute(
     onOpenAppearance: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenVoice: () -> Unit,
+    onOpenNavigation: () -> Unit,
+    startupScreen: String,
+    onSetStartupScreen: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -62,6 +71,9 @@ fun SettingsHubRoute(
         onOpenAppearance = onOpenAppearance,
         onOpenPrivacy = onOpenPrivacy,
         onOpenVoice = onOpenVoice,
+        onOpenNavigation = onOpenNavigation,
+        startupScreen = startupScreen,
+        onSetStartupScreen = onSetStartupScreen,
         modifier = modifier
     )
 }
@@ -77,8 +89,22 @@ fun SettingsHubScreen(
     onOpenAppearance: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenVoice: () -> Unit,
+    onOpenNavigation: () -> Unit,
+    startupScreen: String,
+    onSetStartupScreen: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showStartupPicker by rememberSaveable { mutableStateOf(false) }
+    if (showStartupPicker) {
+        StartupScreenPicker(
+            currentId = startupScreen,
+            onSelect = {
+                onSetStartupScreen(it)
+                showStartupPicker = false
+            },
+            onDismiss = { showStartupPicker = false }
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -124,6 +150,24 @@ fun SettingsHubScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsSectionHeader(title = stringResource(R.string.settings_group_experience))
             SettingsGroupCard {
+                SettingsRow(
+                    icon = Icons.Filled.SpaceBar,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.navigation_bar_title),
+                    subtitle = stringResource(R.string.navigation_bar_summary),
+                    onClick = onOpenNavigation
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                SettingsRow(
+                    icon = Icons.Filled.Home,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.navigation_startup_title),
+                    subtitle = stringResource(ModeCatalog.find(startupScreen)?.titleRes ?: R.string.modes),
+                    onClick = { showStartupPicker = true }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
                 SettingsSwitchRow(
                     icon = Icons.AutoMirrored.Filled.VolumeUp,
                     iconTint = MaterialTheme.colorScheme.primary,

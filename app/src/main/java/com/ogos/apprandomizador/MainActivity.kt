@@ -57,6 +57,7 @@ class MainActivity : FragmentActivity() {
             val rouletteResetOnEnter by mainViewModel.rouletteResetOnEnter.collectAsStateWithLifecycle()
             val historyProtection by mainViewModel.historyProtection.collectAsStateWithLifecycle()
             val protectHistory = historyProtection
+            val navigationPreferences = mainViewModel.navigationPreferences.collectAsStateWithLifecycle().value
             SideEffect {
                 if (protectHistory == false) window.clearFlags(FLAG_SECURE)
                 else window.addFlags(FLAG_SECURE)
@@ -64,9 +65,13 @@ class MainActivity : FragmentActivity() {
             val resolvedThemeMode = themeMode ?: ThemeMode.SYSTEM
 
             AppRandomizadorTheme(themeMode = resolvedThemeMode) {
-                if (isReady && themeMode != null && protectHistory != null) {
+                if (isReady && themeMode != null && protectHistory != null && navigationPreferences != null) {
                     AppNavigation(
                         factory = factory,
+                        navigationPreferences = navigationPreferences,
+                        onSetNavigationShortcut = mainViewModel::setNavigationShortcut,
+                        onResetNavigationShortcuts = mainViewModel::resetNavigationShortcuts,
+                        onSetStartupScreen = mainViewModel::setStartupScreen,
                         themeMode = resolvedThemeMode,
                         onThemeModeChange = mainViewModel::setThemeMode,
                         soundEnabled = soundEnabled,

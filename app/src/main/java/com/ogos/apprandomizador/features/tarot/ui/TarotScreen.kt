@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
@@ -43,7 +44,8 @@ fun TarotRoute(
     soundEnabled: Boolean = true,
     speechRate: Float = 1.0f,
     autoTtsEnabled: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -107,7 +109,8 @@ fun TarotRoute(
         speaking = speech.speaking,
         onSpeakReading = { reading -> speechPlayer.speak(reading.toSpeechText()) },
         onStopSpeaking = speechPlayer::stop,
-        modifier = modifier
+        modifier = modifier,
+        bottomContentPadding = bottomContentPadding
     )
 }
 
@@ -131,7 +134,8 @@ fun TarotScreen(
     speaking: Boolean = false,
     onSpeakReading: (Reading) -> Unit = {},
     onStopSpeaking: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp
 ) {
     val setup = state.phase == TarotPhase.Idle
     // Só libera a rolagem depois que todas as cartas da tiragem foram fixadas.
@@ -144,7 +148,7 @@ fun TarotScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp + bottomContentPadding),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 SetupContent(
@@ -183,7 +187,7 @@ fun TarotScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState(), enabled = scrollUnlocked)
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp + bottomContentPadding),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     when (state.phase) {

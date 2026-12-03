@@ -1,24 +1,80 @@
 package com.ogos.apprandomizador.core.ui.navigation
 
-object Routes {
-    const val HOME_RANDOMIZE = "home_randomize"
-    const val HOME_SHUFFLE = "home_shuffle"
-    const val HOME_FINGERS = "home_fingers"
-    const val HOME_MODES = "home_modes"
-    const val MODE_ORACLE = "mode_oracle"
-    const val MODE_ORACLE_HISTORY = "mode_oracle_history"
-    const val MODE_TAROT = "mode_tarot"
-    const val MODE_TAROT_HISTORY = "mode_tarot_history"
-    const val MODE_AI_SETTINGS = "mode_ai_settings"
-    const val SETTINGS_HUB = "settings_hub"
-    const val SETTINGS_APPEARANCE = "settings_appearance"
-    const val SETTINGS_PRIVACY = "settings_privacy"
-    const val SETTINGS_VOICE = "settings_voice"
-    const val RANDOMIZE_ROUTE = "randomize_route"
-    const val RANDOMIZE_FULL = "randomize_route/{itemID}"
-    const val LIST_CREATE = "list_create"
-    const val LIST_EDIT = "list_edit/{listId}"
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
-    fun randomizeWithId(id: Long) = "randomize_route/$id"
-    fun listEdit(id: Long) = "list_edit/$id"
+object Routes {
+    enum class Origin { TAB, CATALOG }
+
+    sealed interface Mode {
+        val origin: Origin
+    }
+
+    @Serializable
+    @SerialName("home_randomize")
+    data class HomeRandomize(override val origin: Origin) : Mode
+
+    @Serializable
+    @SerialName("home_shuffle")
+    data class HomeShuffle(override val origin: Origin) : Mode
+
+    @Serializable
+    @SerialName("home_fingers")
+    data class HomeFingers(override val origin: Origin) : Mode
+
+    @Serializable
+    @SerialName("home_modes")
+    data object HomeModes
+
+    @Serializable
+    @SerialName("mode_oracle")
+    data class Oracle(override val origin: Origin) : Mode
+
+    @Serializable
+    @SerialName("mode_oracle_history")
+    data object OracleHistory
+
+    @Serializable
+    @SerialName("mode_tarot")
+    data class Tarot(override val origin: Origin) : Mode
+
+    @Serializable
+    @SerialName("mode_tarot_history")
+    data object TarotHistory
+
+    @Serializable
+    @SerialName("mode_ai_settings")
+    data object AiSettings
+
+    @Serializable
+    @SerialName("settings_hub")
+    data object SettingsHub
+
+    @Serializable
+    @SerialName("settings_appearance")
+    data object SettingsAppearance
+
+    @Serializable
+    @SerialName("settings_privacy")
+    data object SettingsPrivacy
+
+    @Serializable
+    @SerialName("settings_voice")
+    data object SettingsVoice
+
+    @Serializable
+    @SerialName("randomize_route")
+    data class Randomize(val itemID: Long)
+
+    @Serializable
+    @SerialName("list_create")
+    data object ListCreate
+
+    @Serializable
+    @SerialName("list_edit")
+    data class ListEdit(val listId: Long)
+
+    @Serializable
+    @SerialName("settings_navigation")
+    data object SettingsNavigation
 }

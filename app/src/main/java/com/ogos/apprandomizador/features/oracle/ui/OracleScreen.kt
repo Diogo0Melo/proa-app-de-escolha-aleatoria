@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,7 +86,8 @@ fun OracleRoute(
     viewModel: OracleViewModel,
     speechRate: Float = 1.0f,
     autoTtsEnabled: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val speechPlayer = rememberSpeechPlayer(speechRate)
@@ -127,7 +129,8 @@ fun OracleRoute(
         ),
         speechAvailable = speech.available,
         speaking = speech.speaking,
-        modifier = modifier
+        modifier = modifier,
+        bottomContentPadding = bottomContentPadding
     )
 }
 
@@ -138,7 +141,8 @@ fun OracleScreen(
     actions: OracleActions,
     speechAvailable: Boolean = false,
     speaking: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp
 ) {
     var showSources by rememberSaveable { mutableStateOf(false) }
     val scrollState = rememberScrollState()
@@ -153,7 +157,8 @@ fun OracleScreen(
     }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 24.dp, vertical = 20.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(scrollState)
+            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp + bottomContentPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ogos.apprandomizador.R
@@ -66,12 +67,13 @@ fun ListCollection(
     modifier: Modifier = Modifier,
     allItemsList: List<ItemList>,
     onEdit: (Long) -> Unit = {},
-    wallClock: WallClock = SystemWallClock
+    wallClock: WallClock = SystemWallClock,
+    bottomContentPadding: Dp = 0.dp
 ) {
     val now = remember(allItemsList) { wallClock.now() }
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(

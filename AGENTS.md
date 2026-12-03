@@ -31,7 +31,7 @@ A lista de features é a pasta `features/`; não duplique aqui.
 | Registro de ViewModel e serviços | `core/di/ViewModelFactory.kt`, `core/di/AppContainer.kt` |
 | Texto exibido ao usuário | `res/values/strings.xml` (pt-BR) |
 
-Feature nova que é modo de jogo: registre no `ModeCatalog` (`features/hub/ui/`) com id novo e estável, rota nova em `Routes.kt`, e ligue em `core/di`. O registro no catálogo do hub é a exceção prevista à regra de não modificar outras features ao adicionar um modo.
+Feature nova que é modo de jogo: registre no `ModeCatalog` (`core/ui/navigation/`) com id novo e estável, rota nova em `Routes.kt`, e ligue em `core/di`.
 
 ## Regras de arquitetura
 

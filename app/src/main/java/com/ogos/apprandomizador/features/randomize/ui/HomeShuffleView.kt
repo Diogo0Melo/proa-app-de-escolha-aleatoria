@@ -9,6 +9,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -25,6 +27,7 @@ fun HomeShuffleViewRoute(
     modifier: Modifier = Modifier,
     soundEnabled: Boolean = true,
     onEditList: (Long) -> Unit = {},
+    bottomContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val tickPlayer = remember(context.applicationContext) {
@@ -76,6 +79,7 @@ fun HomeShuffleViewRoute(
             openedListId = listId
         },
         onEdit = onEditList,
+        bottomContentPadding = bottomContentPadding,
     )
 
     if (openedList != null && seed != null) {

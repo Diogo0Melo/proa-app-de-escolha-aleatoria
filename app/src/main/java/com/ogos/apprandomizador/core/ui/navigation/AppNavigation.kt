@@ -8,6 +8,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +31,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,16 +41,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.toRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.data.NavigationPreferences
+import com.ogos.apprandomizador.core.ui.component.ShortcutPicker
+import com.ogos.apprandomizador.core.ui.navigation.Routes.Origin
 import com.ogos.apprandomizador.core.ui.component.BottomBar
 import com.ogos.apprandomizador.core.ui.component.TopBar
 import com.ogos.apprandomizador.core.ui.component.TopBarAction
@@ -62,6 +78,7 @@ import com.ogos.apprandomizador.features.randomize.ui.HomeShuffleViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewRoute
 import com.ogos.apprandomizador.features.randomize.ui.RandomizeViewModel
 import com.ogos.apprandomizador.features.settings.ui.AppearanceSettingsScreen
+import com.ogos.apprandomizador.features.settings.ui.NavigationSettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.PrivacySettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubRoute
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
@@ -71,17 +88,14 @@ import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryViewModel
 import com.ogos.apprandomizador.features.tarot.ui.TarotRoute
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 
-private val BOTTOM_BAR_ROUTES = setOf(
-    Routes.HOME_RANDOMIZE,
-    Routes.HOME_SHUFFLE,
-    Routes.HOME_FINGERS,
-    Routes.HOME_MODES
-)
-
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun AppNavigation(
     factory: ViewModelProvider.Factory,
+    navigationPreferences: NavigationPreferences,
+    onSetNavigationShortcut: (Int, String?) -> Unit,
+    onResetNavigationShortcuts: () -> Unit,
+    onSetStartupScreen: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     soundEnabled: Boolean = true,
@@ -100,15 +114,59 @@ fun AppNavigation(
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
+    val navBackStackEntry = navController.currentBackStackEntryAsState().value
+    val destination = navBackStackEntry?.destination
+    val slots = navigationPreferences.shortcuts
+    val mode = navBackStackEntry?.catalogMode()
+    val isTab = navBackStackEntry != null && mode != null && navBackStackEntry.modeOrigin(mode) == Origin.TAB
+    val atCatalog = destination?.hasRoute<Routes.HomeModes>() == true
+    val selectedId = when {
+        atCatalog -> ModeCatalog.MODES_ID
+        isTab && mode != null && mode.id in slots -> mode.id
+        else -> null
+    }
+    var startupApplied by rememberSaveable { mutableStateOf(false) }
+    var editingPosition by rememberSaveable { mutableIntStateOf(-1) }
+
+    fun openTab(id: String) {
+        val target = ModeCatalog.find(id) ?: return
+        val current = navController.currentBackStackEntry
+        if (current?.catalogMode()?.id == id) return
+        navController.navigate(target.route(Origin.TAB)) {
+            popUpTo<Routes.HomeModes> { saveState = true }
+            restoreState = true
+            launchSingleTop = true
+        }
+    }
+
+    LaunchedEffect(navBackStackEntry) {
+        if (!startupApplied && navBackStackEntry != null) {
+            if (atCatalog) {
+                val startup = ModeCatalog.find(navigationPreferences.startupScreen)
+                if (startup != null) {
+                    if (startup.id in slots) openTab(startup.id)
+                    else navController.navigate(startup.route(Origin.CATALOG))
+                }
+            }
+            startupApplied = true
+        }
+    }
+
+    LaunchedEffect(navBackStackEntry, slots) {
+        if (navBackStackEntry != null) {
+            if (isTab && mode?.id !in slots) {
+                navController.popBackStack<Routes.HomeModes>(inclusive = false)
+            }
+            for (unavailable in ModeCatalog.entries.filter { it.id !in slots }) {
+                navController.clearBackStack(unavailable.route(Origin.TAB))
+            }
+        }
+    }
     var revealedHistoryEntryId by remember { mutableStateOf<String?>(null) }
     val historyLocked = protectHistory && revealedHistoryEntryId != navBackStackEntry?.id
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val randomizeList = if (currentRoute?.startsWith("${Routes.RANDOMIZE_ROUTE}/") == true) {
-        val randomizeEntry = remember(navBackStackEntry) {
-            navController.getBackStackEntry(Routes.RANDOMIZE_FULL)
-        }
+    val randomizeList = if (destination?.hasRoute<Routes.Randomize>() == true) {
+        val randomizeEntry = checkNotNull(navBackStackEntry)
         val randomizeViewModel: RandomizeViewModel =
             viewModel(viewModelStoreOwner = randomizeEntry, factory = factory)
         val itemList by randomizeViewModel.currentItemList.collectAsStateWithLifecycle()
@@ -116,81 +174,92 @@ fun AppNavigation(
     } else {
         null
     }
-    val topBarState = remember(currentRoute, randomizeList, navController, backDispatcher, historyLocked) {
+    val topBarState = remember(destination, randomizeList, navController, backDispatcher, historyLocked, isTab) {
         when {
-            currentRoute == Routes.HOME_RANDOMIZE || currentRoute == null -> TopBarState(
+            destination == null -> TopBarState()
+
+            destination.hasRoute<Routes.HomeRandomize>() -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
-                showBackButton = false,
+                showBackButton = !isTab,
+                onBackClick = { navController.popBackStack() },
                 actions = listOf(
                     TopBarAction(Icons.Filled.Add, R.string.add_new_item) {
-                        navController.navigate(Routes.LIST_CREATE)
+                        navController.navigate(Routes.ListCreate)
                     }
                 )
             )
 
-            currentRoute == Routes.HOME_SHUFFLE -> TopBarState(
+            destination.hasRoute<Routes.HomeShuffle>() -> TopBarState(
                 titleRes = R.string.shuffle_item_from_list,
-                showBackButton = false,
+                showBackButton = !isTab,
+                onBackClick = { navController.popBackStack() },
                 actions = listOf(
                     TopBarAction(Icons.Filled.Add, R.string.add_new_item) {
-                        navController.navigate(Routes.LIST_CREATE)
+                        navController.navigate(Routes.ListCreate)
                     }
                 )
             )
 
-            currentRoute == Routes.HOME_MODES -> TopBarState(
+            destination.hasRoute<Routes.HomeModes>() -> TopBarState(
                 titleRes = R.string.modes,
                 showBackButton = false,
-                actions = listOf(TopBarAction(Icons.Filled.Settings, R.string.settings_title) { navController.navigate(Routes.SETTINGS_HUB) })
+                actions = listOf(TopBarAction(Icons.Filled.Settings, R.string.settings_title) { navController.navigate(Routes.SettingsHub) })
             )
 
-            currentRoute == Routes.SETTINGS_HUB -> TopBarState(
+            destination.hasRoute<Routes.SettingsNavigation>() -> TopBarState(
+                titleRes = R.string.navigation_bar_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
+            destination.hasRoute<Routes.SettingsHub>() -> TopBarState(
                 titleRes = R.string.settings_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.SETTINGS_APPEARANCE -> TopBarState(
+            destination.hasRoute<Routes.SettingsAppearance>() -> TopBarState(
                 titleRes = R.string.settings_appearance_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.SETTINGS_PRIVACY -> TopBarState(
+            destination.hasRoute<Routes.SettingsPrivacy>() -> TopBarState(
                 titleRes = R.string.settings_privacy_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.SETTINGS_VOICE -> TopBarState(
+            destination.hasRoute<Routes.SettingsVoice>() -> TopBarState(
                 titleRes = R.string.settings_voice_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.HOME_FINGERS -> TopBarState(
+            destination.hasRoute<Routes.HomeFingers>() -> TopBarState(
                 titleRes = R.string.fingers,
-                showBackButton = false
+                showBackButton = !isTab,
+                onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.MODE_AI_SETTINGS -> TopBarState(
+            destination.hasRoute<Routes.AiSettings>() -> TopBarState(
                 titleRes = R.string.ai_settings,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )
 
-            currentRoute == Routes.MODE_ORACLE -> TopBarState(
+            destination.hasRoute<Routes.Oracle>() -> TopBarState(
                 titleRes = R.string.mode_oracle,
-                showBackButton = true,
+                showBackButton = !isTab,
                 onBackClick = { navController.popBackStack() },
                 actions = listOf(
                     TopBarAction(Icons.Filled.History, R.string.oracle_history_action) {
-                        navController.navigate(Routes.MODE_ORACLE_HISTORY)
+                        navController.navigate(Routes.OracleHistory)
                     }
                 )
             )
 
-            currentRoute == Routes.MODE_ORACLE_HISTORY -> TopBarState(
+            destination.hasRoute<Routes.OracleHistory>() -> TopBarState(
                 titleRes = R.string.oracle_history_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() },
@@ -205,28 +274,28 @@ fun AppNavigation(
                 )
             )
 
-            currentRoute == Routes.MODE_TAROT -> TopBarState(
+            destination.hasRoute<Routes.Tarot>() -> TopBarState(
                 titleRes = R.string.mode_tarot,
-                showBackButton = true,
+                showBackButton = !isTab,
                 onBackClick = { navController.popBackStack() },
                 actions = listOf(TopBarAction(Icons.Filled.History, R.string.tarot_history_action) {
-                    navController.navigate(Routes.MODE_TAROT_HISTORY) { launchSingleTop = true }
+                    navController.navigate(Routes.TarotHistory) { launchSingleTop = true }
                 })
             )
 
-            currentRoute == Routes.LIST_CREATE -> TopBarState(
+            destination.hasRoute<Routes.ListCreate>() -> TopBarState(
                 titleRes = R.string.list_editor_create_title,
-                showBackButton = false,
+                showBackButton = true,
                 onBackClick = { backDispatcher?.onBackPressed() }
             )
 
-            currentRoute == Routes.LIST_EDIT -> TopBarState(
+            destination.hasRoute<Routes.ListEdit>() -> TopBarState(
                 titleRes = R.string.list_editor_edit_title,
-                showBackButton = false,
+                showBackButton = true,
                 onBackClick = { backDispatcher?.onBackPressed() }
             )
 
-            currentRoute.startsWith("${Routes.RANDOMIZE_ROUTE}/") -> TopBarState(
+            destination.hasRoute<Routes.Randomize>() -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
                 title = randomizeList?.topic,
                 showBackButton = true,
@@ -236,7 +305,7 @@ fun AppNavigation(
                     TopBarAction(Icons.Default.Edit, R.string.edit) {
                         val listId = randomizeList?.id ?: 0L
                         if (listId > 0L) {
-                            navController.navigate(Routes.listEdit(listId))
+                            navController.navigate(Routes.ListEdit(listId))
                         }
                     }
                 )
@@ -245,44 +314,61 @@ fun AppNavigation(
         }
     }
 
+    val showContent = startupApplied || navigationPreferences.startupScreen == ModeCatalog.MODES_ID
+    val systemBars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().drawWithContent {
+            if (showContent) drawContent()
+        },
         topBar = {
-            if (currentRoute != Routes.MODE_TAROT_HISTORY) TopBar(state = topBarState)
+            if (destination?.hasRoute<Routes.TarotHistory>() != true) TopBar(state = topBarState)
         },
         bottomBar = {
-            if (currentRoute in BOTTOM_BAR_ROUTES) BottomBar(
-                navController = navController,
-                currentRoute = currentRoute
+            if (selectedId != null) BottomBar(
+                slots = slots,
+                selectedId = selectedId,
+                editingPosition = editingPosition.takeIf { it in slots.indices },
+                onEditSlot = { if (it in slots.indices) editingPosition = it },
+                modifier = Modifier.windowInsetsPadding(
+                    systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                ),
+                onModeClick = ::openTab,
+                onModesClick = {
+                    if (isTab) navController.popBackStack<Routes.HomeModes>(inclusive = false, saveState = true)
+                }
             )
         },
     ) { paddingValues ->
-        NavHost(navController = navController, startDestination = Routes.HOME_RANDOMIZE) {
-            composable(Routes.HOME_RANDOMIZE) { backStackEntry ->
-                val parentEntry = remember(backStackEntry) {
-                    navController.getBackStackEntry(Routes.HOME_RANDOMIZE)
-                }
+        val layoutDirection = LocalLayoutDirection.current
+        val modeViewportPadding = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
+        val scrollingModePadding = Modifier.padding(
+            PaddingValues(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                top = paddingValues.calculateTopPadding(),
+                end = paddingValues.calculateEndPadding(layoutDirection)
+            )
+        ).consumeWindowInsets(paddingValues)
+        NavHost(navController = navController, startDestination = Routes.HomeModes) {
+            composable<Routes.HomeRandomize>() { backStackEntry ->
                 val viewModel: RandomizeViewModel =
-                    viewModel(viewModelStoreOwner = parentEntry, factory = factory)
+                    viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
                 HomeRandomizeViewRoute(
                     viewModel = viewModel,
                     onNavigateToActive = { itemID ->
                         val now = AndroidMonotonicClock.nowMillis()
                         if (now - lastRandomizeNavTime >= 800L) {
                             lastRandomizeNavTime = now
-                            navController.navigate(Routes.randomizeWithId(itemID)) {
+                            navController.navigate(Routes.Randomize(itemID)) {
                                 launchSingleTop = true
                             }
                         }
                     },
-                    onEditList = { listId -> navController.navigate(Routes.listEdit(listId)) },
-                    modifier = Modifier.padding(paddingValues)
+                    onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
-            composable(
-                route = Routes.RANDOMIZE_FULL, arguments = listOf(
-                    navArgument("itemID") { type = NavType.LongType },
-                ),
+            composable<Routes.Randomize>(
                 enterTransition = {
                     slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
                 },
@@ -296,35 +382,36 @@ fun AppNavigation(
                     slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut(tween(150))
                 }
             ) { backStackEntry ->
-                val itemID = backStackEntry.arguments?.getLong("itemID") ?: -1
-                val parentEntry = remember(backStackEntry) {
-                    navController.getBackStackEntry(Routes.RANDOMIZE_FULL)
-                }
+                val itemID = backStackEntry.toRoute<Routes.Randomize>().itemID
                 val viewModel: RandomizeViewModel =
-                    viewModel(viewModelStoreOwner = parentEntry, factory = factory)
-                val layoutDirection = LocalLayoutDirection.current
+                    viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
                 RandomizeViewRoute(
                     itemID = itemID,
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
-                    modifier = Modifier.padding(
-                        start = paddingValues.calculateStartPadding(layoutDirection),
-                        top = paddingValues.calculateTopPadding(),
-                        end = paddingValues.calculateEndPadding(layoutDirection),
-                    )
+                    modifier = if (selectedId != null) {
+                        modeViewportPadding
+                    } else {
+                        Modifier.padding(
+                            start = paddingValues.calculateStartPadding(layoutDirection),
+                            top = paddingValues.calculateTopPadding(),
+                            end = paddingValues.calculateEndPadding(layoutDirection),
+                        )
+                    }
                 )
             }
-            composable(Routes.HOME_SHUFFLE) {
+            composable<Routes.HomeShuffle>() {
                 val viewModel: RandomizeViewModel =
                     viewModel(factory = factory)
                 HomeShuffleViewRoute(
                     viewModel = viewModel,
                     soundEnabled = soundEnabled,
-                    onEditList = { listId -> navController.navigate(Routes.listEdit(listId)) },
-                    modifier = Modifier.padding(paddingValues)
+                    onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
-            composable(Routes.LIST_CREATE) {
+            composable<Routes.ListCreate>() {
                 val viewModel: ListEditorViewModel = viewModel(factory = factory)
                 ListEditorRoute(
                     listId = null,
@@ -335,18 +422,15 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.LIST_EDIT,
-                arguments = listOf(navArgument("listId") { type = NavType.LongType })
-            ) { backStackEntry ->
-                val listId = backStackEntry.arguments?.getLong("listId") ?: -1L
+            composable<Routes.ListEdit>() { backStackEntry ->
+                val listId = backStackEntry.toRoute<Routes.ListEdit>().listId
                 val viewModel: ListEditorViewModel = viewModel(factory = factory)
                 ListEditorRoute(
                     listId = listId,
                     viewModel = viewModel,
                     onSaved = { navController.popBackStack() },
                     onDeleted = {
-                        if (!navController.popBackStack(Routes.RANDOMIZE_FULL, inclusive = true)) {
+                        if (!navController.popBackStack<Routes.Randomize>(inclusive = true)) {
                             navController.popBackStack()
                         }
                     },
@@ -354,24 +438,28 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(Routes.HOME_FINGERS) {
+            composable<Routes.HomeFingers>() {
                 val viewModel: FingersViewModel = viewModel(factory = factory)
                 FingersRoute(
                     viewModel = viewModel,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = modeViewportPadding
                 )
             }
-            composable(Routes.HOME_MODES) {
+            composable<Routes.HomeModes>() {
                 val viewModel: ModesHubViewModel = viewModel(factory = factory)
                 val stats by viewModel.stats.collectAsStateWithLifecycle()
                 ModesHubRoute(
                     stats = stats,
-                    onModeSelected = { route -> navController.navigate(route) },
-                    modifier = Modifier.padding(paddingValues)
+                    onModeSelected = { selectedMode ->
+                        if (navController.currentDestination?.hasRoute<Routes.HomeModes>() == true) {
+                            navController.navigate(selectedMode.route(Origin.CATALOG))
+                        }
+                    },
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
-            composable(
-                route = Routes.SETTINGS_HUB,
+            composable<Routes.SettingsHub>(
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
             ) {
@@ -382,15 +470,25 @@ fun AppNavigation(
                     onSoundToggle = onSoundToggle,
                     rouletteResetOnEnter = rouletteResetOnEnter,
                     onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
-                    onOpenAiSettings = { navController.navigate(Routes.MODE_AI_SETTINGS) },
-                    onOpenAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
-                    onOpenPrivacy = { navController.navigate(Routes.SETTINGS_PRIVACY) },
-                    onOpenVoice = { navController.navigate(Routes.SETTINGS_VOICE) },
+                    onOpenAiSettings = { navController.navigate(Routes.AiSettings) },
+                    onOpenAppearance = { navController.navigate(Routes.SettingsAppearance) },
+                    onOpenPrivacy = { navController.navigate(Routes.SettingsPrivacy) },
+                    onOpenVoice = { navController.navigate(Routes.SettingsVoice) },
+                    onOpenNavigation = { navController.navigate(Routes.SettingsNavigation) },
+                    startupScreen = navigationPreferences.startupScreen,
+                    onSetStartupScreen = onSetStartupScreen,
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.SETTINGS_VOICE,
+            composable<Routes.SettingsNavigation> {
+                NavigationSettingsScreen(
+                    slots = slots,
+                    onEditSlot = { if (it in slots.indices) editingPosition = it },
+                    onReset = onResetNavigationShortcuts,
+                    modifier = Modifier.padding(paddingValues)
+                )
+            }
+            composable<Routes.SettingsVoice>(
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
             ) {
@@ -402,8 +500,7 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.SETTINGS_APPEARANCE,
+            composable<Routes.SettingsAppearance>(
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
             ) {
@@ -413,8 +510,7 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.SETTINGS_PRIVACY,
+            composable<Routes.SettingsPrivacy>(
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
             ) {
@@ -428,8 +524,7 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.MODE_AI_SETTINGS,
+            composable<Routes.AiSettings>(
                 enterTransition = { fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(150)) }
             ) {
@@ -439,8 +534,7 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.MODE_ORACLE,
+            composable<Routes.Oracle>(
                 enterTransition = {
                     slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
                 },
@@ -459,11 +553,11 @@ fun AppNavigation(
                     viewModel = viewModel,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
-            composable(
-                route = Routes.MODE_ORACLE_HISTORY,
+            composable<Routes.OracleHistory>(
                 enterTransition = {
                     slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
                 },
@@ -490,8 +584,7 @@ fun AppNavigation(
                     modifier = Modifier.padding(paddingValues)
                 )
             }
-            composable(
-                route = Routes.MODE_TAROT_HISTORY,
+            composable<Routes.TarotHistory>(
                 enterTransition = {
                     slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
                 },
@@ -512,8 +605,7 @@ fun AppNavigation(
                     onBack = { navController.popBackStack() }
                 )
             }
-            composable(
-                route = Routes.MODE_TAROT,
+            composable<Routes.Tarot>(
                 enterTransition = {
                     slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn(tween(200))
                 },
@@ -533,9 +625,29 @@ fun AppNavigation(
                     soundEnabled = soundEnabled,
                     speechRate = speechRate,
                     autoTtsEnabled = autoTtsEnabled,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = scrollingModePadding,
+                    bottomContentPadding = paddingValues.calculateBottomPadding()
                 )
             }
         }
     }
+
+    if (editingPosition in slots.indices) {
+        val position = editingPosition
+        ShortcutPicker(
+            position = position,
+            slots = slots,
+            onSelect = {
+                onSetNavigationShortcut(position, it)
+                editingPosition = -1
+            },
+            onDismiss = { editingPosition = -1 }
+        )
+    }
 }
+
+private fun NavBackStackEntry.catalogMode(): ModeEntry? =
+    ModeCatalog.entries.firstOrNull { destination.hasRoute(it.route(Origin.TAB)::class) }
+
+private fun NavBackStackEntry.modeOrigin(mode: ModeEntry): Origin =
+    toRoute<Routes.Mode>(mode.route(Origin.TAB)::class).origin
