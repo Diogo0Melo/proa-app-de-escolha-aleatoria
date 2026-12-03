@@ -69,8 +69,15 @@ private const val PULSE_SCALE = 1.18f
 private const val DIMMED_ALPHA = 0.35f
 
 @Composable
-fun FingersRoute(viewModel: FingersViewModel, modifier: Modifier = Modifier) {
+fun FingersRoute(
+    viewModel: FingersViewModel,
+    soundEnabled: Boolean,
+    fingersVoiceEnabled: Boolean,
+    speechRate: Float,
+    modifier: Modifier = Modifier
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    FingersAudio(viewModel, soundEnabled, fingersVoiceEnabled, speechRate)
 
     // Sair da tela no meio da contagem ou do resultado zera o estado. Assim nada
     // continua rodando em segundo plano nem revela um resultado que ninguém vê.
@@ -137,6 +144,14 @@ fun FingersScreen(
                     isDimmed = state.phase == FingersPhase.Revealed && finger.id != state.winnerId
                 )
             }
+        }
+
+        if (state.phase == FingersPhase.Preparing) {
+            Text(
+                text = stringResource(R.string.fingers_voice_instruction),
+                modifier = Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.titleMedium
+            )
         }
 
         if (state.phase == FingersPhase.Counting) {

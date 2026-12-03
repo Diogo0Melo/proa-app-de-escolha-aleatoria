@@ -9,10 +9,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class SpeechState(val available: Boolean = false, val speaking: Boolean = false)
 
@@ -28,6 +30,15 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
     private var lastUtteranceId: String? = null
     private var released = false
     private var speechRate: Float = 1.0f
+    private var nextUtteranceId = 0L
+
+    private enum class PlaybackEvent { Started, Finished }
+    private class Playback(val id: String) {
+        val events = Channel<PlaybackEvent>(Channel.UNLIMITED)
+    }
+
+    @Volatile
+    private var playback: Playback? = null
 
     init {
         engine = TextToSpeech(context.applicationContext) { status -> onInit(status) }
@@ -53,7 +64,31 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
         setSpeaking(true)
     }
 
+    /**
+     * Aguarda uma fala curta, com prazo para começar. Cancelar a espera interrompe a fala.
+     * Se a voz falhar ou estiver indisponível, retorna sem chamar [onStart].
+     */
+    suspend fun speakShort(text: String, startTimeoutMillis: Long, onStart: () -> Unit = {}) {
+        val tts = engine ?: return
+        if (released || !_state.value.available) return
+        val request = Playback("short-${++nextUtteranceId}")
+        playback = request
+        try {
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, request.id) != TextToSpeech.SUCCESS) return
+            val start = withTimeoutOrNull(startTimeoutMillis) { request.events.receiveCatching().getOrNull() }
+            if (start == PlaybackEvent.Started) {
+                onStart()
+                request.events.receiveCatching()
+            }
+        } finally {
+            if (playback === request) stop()
+        }
+    }
+
     fun stop() {
+        val request = playback
+        playback = null
+        request?.events?.close()
         engine?.stop()
         lastUtteranceId = null
         setSpeaking(false)
@@ -62,10 +97,9 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
     fun release() {
         if (released) return
         released = true
-        engine?.stop()
+        stop()
         engine?.shutdown()
         engine = null
-        setSpeaking(false)
     }
 
     private fun onInit(status: Int) {
@@ -80,7 +114,10 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
             tts.setSpeechRate(speechRate)
         }
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) = Unit
+            override fun onStart(utteranceId: String?) {
+                val request = playback
+                if (request?.id == utteranceId) request?.events?.trySend(PlaybackEvent.Started)
+            }
             override fun onDone(utteranceId: String?) = finishIfLast(utteranceId)
             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             override fun onError(utteranceId: String?) = finishIfLast(utteranceId)
@@ -91,6 +128,8 @@ class SpeechPlayer(context: Context, private val locale: Locale = Locale.forLang
 
     /** Só encerra o estado "falando" quando a última parte da fala terminar. */
     private fun finishIfLast(utteranceId: String?) {
+        val request = playback
+        if (request?.id == utteranceId) request?.events?.trySend(PlaybackEvent.Finished)
         if (utteranceId == lastUtteranceId) setSpeaking(false)
     }
 

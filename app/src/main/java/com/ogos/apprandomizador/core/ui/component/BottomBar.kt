@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,20 +23,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +54,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,8 +83,7 @@ fun BottomBar(
     onEditSlot: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onModeClick: ((String) -> Unit)? = null,
-    onModesClick: (() -> Unit)? = null,
-    editingPosition: Int? = null
+    onModesClick: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
@@ -166,7 +169,6 @@ fun BottomBar(
                             ShortcutButton(
                                 mode = mode,
                                 active = active,
-                                editing = editingPosition == position,
                                 iconFirst = side == 0,
                                 cellWidth = cellWidth,
                                 onClick = {
@@ -234,7 +236,6 @@ private fun Modifier.dockOutline(
 private fun ShortcutButton(
     mode: ModeEntry?,
     active: Boolean,
-    editing: Boolean,
     iconFirst: Boolean,
     cellWidth: Dp,
     onClick: () -> Unit,
@@ -243,17 +244,30 @@ private fun ShortcutButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = mode?.dockAccent ?: colors.outline
+    val sway = remember { Animatable(0f) }
+    var clickCount by remember { mutableIntStateOf(0) }
+    val currentOnClick by rememberUpdatedState(onClick)
+    LaunchedEffect(clickCount) {
+        if (clickCount == 0) return@LaunchedEffect
+        sway.snapTo(0f)
+        sway.animateTo(0f, keyframes {
+            durationMillis = 300
+            (-14f) at 55
+            12f at 125
+            (-7f) at 195
+            3f at 250
+        })
+        if (mode == null) currentOnClick()
+    }
     val activeTint = lerp(accent, colors.onSurface, if (colors.surface.luminance() > 0.5f) 0.65f else 0.22f)
     val label = stringResource(mode?.titleRes ?: R.string.navigation_add)
+    val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(if (pressed) 80 else 140), label = "dockPress")
     val fill by animateColorAsState(
         if (active) lerp(colors.surface, accent, 0.30f) else Color.Transparent,
         tween(180), label = "dockFill"
-    )
-    val outline by animateColorAsState(
-        if (active) activeTint else Color.Transparent, tween(180), label = "dockOutline"
     )
     val tint by animateColorAsState(
         if (active) activeTint else colors.onSurfaceVariant, tween(180), label = "dockTint"
@@ -271,6 +285,7 @@ private fun ShortcutButton(
         val iconModifier = Modifier.size(if (mode == null) 24.dp else 22.dp).graphicsLayer {
             scaleX = pressScale
             scaleY = pressScale
+            rotationZ = sway.value
         }
         if (mode == null) Icon(Icons.Filled.Add, null, iconModifier, tint)
         else CatalogModeIcon(mode, iconModifier, tint)
@@ -287,38 +302,44 @@ private fun ShortcutButton(
         )
     }
 
+    val itemSize = if (mode == null) {
+        Modifier.wrapContentWidth().size(48.dp)
+    } else {
+        Modifier.heightIn(min = 48.dp)
+    }
     Box(
-        modifier.heightIn(min = 48.dp)
+        modifier.then(itemSize)
             .clip(pill)
+            .background(fill)
             .semantics {
                 if (!showLabel) contentDescription = label
                 if (mode != null) selected = active
             }
             .combinedClickable(
                 interactionSource = interaction,
-                indication = ripple(),
+                indication = null,
                 role = if (mode == null) Role.Button else Role.Tab,
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.navigation_edit_shortcut) },
-                onLongClick = onLongClick,
-                onClick = onClick
+                onLongClick = onLongClick?.let { edit ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        edit()
+                    }
+                },
+                hapticFeedbackEnabled = false,
+                onClick = {
+                    clickCount++
+                    haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                    if (mode != null) onClick()
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
         if (mode == null) {
-            Box(
-                Modifier.size(36.dp)
-                    .border(
-                        1.dp,
-                        colors.outline.copy(alpha = if (editing || pressed) 1f else 0.55f),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) { glyph() }
+            glyph()
         } else {
             Row(
-                modifier = Modifier.padding(horizontal = 1.dp)
-                    .clip(pill).background(fill).border(1.dp, outline, pill)
-                    .heightIn(min = 44.dp).padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -371,11 +392,15 @@ private fun ModesButton(
         centerGradientStop(lerp(colors.secondaryContainer, colors.secondary, if (selected) 0.72f else 0.45f), glyphTint),
         tween(220), label = "modesGradientBottom"
     )
+    val haptics = LocalHapticFeedback.current
     val action = if (onClick == null) Modifier else Modifier
         .semantics { this.selected = selected }
-        .combinedClickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
+        .combinedClickable(interactionSource = interaction, indication = null, role = Role.Tab) {
+            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+            onClick()
+        }
     Column(
-        modifier.then(action).padding(bottom = 4.dp),
+        modifier.padding(bottom = 4.dp).then(action),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(

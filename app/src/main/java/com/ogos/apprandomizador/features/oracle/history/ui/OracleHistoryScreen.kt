@@ -112,7 +112,7 @@ fun OracleHistoryScreen(
                     icon = Icons.Filled.History,
                     title = stringResource(R.string.oracle_history_empty_title),
                     body = stringResource(R.string.oracle_history_empty_body),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.align(Alignment.Center)
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),

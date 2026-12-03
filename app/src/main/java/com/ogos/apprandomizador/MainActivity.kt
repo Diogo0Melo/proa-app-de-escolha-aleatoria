@@ -52,6 +52,7 @@ class MainActivity : FragmentActivity() {
             val isReady by mainViewModel.isReady.collectAsStateWithLifecycle()
             val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
             val soundEnabled by mainViewModel.soundEnabled.collectAsStateWithLifecycle()
+            val fingersVoiceEnabled by mainViewModel.fingersVoiceEnabled.collectAsStateWithLifecycle()
             val speechRate by mainViewModel.speechRate.collectAsStateWithLifecycle()
             val autoTtsEnabled by mainViewModel.autoTtsEnabled.collectAsStateWithLifecycle()
             val rouletteResetOnEnter by mainViewModel.rouletteResetOnEnter.collectAsStateWithLifecycle()
@@ -76,6 +77,8 @@ class MainActivity : FragmentActivity() {
                         onThemeModeChange = mainViewModel::setThemeMode,
                         soundEnabled = soundEnabled,
                         onSoundToggle = mainViewModel::setSoundEnabled,
+                        fingersVoiceEnabled = fingersVoiceEnabled,
+                        onFingersVoiceToggle = mainViewModel::setFingersVoiceEnabled,
                         speechRate = speechRate,
                         onSpeechRateChange = mainViewModel::setSpeechRate,
                         autoTtsEnabled = autoTtsEnabled,

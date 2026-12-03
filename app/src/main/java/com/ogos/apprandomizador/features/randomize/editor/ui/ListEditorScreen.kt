@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,10 +30,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +51,8 @@ import com.ogos.apprandomizador.features.randomize.editor.domain.ListValidator
 import com.ogos.apprandomizador.features.randomize.editor.domain.TitleError
 import com.ogos.apprandomizador.features.randomize.editor.ui.component.ColorPickerDialog
 import com.ogos.apprandomizador.features.randomize.editor.ui.component.ItemRow
+import com.ogos.apprandomizador.features.randomize.editor.ui.component.onEditorEnter
+import kotlinx.coroutines.launch
 
 @Composable
 fun ListEditorRoute(
@@ -185,6 +197,21 @@ fun ListEditorScreen(
         return
     }
 
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val nextFieldFocus = remember { FocusRequester() }
+    var pendingRowKey by remember { mutableStateOf<Long?>(null) }
+
+    fun advanceToRow(index: Int) {
+        val rowKey = uiState.rows.getOrNull(index)?.key ?: return
+        scope.launch {
+            if (listState.layoutInfo.visibleItemsInfo.none { it.key == rowKey }) {
+                listState.scrollToItem(index + 1)
+            }
+            pendingRowKey = rowKey
+        }
+    }
+
     val titleErrorText = if (uiState.showValidationErrors) {
         when (uiState.validationResult.titleError) {
             TitleError.EMPTY -> stringResource(R.string.list_editor_error_title_empty)
@@ -201,6 +228,7 @@ fun ListEditorScreen(
             .imePadding(),
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -223,6 +251,8 @@ fun ListEditorScreen(
                                 Text(stringResource(R.string.list_editor_topic_placeholder))
                             },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { advanceToRow(0) }),
                             isError = titleErrorText != null,
                             supportingText = {
                                 Row(
@@ -240,7 +270,7 @@ fun ListEditorScreen(
                                 }
                             },
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().onEditorEnter { advanceToRow(0) },
                         )
                     }
 
@@ -257,6 +287,13 @@ fun ListEditorScreen(
                 } else {
                     null
                 }
+                val shouldFocus = pendingRowKey == row.key
+                if (shouldFocus) {
+                    LaunchedEffect(row.key) {
+                        nextFieldFocus.requestFocus()
+                        pendingRowKey = null
+                    }
+                }
                 ItemRow(
                     index = index,
                     row = row,
@@ -265,6 +302,8 @@ fun ListEditorScreen(
                     onColorClick = { onOpenColorPicker(row.key) },
                     onIncrement = { onIncrementQuantity(row.key) },
                     onDecrement = { onDecrementQuantity(row.key) },
+                    onNext = { advanceToRow(index + 1) },
+                    nameModifier = if (shouldFocus) Modifier.focusRequester(nextFieldFocus) else Modifier,
                 )
             }
         }

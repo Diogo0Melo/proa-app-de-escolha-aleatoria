@@ -66,6 +66,13 @@ class MainViewModel(
         }
     }
 
+    val fingersVoiceEnabled: StateFlow<Boolean> = appSettings.fingersVoiceEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setFingersVoiceEnabled(enabled: Boolean) {
+        viewModelScope.launch { appSettings.saveFingersVoiceEnabled(enabled) }
+    }
+
     val speechRate: StateFlow<Float> = appSettings.speechRate
         .stateIn(
             scope = viewModelScope,

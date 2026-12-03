@@ -17,6 +17,9 @@ interface IAppSettings {
     val isSoundOn: Flow<Boolean>
     suspend fun saveSoundOn(enabled: Boolean)
 
+    val fingersVoiceEnabled: Flow<Boolean>
+    suspend fun saveFingersVoiceEnabled(enabled: Boolean)
+
     val speechRate: Flow<Float>
     suspend fun saveSpeechRate(rate: Float)
 
