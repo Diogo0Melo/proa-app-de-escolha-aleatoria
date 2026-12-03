@@ -25,7 +25,9 @@ import kotlinx.coroutines.launch
 private const val COUNTDOWN_START = 3
 private const val COUNTDOWN_STEP_MILLIS = 1_000L
 
-enum class FingersPhase { Idle, Counting, Revealed }
+private const val PREPARATION_TIMEOUT_MILLIS = 5_000L
+
+enum class FingersPhase { Idle, Preparing, Counting, Revealed }
 
 @Immutable
 data class FingerState(
@@ -40,7 +42,8 @@ data class FingersUiState(
     val phase: FingersPhase = FingersPhase.Idle,
     val countdown: Int = COUNTDOWN_START,
     val winnerId: Long? = null,
-    val winnerDirection: FingersDirection? = null
+    val winnerDirection: FingersDirection? = null,
+    val attemptId: Long = 0L
 ) {
     val winner: FingerState? get() = winnerId?.let { id -> fingers.firstOrNull { it.id == id } }
 }
@@ -48,7 +51,7 @@ data class FingersUiState(
 /**
  * Estado da tela Dedos. A UI só envia eventos de ponteiro; as regras moram aqui.
  *
- * Fases: Idle (menos de 2 dedos) → Counting (3→2→1) → Revealed (resultado).
+ * Fases: Idle → Preparing (instrução) → Counting (3→2→1) → Revealed (resultado).
  * - Entrar ou sair de um dedo reinicia a contagem. Mover um dedo não reinicia.
  * - Em Revealed o estado fica congelado: só [onReset] volta a Idle.
  * - O sorteio usa um fluxo de entropia próprio por pedido ([deriveFingerStream]).
@@ -102,10 +105,16 @@ class FingersViewModel(
         _uiState.value = FingersUiState()
     }
 
+    fun onPreparationFinished(attemptId: Long) {
+        val current = _uiState.value
+        if (current.phase != FingersPhase.Preparing || current.attemptId != attemptId) return
+        startCounting(nextRequestId)
+    }
+
     private fun restartCountdown() {
-        countdownJob?.cancel()
         val current = _uiState.value
         if (current.fingers.size < FingersPicker.MIN_FINGERS) {
+            countdownJob?.cancel()
             _uiState.value = current.copy(
                 phase = FingersPhase.Idle,
                 countdown = COUNTDOWN_START,
@@ -114,13 +123,27 @@ class FingersViewModel(
             )
             return
         }
-        _uiState.value = current.copy(
+        val requestId = ++nextRequestId
+        when (current.phase) {
+            FingersPhase.Idle -> {
+                _uiState.value = current.copy(phase = FingersPhase.Preparing, attemptId = requestId)
+                countdownJob = viewModelScope.launch {
+                    delay(PREPARATION_TIMEOUT_MILLIS)
+                    onPreparationFinished(requestId)
+                }
+            }
+            FingersPhase.Counting -> startCounting(requestId)
+            else -> Unit
+        }
+    }
+
+    private fun startCounting(requestId: Long) {
+        countdownJob?.cancel()
+        _uiState.value = _uiState.value.copy(
             phase = FingersPhase.Counting,
             countdown = COUNTDOWN_START,
-            winnerId = null,
-            winnerDirection = null
+            attemptId = requestId
         )
-        val requestId = ++nextRequestId
         countdownJob = viewModelScope.launch { countDownThenPick(requestId) }
     }
 
