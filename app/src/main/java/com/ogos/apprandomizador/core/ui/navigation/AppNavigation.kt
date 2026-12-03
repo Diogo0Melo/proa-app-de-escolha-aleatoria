@@ -2,6 +2,9 @@ package com.ogos.apprandomizador.core.ui.navigation
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import com.ogos.apprandomizador.core.entropy.AndroidMonotonicClock
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,6 +29,9 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,6 +94,7 @@ import com.ogos.apprandomizador.features.tarot.ui.TarotRoute
 import com.ogos.apprandomizador.features.tarot.ui.TarotViewModel
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavigation(
     factory: ViewModelProvider.Factory,
@@ -121,10 +128,13 @@ fun AppNavigation(
     val mode = navBackStackEntry?.catalogMode()
     val isTab = navBackStackEntry != null && mode != null && navBackStackEntry.modeOrigin(mode) == Origin.TAB
     val atCatalog = destination?.hasRoute<Routes.HomeModes>() == true
-    val selectedId = when {
-        atCatalog -> ModeCatalog.MODES_ID
-        isTab && mode != null && mode.id in slots -> mode.id
-        else -> null
+    val selectedId = navBackStackEntry?.dockSelection(slots)
+    val dockTransitions = remember { mutableStateMapOf<String, DockTransition>() }
+    val previewDockSelection by remember {
+        derivedStateOf {
+            dockTransitions.values.filter { it.selection != null }
+                .maxByOrNull { it.progress.value }?.selection
+        }
     }
     var startupApplied by rememberSaveable { mutableStateOf(false) }
     var editingPosition by rememberSaveable { mutableIntStateOf(-1) }
@@ -155,7 +165,7 @@ fun AppNavigation(
 
     LaunchedEffect(navBackStackEntry, slots) {
         if (navBackStackEntry != null) {
-            if (isTab && mode?.id !in slots) {
+            if (isTab && mode.id !in slots) {
                 navController.popBackStack<Routes.HomeModes>(inclusive = false)
             }
             for (unavailable in ModeCatalog.entries.filter { it.id !in slots }) {
@@ -171,17 +181,33 @@ fun AppNavigation(
             if (showContent) drawContent()
         },
         bottomBar = {
-            NavigationDock(visible = selectedId != null) {
+            NavigationDock(
+                interactive = selectedId != null,
+                progress = {
+                    if (dockTransitions.isEmpty()) {
+                        if (selectedId != null) 1f else 0f
+                    } else {
+                        dockTransitions.values.sumOf { it.progress.value.toDouble() }.toFloat().coerceIn(0f, 1f)
+                    }
+                }
+            ) {
                 BottomBar(
                     slots = slots,
-                    selectedId = selectedId,
-                    onEditSlot = { if (selectedId != null && it in slots.indices) editingPosition = it },
+                    selectedId = selectedId ?: previewDockSelection,
+                    onEditSlot = {
+                        if (navController.currentBackStackEntry?.dockSelection(slots) != null && it in slots.indices) {
+                            editingPosition = it
+                        }
+                    },
                     modifier = Modifier.windowInsetsPadding(
                         systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                     ),
-                    onModeClick = { if (selectedId != null) openTab(it) },
+                    onModeClick = {
+                        if (navController.currentBackStackEntry?.dockSelection(slots) != null) openTab(it)
+                    },
                     onModesClick = {
-                        if (isTab && selectedId != null) {
+                        val currentSelection = navController.currentBackStackEntry?.dockSelection(slots)
+                        if (currentSelection != null && currentSelection != ModeCatalog.MODES_ID) {
                             navController.popBackStack<Routes.HomeModes>(inclusive = false, saveState = true)
                         }
                     }
@@ -189,7 +215,9 @@ fun AppNavigation(
             }
         },
     ) { dockPadding ->
-        val frame = rememberUpdatedState<DestinationFrame>({ entry, content ->
+        val frame = rememberUpdatedState<DestinationFrame>({ entry, animationScope, content ->
+            val entryDockSelection = entry.dockSelection(slots)
+            animationScope.TrackDockTransition(entry.id, entryDockSelection, dockTransitions)
             if (entry.destination.hasRoute<Routes.TarotHistory>()) {
                 // This destination owns its own scaffold and contextual top bar.
                 content(dockPadding)
@@ -201,9 +229,9 @@ fun AppNavigation(
                     historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
                     onClearHistory = { showClearHistoryConfirm = true }
                 )
-                val entryHasDock = entry.hasDock(slots)
+                val entryHasDock = entryDockSelection != null
                 Scaffold(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.navigationSharedContainer(entry.sharedContainerKey()).fillMaxSize(),
                     topBar = { TopBar(state = topBarState) }
                 ) { innerPadding ->
                     val padding = object : PaddingValues by innerPadding {
@@ -215,213 +243,243 @@ fun AppNavigation(
                 }
             }
         })
-        NavHost(
-            navController = navController,
-            startDestination = Routes.HomeModes,
-            modifier = Modifier.fillMaxSize().clipToBounds(),
-            enterTransition = { navigationEnter(isPop = false) },
-            exitTransition = { navigationExit(isPop = false) },
-            popEnterTransition = { navigationEnter(isPop = true) },
-            popExitTransition = { navigationExit(isPop = true) }
-        ) {
-            screen<Routes.HomeRandomize>(frame) { backStackEntry, paddingValues ->
-                val viewModel: RandomizeViewModel =
-                    viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
-                HomeRandomizeViewRoute(
-                    viewModel = viewModel,
-                    onNavigateToActive = { itemID ->
-                        val now = AndroidMonotonicClock.nowMillis()
-                        if (now - lastRandomizeNavTime >= 800L) {
-                            lastRandomizeNavTime = now
-                            navController.navigate(Routes.Randomize(itemID)) {
-                                launchSingleTop = true
-                            }
-                        }
-                    },
-                    onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = paddingValues.scrollingModifier(),
-                    bottomContentPadding = paddingValues.calculateBottomPadding()
-                )
-            }
-            screen<Routes.Randomize>(frame) { backStackEntry, paddingValues ->
-                val itemID = backStackEntry.toRoute<Routes.Randomize>().itemID
-                val viewModel: RandomizeViewModel =
-                    viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
-                RandomizeViewRoute(
-                    itemID = itemID,
-                    viewModel = viewModel,
-                    soundEnabled = soundEnabled,
-                    modifier = paddingValues.viewportWithoutBottom()
-                )
-            }
-            screen<Routes.HomeShuffle>(frame) { _, paddingValues ->
-                val viewModel: RandomizeViewModel =
-                    viewModel(factory = factory)
-                HomeShuffleViewRoute(
-                    viewModel = viewModel,
-                    soundEnabled = soundEnabled,
-                    onEditList = { listId -> navController.navigate(Routes.ListEdit(listId)) },
-                    modifier = paddingValues.scrollingModifier(),
-                    bottomContentPadding = paddingValues.calculateBottomPadding()
-                )
-            }
-            screen<Routes.ListCreate>(frame) { entry, paddingValues ->
-                val viewModel: ListEditorViewModel = viewModel(factory = factory)
-                ListEditorRoute(
-                    listId = null,
-                    viewModel = viewModel,
-                    onSaved = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
-                    onDeleted = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
-                    onDiscarded = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.ListEdit>(frame) { backStackEntry, paddingValues ->
-                val listId = backStackEntry.toRoute<Routes.ListEdit>().listId
-                val viewModel: ListEditorViewModel = viewModel(factory = factory)
-                ListEditorRoute(
-                    listId = listId,
-                    viewModel = viewModel,
-                    onSaved = { if (navController.currentBackStackEntry?.id == backStackEntry.id) navController.popBackStack() },
-                    onDeleted = {
-                        if (navController.currentBackStackEntry?.id == backStackEntry.id &&
-                            !navController.popBackStack<Routes.Randomize>(inclusive = true)
-                        ) {
-                            navController.popBackStack()
-                        }
-                    },
-                    onDiscarded = { if (navController.currentBackStackEntry?.id == backStackEntry.id) navController.popBackStack() },
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.HomeFingers>(frame) { _, paddingValues ->
-                val viewModel: FingersViewModel = viewModel(factory = factory)
-                FingersRoute(
-                    viewModel = viewModel,
-                    soundEnabled = soundEnabled,
-                    fingersVoiceEnabled = fingersVoiceEnabled,
-                    speechRate = speechRate,
-                    modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
-                )
-            }
-            screen<Routes.HomeModes>(frame) { _, paddingValues ->
-                val viewModel: ModesHubViewModel = viewModel(factory = factory)
-                val stats by viewModel.stats.collectAsStateWithLifecycle()
-                ModesHubRoute(
-                    stats = stats,
-                    onModeSelected = { selectedMode ->
-                        if (navController.currentDestination?.hasRoute<Routes.HomeModes>() == true) {
-                            navController.navigate(selectedMode.route(Origin.CATALOG))
-                        }
-                    },
-                    modifier = paddingValues.scrollingModifier(),
-                    bottomContentPadding = paddingValues.calculateBottomPadding()
-                )
-            }
-            screen<Routes.SettingsHub>(frame) { _, paddingValues ->
-                val viewModel: SettingsHubViewModel = viewModel(factory = factory)
-                SettingsHubRoute(
-                    viewModel = viewModel,
-                    soundEnabled = soundEnabled,
-                    onSoundToggle = onSoundToggle,
-                    rouletteResetOnEnter = rouletteResetOnEnter,
-                    onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
-                    onOpenAiSettings = { navController.navigate(Routes.AiSettings) },
-                    onOpenAppearance = { navController.navigate(Routes.SettingsAppearance) },
-                    onOpenPrivacy = { navController.navigate(Routes.SettingsPrivacy) },
-                    onOpenVoice = { navController.navigate(Routes.SettingsVoice) },
-                    onOpenNavigation = { navController.navigate(Routes.SettingsNavigation) },
-                    startupScreen = navigationPreferences.startupScreen,
-                    onSetStartupScreen = onSetStartupScreen,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.SettingsNavigation>(frame) { _, paddingValues ->
-                NavigationSettingsScreen(
-                    slots = slots,
-                    onEditSlot = { if (it in slots.indices) editingPosition = it },
-                    onReset = onResetNavigationShortcuts,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.SettingsVoice>(frame) { _, paddingValues ->
-                VoiceSettingsScreen(
-                    autoTtsEnabled = autoTtsEnabled,
-                    fingersVoiceEnabled = fingersVoiceEnabled,
-                    onFingersVoiceToggle = onFingersVoiceToggle,
-                    onAutoTtsToggle = onAutoTtsToggle,
-                    speechRate = speechRate,
-                    onSpeechRateChange = onSpeechRateChange,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.SettingsAppearance>(frame) { _, paddingValues ->
-                AppearanceSettingsScreen(
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.SettingsPrivacy>(frame) { _, paddingValues ->
-                val aiViewModel: AiSettingsViewModel = viewModel(factory = factory)
-                val aiState by aiViewModel.state.collectAsStateWithLifecycle()
-                PrivacySettingsScreen(
-                    hasSavedKey = aiState.hasSavedKey,
-                    protectHistory = currentHistoryProtection,
-                    onHistoryProtectionChange = currentHistoryProtectionChange,
-                    onRemoveCredentials = aiViewModel::removeCredentials,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.AiSettings>(frame) { _, paddingValues ->
-                val viewModel: AiSettingsViewModel = viewModel(factory = factory)
-                AiSettingsRoute(
-                    viewModel = viewModel,
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.Oracle>(frame) { _, paddingValues ->
-                val viewModel: OracleViewModel = viewModel(factory = factory)
-                OracleRoute(
-                    viewModel = viewModel,
-                    speechRate = speechRate,
-                    autoTtsEnabled = autoTtsEnabled,
-                    modifier = paddingValues.scrollingModifier(),
-                    bottomContentPadding = paddingValues.calculateBottomPadding()
-                )
-            }
-            screen<Routes.OracleHistory>(frame) { entry, paddingValues ->
-                val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
-                OracleHistoryRoute(
-                    viewModel = viewModel,
-                    showClearConfirm = showClearHistoryConfirm,
-                    historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
-                    onHistoryRevealed = { revealedHistoryEntryId = entry.id },
-                    onHistorySessionEnded = {
-                        if (revealedHistoryEntryId == entry.id) revealedHistoryEntryId = null
-                    },
-                    onDismissClearConfirm = { showClearHistoryConfirm = false },
-                    modifier = Modifier.padding(paddingValues)
-                )
-            }
-            screen<Routes.TarotHistory>(frame) { _, _ ->
-                val viewModel: TarotHistoryViewModel = viewModel(factory = factory)
-                TarotHistoryRoute(
-                    viewModel = viewModel,
-                    protectHistory = currentHistoryProtection,
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            screen<Routes.Tarot>(frame) { _, paddingValues ->
-                val viewModel: TarotViewModel = viewModel(factory = factory)
-                TarotRoute(
-                    viewModel = viewModel,
-                    soundEnabled = soundEnabled,
-                    speechRate = speechRate,
-                    autoTtsEnabled = autoTtsEnabled,
-                    modifier = paddingValues.scrollingModifier(),
-                    bottomContentPadding = paddingValues.calculateBottomPadding()
-                )
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize().clipToBounds()) {
+            CompositionLocalProvider(LocalNavigationSharedScope provides this) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.HomeModes,
+                    modifier = Modifier.fillMaxSize().clipToBounds(),
+                    enterTransition = { navigationEnter(isPop = false) },
+                    exitTransition = { navigationExit(isPop = false) },
+                    popEnterTransition = { navigationEnter(isPop = true) },
+                    popExitTransition = { navigationExit(isPop = true) },
+                    predictivePopEnterTransition = { _ -> navigationEnter(isPop = true) },
+                    predictivePopExitTransition = { _ -> navigationExit(isPop = true) }
+                ) {
+                    screen<Routes.HomeRandomize>(frame) { backStackEntry, paddingValues ->
+                        val viewModel: RandomizeViewModel =
+                            viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
+                        HomeRandomizeViewRoute(
+                            viewModel = viewModel,
+                            onNavigateToActive = { itemID ->
+                                val now = AndroidMonotonicClock.nowMillis()
+                                if (navController.currentBackStackEntry?.id == backStackEntry.id &&
+                                    now - lastRandomizeNavTime >= 800L
+                                ) {
+                                    lastRandomizeNavTime = now
+                                    navController.navigate(Routes.Randomize(itemID)) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            },
+                            onEditList = { listId ->
+                                if (navController.currentBackStackEntry?.id == backStackEntry.id) {
+                                    navController.navigate(Routes.ListEdit(listId))
+                                }
+                            },
+                            modifier = paddingValues.scrollingModifier(),
+                            bottomContentPadding = paddingValues.calculateBottomPadding()
+                        )
+                    }
+                    screen<Routes.Randomize>(frame) { backStackEntry, paddingValues ->
+                        val itemID = backStackEntry.toRoute<Routes.Randomize>().itemID
+                        val viewModel: RandomizeViewModel =
+                            viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
+                        RandomizeViewRoute(
+                            itemID = itemID,
+                            viewModel = viewModel,
+                            soundEnabled = soundEnabled,
+                            modifier = paddingValues.viewportWithoutBottom()
+                        )
+                    }
+                    screen<Routes.HomeShuffle>(frame) { entry, paddingValues ->
+                        val viewModel: RandomizeViewModel =
+                            viewModel(factory = factory)
+                        HomeShuffleViewRoute(
+                            viewModel = viewModel,
+                            soundEnabled = soundEnabled,
+                            onEditList = { listId ->
+                                if (navController.currentBackStackEntry?.id == entry.id) {
+                                    navController.navigate(Routes.ListEdit(listId))
+                                }
+                            },
+                            modifier = paddingValues.scrollingModifier(),
+                            bottomContentPadding = paddingValues.calculateBottomPadding()
+                        )
+                    }
+                    screen<Routes.ListCreate>(frame) { entry, paddingValues ->
+                        val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                        ListEditorRoute(
+                            listId = null,
+                            viewModel = viewModel,
+                            onSaved = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                            onDeleted = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                            onDiscarded = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.ListEdit>(frame) { backStackEntry, paddingValues ->
+                        val listId = backStackEntry.toRoute<Routes.ListEdit>().listId
+                        val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                        ListEditorRoute(
+                            listId = listId,
+                            viewModel = viewModel,
+                            onSaved = { if (navController.currentBackStackEntry?.id == backStackEntry.id) navController.popBackStack() },
+                            onDeleted = {
+                                if (navController.currentBackStackEntry?.id == backStackEntry.id &&
+                                    !navController.popBackStack<Routes.Randomize>(inclusive = true)
+                                ) {
+                                    navController.popBackStack()
+                                }
+                            },
+                            onDiscarded = { if (navController.currentBackStackEntry?.id == backStackEntry.id) navController.popBackStack() },
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.HomeFingers>(frame) { _, paddingValues ->
+                        val viewModel: FingersViewModel = viewModel(factory = factory)
+                        FingersRoute(
+                            viewModel = viewModel,
+                            soundEnabled = soundEnabled,
+                            fingersVoiceEnabled = fingersVoiceEnabled,
+                            speechRate = speechRate,
+                            modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
+                        )
+                    }
+                    screen<Routes.HomeModes>(frame) { entry, paddingValues ->
+                        val viewModel: ModesHubViewModel = viewModel(factory = factory)
+                        val stats by viewModel.stats.collectAsStateWithLifecycle()
+                        ModesHubRoute(
+                            stats = stats,
+                            onModeSelected = { selectedMode ->
+                                if (navController.currentBackStackEntry?.id == entry.id) {
+                                    navController.navigate(selectedMode.route(Origin.CATALOG))
+                                }
+                            },
+                            modifier = paddingValues.scrollingModifier(),
+                            bottomContentPadding = paddingValues.calculateBottomPadding()
+                        )
+                    }
+                    screen<Routes.SettingsHub>(frame) { entry, paddingValues ->
+                        val viewModel: SettingsHubViewModel = viewModel(factory = factory)
+                        SettingsHubRoute(
+                            viewModel = viewModel,
+                            soundEnabled = soundEnabled,
+                            onSoundToggle = onSoundToggle,
+                            rouletteResetOnEnter = rouletteResetOnEnter,
+                            onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
+                            onOpenAiSettings = {
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.AiSettings)
+                            },
+                            onOpenAppearance = {
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsAppearance)
+                            },
+                            onOpenPrivacy = {
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsPrivacy)
+                            },
+                            onOpenVoice = {
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsVoice)
+                            },
+                            onOpenNavigation = {
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsNavigation)
+                            },
+                            startupScreen = navigationPreferences.startupScreen,
+                            onSetStartupScreen = onSetStartupScreen,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.SettingsNavigation>(frame) { entry, paddingValues ->
+                        NavigationSettingsScreen(
+                            slots = slots,
+                            onEditSlot = {
+                                if (navController.currentBackStackEntry?.id == entry.id && it in slots.indices) {
+                                    editingPosition = it
+                                }
+                            },
+                            onReset = onResetNavigationShortcuts,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.SettingsVoice>(frame) { _, paddingValues ->
+                        VoiceSettingsScreen(
+                            autoTtsEnabled = autoTtsEnabled,
+                            fingersVoiceEnabled = fingersVoiceEnabled,
+                            onFingersVoiceToggle = onFingersVoiceToggle,
+                            onAutoTtsToggle = onAutoTtsToggle,
+                            speechRate = speechRate,
+                            onSpeechRateChange = onSpeechRateChange,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.SettingsAppearance>(frame) { _, paddingValues ->
+                        AppearanceSettingsScreen(
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.SettingsPrivacy>(frame) { _, paddingValues ->
+                        val aiViewModel: AiSettingsViewModel = viewModel(factory = factory)
+                        val aiState by aiViewModel.state.collectAsStateWithLifecycle()
+                        PrivacySettingsScreen(
+                            hasSavedKey = aiState.hasSavedKey,
+                            protectHistory = currentHistoryProtection,
+                            onHistoryProtectionChange = currentHistoryProtectionChange,
+                            onRemoveCredentials = aiViewModel::removeCredentials,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.AiSettings>(frame) { _, paddingValues ->
+                        val viewModel: AiSettingsViewModel = viewModel(factory = factory)
+                        AiSettingsRoute(
+                            viewModel = viewModel,
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.Oracle>(frame) { _, paddingValues ->
+                        val viewModel: OracleViewModel = viewModel(factory = factory)
+                        OracleRoute(
+                            viewModel = viewModel,
+                            speechRate = speechRate,
+                            autoTtsEnabled = autoTtsEnabled,
+                            modifier = paddingValues.scrollingModifier(),
+                            bottomContentPadding = paddingValues.calculateBottomPadding()
+                        )
+                    }
+                    screen<Routes.OracleHistory>(frame) { entry, paddingValues ->
+                        val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
+                        OracleHistoryRoute(
+                            viewModel = viewModel,
+                            showClearConfirm = showClearHistoryConfirm,
+                            historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
+                            onHistoryRevealed = { revealedHistoryEntryId = entry.id },
+                            onHistorySessionEnded = {
+                                if (revealedHistoryEntryId == entry.id) revealedHistoryEntryId = null
+                            },
+                            onDismissClearConfirm = { showClearHistoryConfirm = false },
+                            modifier = Modifier.padding(paddingValues)
+                        )
+                    }
+                    screen<Routes.TarotHistory>(frame) { entry, _ ->
+                        val viewModel: TarotHistoryViewModel = viewModel(factory = factory)
+                        TarotHistoryRoute(
+                            viewModel = viewModel,
+                            protectHistory = currentHistoryProtection,
+                            onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
+                        )
+                    }
+                    screen<Routes.Tarot>(frame) { _, paddingValues ->
+                        val viewModel: TarotViewModel = viewModel(factory = factory)
+                        TarotRoute(
+                            viewModel = viewModel,
+                            soundEnabled = soundEnabled,
+                            speechRate = speechRate,
+                            autoTtsEnabled = autoTtsEnabled,
+                            modifier = paddingValues.scrollingModifier(),
+                            bottomContentPadding = paddingValues.calculateBottomPadding()
+                        )
+                    }
+                }
             }
         }
     }
@@ -446,21 +504,25 @@ internal fun NavBackStackEntry.catalogMode(): ModeEntry? =
 internal fun NavBackStackEntry.modeOrigin(mode: ModeEntry): Origin =
     toRoute<Routes.Mode>(mode.route(Origin.TAB)::class).origin
 
-private typealias DestinationFrame = @Composable (NavBackStackEntry, @Composable (PaddingValues) -> Unit) -> Unit
+private typealias DestinationFrame = @Composable (
+    NavBackStackEntry, AnimatedVisibilityScope, @Composable (PaddingValues) -> Unit
+) -> Unit
 
 private inline fun <reified T : Any> NavGraphBuilder.screen(
     frame: State<DestinationFrame>,
     crossinline content: @Composable (NavBackStackEntry, PaddingValues) -> Unit
 ) {
     composable<T> { entry ->
-        frame.value(entry) { padding -> content(entry, padding) }
+        CompositionLocalProvider(LocalNavigationSharedDestination provides SharedDestination(entry, this)) {
+            frame.value(entry, this) { padding -> content(entry, padding) }
+        }
     }
 }
 
-private fun NavBackStackEntry.hasDock(slots: List<String?>): Boolean {
-    if (destination.hasRoute<Routes.HomeModes>()) return true
-    val mode = catalogMode() ?: return false
-    return mode.id in slots && modeOrigin(mode) == Origin.TAB
+private fun NavBackStackEntry.dockSelection(slots: List<String?>): String? {
+    if (destination.hasRoute<Routes.HomeModes>()) return ModeCatalog.MODES_ID
+    val mode = catalogMode() ?: return null
+    return mode.id.takeIf { it in slots && modeOrigin(mode) == Origin.TAB }
 }
 
 @Composable

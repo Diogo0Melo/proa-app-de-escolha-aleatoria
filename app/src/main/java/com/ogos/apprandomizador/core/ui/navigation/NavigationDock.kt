@@ -1,32 +1,48 @@
 package com.ogos.apprandomizador.core.ui.navigation
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
+internal data class DockTransition(val selection: String?, val progress: State<Float>)
+
 @Composable
-internal fun NavigationDock(visible: Boolean, content: @Composable () -> Unit) {
-    val progress by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+internal fun AnimatedVisibilityScope.TrackDockTransition(
+    entryId: String,
+    selection: String?,
+    transitions: MutableMap<String, DockTransition>
+) {
+    val progress = transition.animateFloat(
+        transitionSpec = { tween(240, easing = motionEasing) },
         label = "navigationDockVisibility"
-    )
+    ) { state -> if (selection != null && state == EnterExitState.Visible) 1f else 0f }
+    DisposableEffect(entryId, selection, progress, transitions) {
+        transitions[entryId] = DockTransition(selection, progress)
+        onDispose { transitions.remove(entryId) }
+    }
+}
+
+@Composable
+internal fun NavigationDock(interactive: Boolean, progress: () -> Float, content: @Composable () -> Unit) {
     Layout(
         content = content,
-        modifier = if (visible) Modifier else Modifier.clearAndSetSemantics { }
+        modifier = if (interactive) Modifier else Modifier.clearAndSetSemantics { }
     ) { measurables, constraints ->
         val dock = measurables.single().measure(constraints)
         // Keep the measured height even while hidden so each destination owns stable padding.
         layout(dock.width, dock.height) {
-            if (progress > 0f) {
+            val fraction = progress()
+            if (fraction > 0f) {
                 dock.placeRelativeWithLayer(0, 0) {
-                    alpha = progress
-                    translationY = dock.height * 0.25f * (1f - progress)
+                    alpha = fraction
+                    translationY = dock.height * 0.25f * (1f - fraction)
                 }
             }
         }

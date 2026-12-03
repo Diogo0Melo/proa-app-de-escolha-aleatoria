@@ -13,7 +13,7 @@ import androidx.compose.animation.scaleOut
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 
-private val motionEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val motionEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private fun NavBackStackEntry.isPrimaryDestination(): Boolean =
     destination.hasRoute<Routes.HomeModes>() ||
