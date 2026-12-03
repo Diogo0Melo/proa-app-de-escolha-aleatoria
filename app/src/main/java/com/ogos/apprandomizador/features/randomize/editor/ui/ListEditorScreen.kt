@@ -132,7 +132,7 @@ fun ListEditorScreen(
     onDismissDiscard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler {
+    BackHandler(enabled = uiState.hasUnsavedChanges || uiState.isSaving || uiState.isLoading) {
         onDiscardClick()
     }
 

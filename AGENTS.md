@@ -2,6 +2,7 @@
 
 Android nativo: Kotlin, Jetpack Compose, MVVM, Room, DataStore.
 Arquitetura e motivos em [`ARCHITECTURE.md`](ARCHITECTURE.md): consulte só a seção relevante.
+Padrões visuais e de interação em [`DESIGN.md`](DESIGN.md): consulte só a seção relevante em tarefas de UI.
 Se uma regra conflitar com o código existente, **pare e pergunte**.
 
 ## Filosofia de trabalho
@@ -60,6 +61,13 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` (`core/ui/navigation
 - Coloque o código no menor escopo que atende aos consumidores, respeitando as dependências entre feature e subfeature. Entre features, compartilhe componentes visuais genéricos em `core/ui/component/` e contratos ou infraestrutura em `core/`.
 - Mantenha regras de negócio específicas, persistência e decisões de apresentação da feature na camada de origem.
 - A extração necessária para evitar duplicação introduzida pela tarefa faz parte do seu escopo. Não aproveite a oportunidade para refatorar componentes ou consumidores não relacionados.
+
+## Interface e experiência do usuário
+
+- Use os padrões existentes descritos em `DESIGN.md`, preservando a identidade própria de cada modo. Não uniformize telas com responsabilidades diferentes.
+- Reutilize soluções de UI conforme a regra de componentização acima. Não introduza componentes ou regras visuais antecipadamente.
+- Ao implementar um padrão visual aprovado com relevância para outros usos, atualize a seção correspondente de `DESIGN.md`. Não transforme ideias de backlog em padrões implementados.
+- Valide os estados e os temas afetados pela alteração quando possível. Se não houver verificação visual, declare a limitação. Não altere telas não relacionadas para aplicar o guia.
 
 ## Compatibilidade e persistência
 

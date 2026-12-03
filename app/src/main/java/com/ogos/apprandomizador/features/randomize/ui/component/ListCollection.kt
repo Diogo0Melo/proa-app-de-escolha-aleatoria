@@ -57,6 +57,8 @@ import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.format.TimeAgoFormatter
+import com.ogos.apprandomizador.core.ui.navigation.NavigationSharedKey
+import com.ogos.apprandomizador.core.ui.navigation.navigationSharedContainer
 
 private const val MAX_STACK_SLICES = 6
 private const val COLLAPSED_WITH_MORE_SLICES = 5
@@ -103,7 +105,9 @@ fun ListCollection(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .navigationSharedContainer(NavigationSharedKey.ListCard(item.id))
+                    .fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
