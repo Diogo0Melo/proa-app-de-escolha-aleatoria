@@ -23,11 +23,11 @@ class SpinPlannerTest {
             assertEquals("Item $winnerIndex", target.targetItem.name)
             assertEquals(42L, target.listId)
             assertEquals(1L, target.requestId)
-            assertEquals(4.72955E-14f, target.cosmetics.travelUnit, 1.0E-20f)
-            assertEquals(1.6020518E-13f, target.cosmetics.overshootUnit, 1.0E-20f)
-            assertEquals(1.120215E-13f, target.cosmetics.hesitationAmplitudeUnit, 1.0E-20f)
-            assertEquals(7.7826634E-14f, target.cosmetics.hesitationCyclesUnit, 1.0E-20f)
-            assertEquals(8.9928065E-14f, target.cosmetics.durationUnit, 1.0E-20f)
+            assertEquals(0.20830914f, target.cosmetics.travelUnit, 0f)
+            assertEquals(0.7047837f, target.cosmetics.overshootUnit, 0f)
+            assertEquals(0.49270478f, target.cosmetics.hesitationAmplitudeUnit, 0f)
+            assertEquals(0.3424955f, target.cosmetics.hesitationCyclesUnit, 0f)
+            assertEquals(0.3956464f, target.cosmetics.durationUnit, 0f)
             assertEquals(318698951L, target.shuffleSeed)
         }
     }
