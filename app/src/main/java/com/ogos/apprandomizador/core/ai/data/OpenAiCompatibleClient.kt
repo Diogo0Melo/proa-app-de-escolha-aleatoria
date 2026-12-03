@@ -73,7 +73,7 @@ class OpenAiCompatibleClient(
             sendChatRequest(baseUrl, apiKey, model, prompt, maxTokens, includeSystemRole = true)
         } catch (error: LlmHttpException) {
             if (!isUnsupportedSystemRole(error)) throw error
-            logWarning("System role unsupported for model=$model; retrying without system role")
+            logWarning("System role unsupported; retrying without system role")
             sendChatRequest(baseUrl, apiKey, model, prompt, maxTokens, includeSystemRole = false)
         }
         val root = json.parseToJsonElement(responseText).jsonObject
@@ -82,8 +82,7 @@ class OpenAiCompatibleClient(
         val content = firstChoice?.get("message")?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull
             ?.takeIf(String::isNotBlank)
         if (content == null) {
-            val finishReason = firstChoice?.get("finish_reason")?.jsonPrimitive?.contentOrNull
-            logWarning("Unexpected response format (model=$model, finish_reason=$finishReason): ${responseText.take(250)}")
+            logWarning("Unexpected chat completion response format")
             throw LlmResponseFormatException("Formato inesperado do provedor")
         }
         return content
@@ -117,7 +116,7 @@ class OpenAiCompatibleClient(
         val errorObj = root["error"] as? JsonObject ?: return
         val code = errorObj["code"]?.jsonPrimitive?.intOrNull ?: 502
         val message = errorObj["message"]?.jsonPrimitive?.contentOrNull ?: "Erro do provedor"
-        logWarning("Provider returned error object in 200 response (code=$code): ${message.take(250)}")
+        logWarning("Provider returned error object in successful response (code=$code)")
         throw LlmHttpException(code, message.take(300))
     }
 
@@ -137,7 +136,7 @@ class OpenAiCompatibleClient(
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    logWarning("Network failure on $method ${request.url.encodedPath}: ${e.javaClass.simpleName}: ${e.message}")
+                    logWarning("Network failure on $method: ${e.javaClass.simpleName}")
                     continuation.tryResumeWithException(e)?.let(continuation::completeResume)
                 }
 
@@ -145,7 +144,7 @@ class OpenAiCompatibleClient(
                     response.use {
                         val responseText = it.body.string()
                         if (!it.isSuccessful) {
-                            logWarning("HTTP ${it.code} on $method ${it.request.url.encodedPath}: ${responseText.take(300)}")
+                            logWarning("HTTP ${it.code} on $method")
                             continuation.tryResumeWithException(LlmHttpException(it.code, responseText.take(300)))?.let(continuation::completeResume)
                         } else {
                             continuation.tryResume(responseText)?.let(continuation::completeResume)

@@ -43,7 +43,7 @@ internal class EntropyStream(initialKey: ByteArray) {
         for (i in 0 until LONG_BLOCK) {
             v = (v shl 8) or (b[i].toLong() and 0xFFL)
         }
-        return (v ushr DOUBLE_BITS).toDouble() / (1L shl DOUBLE_BITS).toDouble()
+        return (v ushr (Long.SIZE_BITS - DOUBLE_BITS)).toDouble() / (1L shl DOUBLE_BITS).toDouble()
     }
 
     private fun read(n: Int): ByteArray {

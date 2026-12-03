@@ -1,9 +1,12 @@
 package com.ogos.apprandomizador.core.ui.navigation
 
+import androidx.annotation.Keep
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object Routes {
+    // Navigation resolves enum arguments by class name at runtime.
+    @Keep
     enum class Origin { TAB, CATALOG }
 
     sealed interface Mode {
