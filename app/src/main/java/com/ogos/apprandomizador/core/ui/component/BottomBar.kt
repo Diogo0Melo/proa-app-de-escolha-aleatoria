@@ -1,6 +1,7 @@
 package com.ogos.apprandomizador.core.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -31,8 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,6 +87,18 @@ fun BottomBar(
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val modesLabel = stringResource(R.string.modes)
+    val layoutDirection = LocalLayoutDirection.current
+    val rotation = remember { Animatable(0f) }
+    var previousSelectedId by remember { mutableStateOf(selectedId) }
+    LaunchedEffect(selectedId) {
+        val previousSlot = previousSelectedId?.let(slots::indexOf) ?: -1
+        previousSelectedId = selectedId
+        rotation.snapTo(0f)
+        if (selectedId == ModeCatalog.MODES_ID && previousSlot >= 0) {
+            val movingRight = (previousSlot < 2) == (layoutDirection == LayoutDirection.Ltr)
+            rotation.animateTo(if (movingRight) 360f else -360f, tween(300))
+        }
+    }
     val labelHeight = with(density) {
         textMeasurer.measure(modesLabel, style = labelStyle, maxLines = 1, softWrap = false)
             .size.height.toDp()
@@ -166,6 +183,7 @@ fun BottomBar(
             ModesButton(
                 size = centerWidth,
                 selected = selectedId == ModeCatalog.MODES_ID,
+                iconRotation = { rotation.value },
                 onClick = onModesClick,
                 modifier = Modifier.align(Alignment.TopStart).offset(x = centerStart).width(centerWidth)
             )
@@ -315,7 +333,13 @@ private fun ShortcutButton(
 }
 
 @Composable
-private fun ModesButton(size: Dp, selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier) {
+private fun ModesButton(
+    size: Dp,
+    selected: Boolean,
+    iconRotation: () -> Float,
+    onClick: (() -> Unit)?,
+    modifier: Modifier
+) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -386,7 +410,10 @@ private fun ModesButton(size: Dp, selected: Boolean, onClick: (() -> Unit)?, mod
             )
             Icon(
                 painterResource(R.drawable.ic_modes_catalog), null,
-                Modifier.size(26.dp.coerceAtMost(size * 0.48f)), glyphTint
+                Modifier.size(26.dp.coerceAtMost(size * 0.48f)).graphicsLayer {
+                    rotationZ = iconRotation()
+                },
+                glyphTint
             )
         }
         Text(
