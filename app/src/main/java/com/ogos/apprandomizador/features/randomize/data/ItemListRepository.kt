@@ -2,6 +2,7 @@ package com.ogos.apprandomizador.features.randomize.data
 
 import androidx.room.withTransaction
 import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.database.dao.DrawHistoryDao
 import com.ogos.apprandomizador.core.database.dao.ItemDao
@@ -9,12 +10,14 @@ import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.DrawHistoryEntry
 import com.ogos.apprandomizador.core.model.ItemList
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 
 class ItemListRepository(
     private val database: AppDatabase,
     private val itemDao: ItemDao,
     private val drawHistoryDao: DrawHistoryDao,
+    private val appSettings: IAppSettings,
     private val wallClock: WallClock = SystemWallClock
 ) : IRepository {
 
@@ -30,10 +33,20 @@ class ItemListRepository(
 
     override suspend fun delete(item: ItemList) {
         itemDao.deleteItem(item)
+        clearOracleSourceReferences(item.id)
     }
 
     override suspend fun deleteById(id: Long) {
         itemDao.deleteItemById(id)
+        clearOracleSourceReferences(id)
+    }
+
+    private suspend fun clearOracleSourceReferences(id: Long) {
+        try {
+            appSettings.clearOracleSourceReferences(id)
+        } catch (_: IOException) {
+            // O Room já excluiu a roleta. O Oráculo usa a fonte clássica se a referência ficar órfã.
+        }
     }
 
 

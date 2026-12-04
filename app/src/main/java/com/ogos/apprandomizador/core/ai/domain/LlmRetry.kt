@@ -24,12 +24,13 @@ internal suspend fun completeWithLlmRetry(
     key: String,
     prompt: String,
     retryDelaysMillis: List<Long>,
-    onRetry: (Int) -> Unit
+    onRetry: (Int) -> Unit,
+    maxTokens: Int = 1200,
 ): String {
     var attempt = 1
     while (attempt <= retryDelaysMillis.size) {
         try {
-            return client.complete(config.baseUrl, key, config.model, prompt)
+            return client.complete(config.baseUrl, key, config.model, prompt, maxTokens)
         } catch (error: Exception) {
             if (error is CancellationException || !isTransient(error)) throw error
             onRetry(attempt + 1)
@@ -38,5 +39,5 @@ internal suspend fun completeWithLlmRetry(
         }
     }
     // Última tentativa: qualquer erro segue para o chamador.
-    return client.complete(config.baseUrl, key, config.model, prompt)
+    return client.complete(config.baseUrl, key, config.model, prompt, maxTokens)
 }

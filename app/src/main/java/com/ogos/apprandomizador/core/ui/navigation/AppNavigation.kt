@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -308,7 +309,7 @@ fun AppNavigation(
                         )
                     }
                     screen<Routes.ListCreate>(frame) { entry, paddingValues ->
-                        val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                        val viewModel: ListEditorViewModel = viewModel(viewModelStoreOwner = entry, factory = factory)
                         ListEditorRoute(
                             listId = null,
                             viewModel = viewModel,
@@ -320,7 +321,7 @@ fun AppNavigation(
                     }
                     screen<Routes.ListEdit>(frame) { backStackEntry, paddingValues ->
                         val listId = backStackEntry.toRoute<Routes.ListEdit>().listId
-                        val viewModel: ListEditorViewModel = viewModel(factory = factory)
+                        val viewModel: ListEditorViewModel = viewModel(viewModelStoreOwner = backStackEntry, factory = factory)
                         ListEditorRoute(
                             listId = listId,
                             viewModel = viewModel,
@@ -558,7 +559,16 @@ private fun destinationTopBarState(
     } else {
         null
     }
-    return remember(destination, randomizeList, navController, backDispatcher, historyLocked, isTab, entry.id, onClearHistory) {
+    val editor = if (destination.hasRoute<Routes.ListCreate>() || destination.hasRoute<Routes.ListEdit>()) {
+        viewModel<ListEditorViewModel>(viewModelStoreOwner = entry, factory = factory)
+    } else null
+    val editorState = if (editor != null) editor.uiState.collectAsStateWithLifecycle().value else null
+    val editorAiAction = editor?.let { vm ->
+        TopBarAction(Icons.Filled.AutoAwesome, R.string.list_ai_action,
+            enabled = editorState?.let { !it.isLoading && !it.isSaving && !it.notFound && it.aiSheet == null } == true,
+            onClick = vm::openAiSheet)
+    }
+    return remember(destination, randomizeList, navController, backDispatcher, historyLocked, isTab, entry.id, onClearHistory, editorAiAction) {
         val state = when {
             destination.hasRoute<Routes.HomeRandomize>() -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
@@ -668,13 +678,15 @@ private fun destinationTopBarState(
             destination.hasRoute<Routes.ListCreate>() -> TopBarState(
                 titleRes = R.string.list_editor_create_title,
                 showBackButton = true,
-                onBackClick = { backDispatcher?.onBackPressed() }
+                onBackClick = { backDispatcher?.onBackPressed() },
+                actions = listOfNotNull(editorAiAction)
             )
 
             destination.hasRoute<Routes.ListEdit>() -> TopBarState(
                 titleRes = R.string.list_editor_edit_title,
                 showBackButton = true,
-                onBackClick = { backDispatcher?.onBackPressed() }
+                onBackClick = { backDispatcher?.onBackPressed() },
+                actions = listOfNotNull(editorAiAction)
             )
 
             destination.hasRoute<Routes.Randomize>() -> TopBarState(

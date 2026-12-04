@@ -33,6 +33,7 @@ import com.ogos.apprandomizador.features.randomize.editor.ui.ListEditorViewModel
 import com.ogos.apprandomizador.features.oracle.history.domain.IOracleHistoryRepository
 import com.ogos.apprandomizador.features.oracle.history.ui.OracleHistoryViewModel
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
+import com.ogos.apprandomizador.features.randomize.editor.domain.ListAiService
 
 class ViewModelFactory(
     private val repository: IRepository,
@@ -61,7 +62,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(RandomizeViewModel::class.java) ->
                 RandomizeViewModel(repository, entropySource, rouletteSettings) as T
             modelClass.isAssignableFrom(ListEditorViewModel::class.java) ->
-                ListEditorViewModel(repository, entropySource, wallClock) as T
+                ListEditorViewModel(repository, entropySource, wallClock, appSettings, aiSettingsRepository, ListAiService(aiClient, aiSettingsRepository)) as T
             modelClass.isAssignableFrom(FingersViewModel::class.java) ->
                 FingersViewModel(
                     entropySource = entropySource,
@@ -75,7 +76,8 @@ class ViewModelFactory(
                     rouletteSource = repository,
                     oracleRepository = oracleRepository,
                     aiSettingsRepository = aiSettingsRepository,
-                    aiService = oracleAiService
+                    aiService = oracleAiService,
+                    appSettings = appSettings
                 ) as T
             modelClass.isAssignableFrom(TarotViewModel::class.java) ->
                 TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository, fallbackSummary = tarotFallbackSummary) as T
@@ -86,7 +88,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
                 OracleHistoryViewModel(oracleHistoryRepository) as T
             modelClass.isAssignableFrom(SettingsHubViewModel::class.java) ->
-                SettingsHubViewModel(aiSettingsRepository) as T
+                SettingsHubViewModel(aiSettingsRepository, appSettings, repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class")
         }
     }

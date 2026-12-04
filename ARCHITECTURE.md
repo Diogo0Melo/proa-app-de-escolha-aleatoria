@@ -102,6 +102,7 @@ Id e rota permanecem estáveis por padrão; alterações exigem aprovação expl
 | Contrato | Onde | Implementação |
 |---|---|---|
 | `IRepository` / `IRouletteSource` | `core/data` | `features/randomize/data/ItemListRepository` |
+| `IAppSettings` | `core/data` | `core/datastore/DataStoreManager` (inclui estratégia global de cores e fonte inicial do Oráculo) |
 | `IDefaultInitialization` | `core/data` | `features/randomize/data/DefaultInitialize` |
 | `IOracleRepository` | `core/outcome` | `core/outcome/OracleRepository` |
 | `IOracleHistoryRepository` | `features/oracle/history/domain` | `features/oracle/history/data/OracleHistoryRepositoryImpl` |

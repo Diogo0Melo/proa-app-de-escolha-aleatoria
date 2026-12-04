@@ -59,8 +59,8 @@ class OpenAiCompatibleClient(
         chatCompletion(baseUrl, apiKey, model, "Responda apenas: OK", maxTokens = 32)
     }
 
-    override suspend fun complete(baseUrl: String, apiKey: String, model: String, prompt: String): String =
-        chatCompletion(baseUrl, apiKey, model, prompt, maxTokens = 1200)
+    override suspend fun complete(baseUrl: String, apiKey: String, model: String, prompt: String, maxTokens: Int): String =
+        chatCompletion(baseUrl, apiKey, model, prompt, maxTokens = maxTokens)
 
     private suspend fun chatCompletion(
         baseUrl: String,

@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
-import com.ogos.apprandomizador.features.randomize.editor.domain.RandomColorFactory
+import com.ogos.apprandomizador.core.color.AutomaticItemColors
 
 @Composable
 fun ColorPickerDialog(
@@ -43,13 +43,13 @@ fun ColorPickerDialog(
     onDismiss: () -> Unit,
 ) {
     val (initialH, initialS, initialV) = remember(initialColor) {
-        RandomColorFactory.argbToHsv(initialColor)
+        AutomaticItemColors.argbToHsv(initialColor)
     }
     var hue by remember(initialColor) { mutableFloatStateOf(initialH) }
     var saturation by remember(initialColor) { mutableFloatStateOf(initialS) }
     var brightness by remember(initialColor) { mutableFloatStateOf(initialV) }
 
-    val selectedArgb = RandomColorFactory.hsvToArgb(hue, saturation, brightness)
+    val selectedArgb = AutomaticItemColors.hsvToArgb(hue, saturation, brightness)
     val previewTextColor = if (ColorUtils.isLightBase(selectedArgb)) Color.Black else Color.White
 
     AlertDialog(
@@ -115,7 +115,7 @@ private fun SaturationBrightnessBox(
     brightness: Float,
     onChange: (Float, Float) -> Unit,
 ) {
-    val pureHueColor = Color(RandomColorFactory.hsvToArgb(hue, 1f, 1f))
+    val pureHueColor = Color(AutomaticItemColors.hsvToArgb(hue, 1f, 1f))
     Canvas(
         modifier = Modifier
             .fillMaxWidth()

@@ -7,6 +7,7 @@ import com.ogos.apprandomizador.core.ai.domain.AiServicePolicy
 import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.isAiReady
 import com.ogos.apprandomizador.core.data.IRouletteSource
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.entropy.deriveOracleStream
 import com.ogos.apprandomizador.core.entropy.nextIntInRange
@@ -30,6 +31,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class OraclePhase { Idle, Revealing, Recording, Revealed }
@@ -43,6 +46,7 @@ data class OracleUiState(
     val phase: OraclePhase = OraclePhase.Idle,
     val source: OracleSource = OracleSource.CLASSIC,
     val linkedRouletteId: Long? = null,
+    val sourceReady: Boolean = true,
     val sourceNotice: OracleSourceNotice? = null,
     val availableSources: List<ItemList> = emptyList(),
     val answer: RaffleItem? = null,
@@ -59,7 +63,7 @@ data class OracleUiState(
 ) {
     val revealedAnswer: RaffleItem? get() = answer.takeIf { phase == OraclePhase.Revealed }
 
-    val canAsk: Boolean get() = phase == OraclePhase.Idle && source.items.isNotEmpty()
+    val canAsk: Boolean get() = phase == OraclePhase.Idle && sourceReady && source.items.isNotEmpty()
 
     val aiAction: AiAction
         get() = aiActionFor(
@@ -86,14 +90,17 @@ class OracleViewModel(
     private val rouletteSource: IRouletteSource? = null,
     private val oracleRepository: IOracleRepository? = null,
     private val aiSettingsRepository: AiSettingsRepository? = null,
-    private val aiService: IOracleAiService? = null
+    private val aiService: IOracleAiService? = null,
+    private val appSettings: IAppSettings? = null
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(OracleUiState())
+    private val _uiState = MutableStateFlow(OracleUiState(sourceReady = appSettings == null))
     val uiState: StateFlow<OracleUiState> = _uiState.asStateFlow()
 
     private var nextRequestId = 0L
     private var linkJob: Job? = null
     private var aiJob: Job? = null
+    private var sourceInitJob: Job? = null
+    private var latestLinkedList: ItemList? = null
 
     init {
         rouletteSource?.let { source ->
@@ -119,43 +126,67 @@ class OracleViewModel(
         _uiState.value = _uiState.value.copy(question = value.take(AiServicePolicy.MAX_QUESTION_CHARS))
     }
 
-    /**
-     * Vincula uma roleta do usuário como fonte. Só em Idle: trocar a fonte durante a leitura
-     * faria um aprofundamento posterior usar um tema diferente do da pergunta original.
-     */
-    fun onLinkRoulette(id: Long) {
-        val source = rouletteSource ?: return
+    /** Restaura a preferência somente quando não há leitura em andamento. */
+    fun onEnter() {
+        val settings = appSettings ?: return
         if (_uiState.value.phase != OraclePhase.Idle) return
+        sourceInitJob?.cancel()
         linkJob?.cancel()
+        _uiState.value = _uiState.value.copy(sourceReady = false)
+        sourceInitJob = viewModelScope.launch {
+            val id = settings.oracleSourcePreference.first().initialId
+            if (id == null) useClassic() else linkRoulette(id)
+        }
+    }
+
+    /** Só vincula uma fonte em Idle para preservar o contexto da leitura. */
+    fun onLinkRoulette(id: Long) {
+        if (_uiState.value.phase != OraclePhase.Idle || !_uiState.value.sourceReady) return
+        linkRoulette(id)
+        viewModelScope.launch { appSettings?.saveLastOracleSource(id) }
+    }
+
+    private fun linkRoulette(id: Long) {
+        val source = rouletteSource ?: run { useClassic(); return }
+        linkJob?.cancel()
+        _uiState.value = _uiState.value.copy(sourceReady = false)
         linkJob = viewModelScope.launch {
             source.getItemFlow(id).collect { list ->
-                val current = _uiState.value
-                _uiState.value = if (list == null) {
-                    current.copy(
-                        source = OracleSource.CLASSIC,
-                        linkedRouletteId = null,
-                        sourceNotice = OracleSourceNotice.RouletteRemoved
-                    )
-                } else {
-                    current.copy(source = list.asOracleSource(), linkedRouletteId = id, sourceNotice = null)
-                }
+                latestLinkedList = list
+                if (_uiState.value.phase == OraclePhase.Idle) applyLinkedList(list)
             }
         }
     }
 
+    private fun applyLinkedList(list: ItemList?) {
+        _uiState.value = _uiState.value.copy(
+            source = list?.asOracleSource() ?: OracleSource.CLASSIC,
+            linkedRouletteId = list?.id,
+            sourceNotice = if (list == null) OracleSourceNotice.RouletteRemoved else null,
+            sourceReady = true,
+        )
+    }
+
     fun onUseClassic() {
-        if (_uiState.value.phase != OraclePhase.Idle) return
+        if (_uiState.value.phase != OraclePhase.Idle || !_uiState.value.sourceReady) return
+        useClassic()
+        viewModelScope.launch { appSettings?.saveLastOracleSource(null) }
+    }
+
+    private fun useClassic() {
         linkJob?.cancel()
+        latestLinkedList = null
         _uiState.value = _uiState.value.copy(
             source = OracleSource.CLASSIC,
             linkedRouletteId = null,
-            sourceNotice = null
+            sourceNotice = null,
+            sourceReady = true,
         )
     }
 
     fun onAsk() {
         val current = _uiState.value
-        if (current.phase != OraclePhase.Idle || current.source.items.isEmpty()) return
+        if (!current.canAsk) return
         aiJob?.cancel()
         val requestId = ++nextRequestId
         val stream = deriveOracleStream(entropySource.nextSeed(), requestId)
@@ -275,6 +306,7 @@ class OracleViewModel(
             aiError = null,
             aiCancelled = false
         )
+        if (current.linkedRouletteId != null) applyLinkedList(latestLinkedList)
     }
 
     /** Grava a leitura no uso já salvo. Falha aqui não apaga a leitura que a tela já mostra. */

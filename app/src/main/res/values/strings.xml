@@ -119,7 +119,7 @@
     <string name="oracle_synchronizing">Sintonizando sua intenção…</string>
     <string name="oracle_source_label">Fonte</string>
     <string name="oracle_source_classic">Sim ou Não</string>
-    <string name="oracle_source_classic_hint">Seis respostas: do definitivamente sim ao absolutamente não.</string>
+    <string name="oracle_source_classic_hint">Duas respostas com chances iguais: Sim e Não.</string>
     <string name="oracle_source_title">Escolha a fonte da resposta</string>
     <string name="oracle_source_items">%1$d itens</string>
     <string name="oracle_source_empty">A roleta está vazia. Adicione itens para perguntar com ela.</string>
@@ -170,7 +170,7 @@
     <!-- Configurações -->
     <string name="settings_title">Configurações</string>
     <string name="settings_subtitle">Personalize preferências, chaves de IA e dados do app</string>
-    <string name="settings_symbolic_readings">Oráculo e Tarô exploram perguntas por meio de sorteios e interpretações simbólicas. As leituras não substituem orientação profissional.</string>
+    <!--<string name="settings_symbolic_readings">Oráculo e Tarô exploram perguntas por meio de sorteios e interpretações simbólicas. As leituras não substituem orientação profissional.</string>-->
     <string name="settings_group_smart">Recursos inteligentes</string>
     <string name="settings_group_experience">Experiência e feedback</string>
     <string name="settings_group_security">Segurança e privacidade</string>
@@ -196,7 +196,7 @@
     <string name="settings_privacy_key_saved">Chave salva e criptografada</string>
     <string name="settings_privacy_key_empty">Nenhuma chave salva</string>
     <string name="settings_privacy_how_it_works">Como seus dados são tratados</string>
-    <string name="settings_privacy_description">A chave de API é criptografada com AES-GCM no Android Keystore e excluída de backups automáticos. Ao testar a conexão ou aprofundar uma leitura, a chave e os dados da consulta (pergunta, resultado sorteado e contexto) são enviados diretamente por HTTPS ao provedor configurado. Sem configuração e consentimento, o app opera totalmente offline.</string>
+    <string name="settings_privacy_description">A chave de API é criptografada com AES-GCM no Android Keystore e excluída de backups automáticos. Ao testar a conexão ou aprofundar uma leitura, a chave e os dados da consulta (pergunta, resultado sorteado e contexto) são enviados diretamente por HTTPS ao provedor configurado. Ao gerar roletas com IA, a descrição e os dados do editor também são enviados ao provedor, incluindo as cores quando solicitado. Sem configuração e consentimento, o app opera totalmente offline.</string>
     <string name="settings_privacy_remove_credentials">Remover credenciais de IA</string>
     <string name="ai_remove_confirm_title">Remover configuração?</string>
     <string name="ai_remove_confirm_message">A URL, o modelo e a chave criptografada serão removidos deste aparelho.</string>
@@ -240,9 +240,9 @@
     <string name="tarot_reading_fallback_summary">A tiragem foi concluída. Não foi possível montar a interpretação automática.</string>
 
     <!-- Configurações de IA -->
-    <string name="ai_consent_title">Privacidade da leitura por IA</string>
+    <string name="ai_consent_title">Privacidade da IA</string>
     <string name="ai_consent_default_provider">o provedor informado</string>
-    <string name="ai_consent_message">Ao testar, a chave e o model ID serão enviados para %1$s. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. A chave é enviada diretamente por HTTPS. A leitura da IA do Oráculo fica salva no histórico deste aparelho; a do Tarô não é salva. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?</string>
+    <string name="ai_consent_message">Ao testar, a chave e o model ID serão enviados para %1$s. Ao aprofundar, também serão enviados a pergunta (se houver), o resultado sorteado e as informações da tiragem ou da roleta usada. Ao gerar uma roleta, são enviados a descrição e os dados atuais do editor, com cores quando solicitado. A chave é enviada diretamente por HTTPS. A leitura da IA do Oráculo fica salva no histórico deste aparelho; a do Tarô não é salva. O provedor pode aplicar sua própria política de retenção. Deseja permitir esses envios?</string>
     <string name="ai_consent_accept">Aceitar e testar</string>
     <string name="ai_consent_decline">Agora não</string>
     <string name="ai_settings_title">Leitura por IA · BYOK</string>
@@ -270,7 +270,7 @@
     <string name="ai_save">Salvar</string>
     <string name="ai_remove_credentials">Remover chave e configuração</string>
     <string name="ai_section_privacy">Privacidade</string>
-    <string name="ai_privacy_body">Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.</string>
+    <string name="ai_privacy_body">Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. A geração de roletas envia a descrição e os dados do editor, com cores quando solicitado. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.</string>
     <string name="ai_msg_consent_required">Aceite o envio de dados para testar a conexão.</string>
     <string name="ai_msg_api_key_required">Informe a chave da API.</string>
     <string name="ai_msg_model_id_required">Informe o model ID para testar este provedor.</string>
@@ -306,6 +306,7 @@
     <string name="list_editor_discard_message">Você tem alterações não salvas. Deseja sair sem salvar?</string>
     <string name="list_editor_discard_confirm">Descartar</string>
     <string name="list_editor_delete_title">Excluir lista?</string>
+    <string name="list_editor_delete_error">Não foi possível excluir a roleta. Tente novamente.</string>
     <string name="list_editor_delete_message">Esta lista e todo o seu histórico de sorteios serão apagados permanentemente.</string>
     <string name="list_editor_error_title_empty">Informe o tema da lista.</string>
     <string name="list_editor_error_title_too_long">Máximo de 30 caracteres.</string>
@@ -381,4 +382,48 @@
         <item>dois</item>
         <item>três</item>
     </string-array>
+    <string name="settings_group_modes">Modos e roletas</string>
+    <string name="settings_item_colors">Cores automáticas dos itens</string>
+    <string name="item_colors_hint">Escolha como as cores dos novos itens serão sugeridas. As cores já atribuídas permanecem iguais.</string>
+    <string name="item_color_random">Aleatória</string>
+    <string name="item_color_shades">Tonalidades</string>
+    <string name="item_color_multicolor">Multicolorida</string>
+    <string name="item_color_spectrum">Espectro</string>
+    <string name="item_color_pastel">Pastel</string>
+    <string name="item_color_random_desc">Cores vivas, sem uma sequência fixa.</string>
+    <string name="item_color_shades_desc">Três tons por família, do intenso ao claro.</string>
+    <string name="item_color_multicolor_desc">Alterna famílias e evita cores repetidas enquanto houver alternativas.</string>
+    <string name="item_color_spectrum_desc">Transição cromática em sequência. Padrão do aplicativo.</string>
+    <string name="item_color_pastel_desc">Sequência de cores suaves e luminosas.</string>
+    <string name="settings_oracle_initial_source">Fonte inicial do Oráculo</string>
+    <string name="oracle_initial_hint">Escolha a fonte utilizada ao abrir o Oráculo. A troca manual continua disponível.</string>
+    <string name="oracle_initial_classic">Fonte clássica</string>
+    <string name="oracle_initial_classic_desc">Sempre iniciar com Sim ou Não.</string>
+    <string name="oracle_initial_last">Última fonte selecionada</string>
+    <string name="oracle_initial_last_desc">Restaurar a fonte escolhida mais recentemente.</string>
+    <string name="oracle_initial_custom">Fonte personalizada</string>
+    <string name="oracle_initial_no_lists">Crie uma roleta para defini-la como fonte personalizada.</string>
+    <string name="list_ai_action">Gerar com IA</string>
+    <string name="list_ai_review_title">Revisar roleta</string>
+    <string name="list_ai_create_hint">Descreva a roleta que deseja criar. Revise a proposta antes de salvar.</string>
+    <string name="list_ai_edit_hint">Descreva as alterações desejadas. A IA recebe o conteúdo atual do editor e propõe uma lista completa.</string>
+    <string name="list_ai_description">Descrição</string>
+    <string name="list_ai_placeholder">Ex.: Crie uma roleta de destinos de viagem com 10 opções.</string>
+    <string name="list_ai_counter">%1$d/%2$d</string>
+    <string name="list_ai_colors">Gerar cores com IA</string>
+    <string name="list_ai_colors_on">A IA pode sugerir cores individuais. Cores ausentes ou inválidas usam a estratégia automática.</string>
+    <string name="list_ai_colors_off">Itens mantidos preservam suas cores. Novos itens usam a estratégia automática.</string>
+    <string name="list_ai_data_hint">A descrição e os dados do editor serão enviados ao provedor de IA configurado.</string>
+    <string name="list_ai_invalid">A proposta não respeita as regras do editor. Confira a descrição ou tente gerar novamente.</string>
+    <string name="list_ai_unavailable">Configure e ative a IA e autorize o envio ao provedor nas configurações.</string>
+    <string name="list_ai_loading">Gerando proposta… Tentativa %1$d</string>
+    <string name="list_ai_generate">Gerar proposta</string>
+    <string name="list_ai_preview_hint">%1$d itens. Aplicar substitui o conteúdo do editor; nada será salvo automaticamente.</string>
+    <string name="list_ai_color_fallback">%1$d itens sem cor válida da IA utilizam cores do aplicativo.</string>
+    <string name="list_ai_disabled_item">Desativado</string>
+    <string name="list_ai_quantity">×%1$d</string>
+    <string name="list_ai_apply">Aplicar ao editor</string>
+    <string name="list_ai_edit_description">Editar descrição</string>
+    <string name="list_ai_discard">Descartar proposta</string>
+    <string name="oracle_source_loading">Carregando fonte…</string>
 </resources>

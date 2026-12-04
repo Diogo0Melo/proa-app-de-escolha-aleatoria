@@ -1,15 +1,20 @@
 package com.ogos.apprandomizador.features.randomize.editor.ui
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.features.randomize.editor.domain.EditorRow
 import com.ogos.apprandomizador.features.randomize.editor.domain.ListValidator
-import com.ogos.apprandomizador.features.randomize.editor.domain.RandomColorFactory
+import com.ogos.apprandomizador.features.randomize.editor.domain.ListAiProposalCodec
+import com.ogos.apprandomizador.features.randomize.editor.domain.ListAiResult
+import com.ogos.apprandomizador.features.randomize.editor.domain.ListProposalGenerator
+import com.ogos.apprandomizador.features.randomize.editor.domain.resolve
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -19,49 +24,83 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
+import com.ogos.apprandomizador.core.ai.domain.isAiReady
+import com.ogos.apprandomizador.core.color.AutomaticItemColors
+import com.ogos.apprandomizador.core.color.ItemColorStrategy
 
 class ListEditorViewModel(
     private val repository: IRepository,
     entropySource: EntropySource,
     private val wallClock: WallClock,
+    private val appSettings: IAppSettings,
+    aiSettings: AiSettingsRepository,
+    private val aiService: ListProposalGenerator,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-    private val colorFactory = RandomColorFactory(entropySource)
+    private val colorFactory = AutomaticItemColors(entropySource)
+    private var aiJob: Job? = null
+    private var initJob: Job? = null
+    private var strategy = ItemColorStrategy.SPECTRUM
     private var nextRowKey = 1L
     private var initializedKey: String? = null
     private var originalList: ItemList? = null
     private var originalTopic: String = ""
     private var originalItems: List<RaffleItem> = emptyList()
 
-    private val _uiState = MutableStateFlow(ListEditorUiState())
+    private val _uiState = MutableStateFlow(ListEditorUiState(isLoading = true))
     val uiState: StateFlow<ListEditorUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ListEditorEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    init {
+        viewModelScope.launch {
+            aiSettings.settings.collect { settings ->
+                val ready = settings.isAiReady()
+                _uiState.update { it.copy(aiReady = ready) }
+                if (!ready && _uiState.value.aiSheet?.loading == true) {
+                    cancelAiGeneration()
+                    updateAiSheet { it.copy(error = ListAiError.UNAVAILABLE) }
+                }
+            }
+        }
+    }
+
     fun initForCreate() {
         if (initializedKey == "create") return
         initializedKey = "create"
+        colorFactory.resetSequence()
         originalList = null
         originalTopic = ""
         originalItems = emptyList()
-        val initialRows = listOf(createEmptyRow())
-        _uiState.value = ListEditorUiState(
-            isEditMode = false,
-            isLoading = false,
-            rows = initialRows,
-        )
+        closeAiSheet()
+        initJob?.cancel()
+        _uiState.value = ListEditorUiState(isLoading = true, aiReady = _uiState.value.aiReady)
+        initJob = viewModelScope.launch {
+            strategy = appSettings.itemColorStrategy.first()
+            _uiState.update { it.copy(isLoading = false, rows = listOf(createEmptyRow(emptyList()))) }
+            appSettings.itemColorStrategy.collect { strategy = it }
+        }
     }
 
     fun initForEdit(listId: Long) {
         val key = "edit:$listId"
         if (initializedKey == key) return
         initializedKey = key
-        _uiState.value = ListEditorUiState(isEditMode = true, isLoading = true)
-        viewModelScope.launch {
+        colorFactory.resetSequence()
+        closeAiSheet()
+        initJob?.cancel()
+        _uiState.value = ListEditorUiState(isEditMode = true, isLoading = true, aiReady = _uiState.value.aiReady)
+        initJob = viewModelScope.launch {
+            strategy = appSettings.itemColorStrategy.first()
             val loaded = withContext(ioDispatcher) {
                 repository.getItemFlow(listId).firstOrNull()
             }
@@ -70,6 +109,7 @@ class ListEditorViewModel(
                     isEditMode = true,
                     isLoading = false,
                     notFound = true,
+                    aiReady = _uiState.value.aiReady,
                 )
                 return@launch
             }
@@ -88,14 +128,80 @@ class ListEditorViewModel(
                     enabled = item.enabled,
                 )
             }
-            val normalized = ListValidator.normalizeRows(mappedRows) { createEmptyRow() }
+            val normalized = ListValidator.normalizeRows(mappedRows) { createEmptyRow(mappedRows) }
             _uiState.value = ListEditorUiState(
                 isEditMode = true,
                 isLoading = false,
                 topic = loaded.topic,
                 rows = normalized,
+                aiReady = _uiState.value.aiReady,
             )
+            appSettings.itemColorStrategy.collect { strategy = it }
         }
+    }
+
+    fun openAiSheet() {
+        val current = _uiState.value
+        if (current.isLoading || current.isSaving || current.notFound || current.aiSheet != null || current.showDeleteDialog || current.showDiscardDialog || current.pendingRemoveRowKey != null || current.colorPickerRowKey != null) return
+        _uiState.update { it.copy(aiSheet = ListAiSheetState()) }
+    }
+
+    fun closeAiSheet() {
+        aiJob?.cancel()
+        _uiState.update { it.copy(aiSheet = null) }
+    }
+
+    fun changeAiDescription(value: String) {
+        updateAiSheet { if (it.loading) it else it.copy(description = value.takeWithoutSplittingSurrogate(ListAiProposalCodec.MAX_DESCRIPTION_LENGTH), preview = null, error = null, providerError = null) }
+    }
+
+    fun changeAiColors(enabled: Boolean) {
+        updateAiSheet { if (it.loading) it else it.copy(generateColors = enabled, preview = null, error = null, providerError = null) }
+    }
+
+    fun editAiDescription() {
+        updateAiSheet { it.copy(preview = null, error = null, providerError = null) }
+    }
+
+    fun cancelAiGeneration() {
+        aiJob?.cancel()
+        updateAiSheet { it.copy(loading = false, attempt = 1) }
+    }
+
+    fun generateAiProposal() {
+        val current = _uiState.value
+        val sheet = current.aiSheet ?: return
+        if (sheet.loading || sheet.description.isBlank() || !current.aiReady) return
+        updateAiSheet { it.copy(loading = true, preview = null, error = null, providerError = null, attempt = 1) }
+        aiJob = viewModelScope.launch {
+            val result = aiService.generate(sheet.description.trim(), current.topic, current.rows, sheet.generateColors) { attempt ->
+                updateAiSheet { it.copy(attempt = attempt) }
+            }
+            coroutineContext.ensureActive()
+            when (result) {
+                is ListAiResult.Success -> {
+                    val preview = result.proposal.resolve(current.rows, sheet.generateColors, strategy, colorFactory)
+                    updateAiSheet { it.copy(loading = false, preview = preview, error = if (preview == null) ListAiError.INVALID else null) }
+                }
+                is ListAiResult.Failure -> updateAiSheet { it.copy(loading = false, providerError = result.message) }
+                ListAiResult.Invalid -> updateAiSheet { it.copy(loading = false, error = ListAiError.INVALID) }
+                ListAiResult.Unavailable -> updateAiSheet { it.copy(loading = false, error = ListAiError.UNAVAILABLE) }
+            }
+        }
+    }
+
+    fun applyAiProposal() {
+        val preview = _uiState.value.aiSheet?.preview ?: return
+        val proposedRows = preview.rows.map { row ->
+            if (row.key < 0) row.copy(key = nextRowKey++) else row
+        }
+        val rows = proposedRows + createEmptyRow(proposedRows)
+        updateDraft(topic = preview.topic, rows = rows)
+        closeAiSheet()
+    }
+
+    private fun updateAiSheet(transform: (ListAiSheetState) -> ListAiSheetState) {
+        _uiState.update { state -> state.copy(aiSheet = state.aiSheet?.let(transform)) }
     }
 
     fun onTopicChange(newTopic: String) {
@@ -115,14 +221,14 @@ class ListEditorViewModel(
                 row.copy(name = capped)
             }
         }
-        val normalized = ListValidator.normalizeRows(updatedRows) { createEmptyRow() }
+        val normalized = ListValidator.normalizeRows(updatedRows) { createEmptyRow(updatedRows) }
         updateDraft(rows = normalized)
     }
 
-    fun onIncrementQuantity(rowKey: Long) {
+    fun onIncrementQuantity(rowKey: Long, step: Int) {
         val updatedRows = _uiState.value.rows.map { row ->
             if (row.key == rowKey && !row.isEmpty && row.quantity < ListValidator.MAX_QUANTITY) {
-                row.copy(quantity = row.quantity + 1)
+                row.copy(quantity = (row.quantity + step).coerceAtMost(ListValidator.MAX_QUANTITY))
             } else {
                 row
             }
@@ -130,15 +236,19 @@ class ListEditorViewModel(
         updateDraft(rows = updatedRows)
     }
 
-    fun onDecrementQuantity(rowKey: Long) {
+    fun onDecrementQuantity(rowKey: Long, step: Int) {
         val target = _uiState.value.rows.find { it.key == rowKey } ?: return
         if (target.isEmpty) return
         if (target.quantity <= ListValidator.MIN_QUANTITY) {
-            _uiState.update { it.copy(pendingRemoveRowKey = rowKey) }
+            if (step == 1) _uiState.update { it.copy(pendingRemoveRowKey = rowKey) }
             return
         }
         val updatedRows = _uiState.value.rows.map { row ->
-            if (row.key == rowKey) row.copy(quantity = row.quantity - 1) else row
+            if (row.key == rowKey) {
+                row.copy(quantity = (row.quantity - step).coerceAtLeast(ListValidator.MIN_QUANTITY))
+            } else {
+                row
+            }
         }
         updateDraft(rows = updatedRows)
     }
@@ -146,7 +256,7 @@ class ListEditorViewModel(
     fun onConfirmRemoveRow() {
         val key = _uiState.value.pendingRemoveRowKey ?: return
         val remaining = _uiState.value.rows.filterNot { it.key == key }
-        val normalized = ListValidator.normalizeRows(remaining) { createEmptyRow() }
+        val normalized = ListValidator.normalizeRows(remaining) { createEmptyRow(remaining) }
         _uiState.update { it.copy(pendingRemoveRowKey = null) }
         updateDraft(rows = normalized)
     }
@@ -237,13 +347,18 @@ class ListEditorViewModel(
 
     fun onConfirmDelete() {
         val existing = originalList ?: return
+        if (_uiState.value.isSaving) return
         _uiState.update { it.copy(showDeleteDialog = false, isSaving = true) }
         viewModelScope.launch {
-            withContext(ioDispatcher) {
-                repository.deleteById(existing.id)
+            val event = try {
+                withContext(ioDispatcher) { repository.deleteById(existing.id) }
+                ListEditorEvent.Deleted
+            } catch (_: SQLiteException) {
+                ListEditorEvent.DeleteFailed
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
             }
-            _uiState.update { it.copy(isSaving = false) }
-            _events.send(ListEditorEvent.Deleted)
+            _events.send(event)
         }
     }
 
@@ -294,9 +409,9 @@ class ListEditorViewModel(
         }
     }
 
-    private fun createEmptyRow(): EditorRow = EditorRow(
+    private fun createEmptyRow(rows: List<EditorRow>): EditorRow = EditorRow(
         key = nextRowKey++,
-        color = colorFactory.nextColor(),
+        color = colorFactory.nextColor(strategy, rows.filterNot { it.isEmpty }.map { it.color }),
     )
 
     private fun String.takeWithoutSplittingSurrogate(maxChars: Int): String {

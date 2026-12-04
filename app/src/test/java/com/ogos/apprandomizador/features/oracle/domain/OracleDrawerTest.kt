@@ -17,14 +17,14 @@ class OracleDrawerTest {
         assertEquals(first, second)
     }
 
-    @Test fun `as seis respostas saem com distribuicao uniforme`() {
+    @Test fun `as duas respostas saem com distribuicao uniforme`() {
         val counts = mutableMapOf<String, Int>()
         repeat(6_000) { index ->
             val name = OracleDrawer.draw(items, deriveOracleStream(seed(index), 1)).name
             counts[name] = (counts[name] ?: 0) + 1
         }
         assertEquals(items.size, counts.size)
-        counts.values.forEach { assertTrue("contagem fora do esperado: $it", it in 800..1_200) }
+        counts.values.forEach { assertTrue("contagem fora do esperado: $it", it in 2_800..3_200) }
     }
 
     @Test fun `rejeita fonte vazia`() {
@@ -33,8 +33,8 @@ class OracleDrawerTest {
         }
     }
 
-    @Test fun `seis respostas padrao com nomes unicos`() {
-        assertEquals(6, items.size)
-        assertEquals(6, items.map { it.name }.distinct().size)
+    @Test fun `duas respostas padrao com nomes unicos`() {
+        assertEquals(2, items.size)
+        assertEquals(setOf("SIM", "NÃO"), items.map { it.name }.toSet())
     }
 }

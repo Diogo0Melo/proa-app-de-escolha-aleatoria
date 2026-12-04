@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.features.randomize.editor.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -71,11 +73,13 @@ fun ListEditorRoute(
         }
     }
 
-    LaunchedEffect(viewModel) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
         viewModel.events.collect { event ->
             when (event) {
                 ListEditorEvent.Saved -> onSaved()
                 ListEditorEvent.Deleted -> onDeleted()
+                ListEditorEvent.DeleteFailed -> Toast.makeText(context, R.string.list_editor_delete_error, Toast.LENGTH_SHORT).show()
                 ListEditorEvent.Discarded -> onDiscarded()
             }
         }
@@ -87,6 +91,21 @@ fun ListEditorRoute(
         if (uiState.notFound) {
             onDiscarded()
         }
+    }
+
+    uiState.aiSheet?.let { sheet ->
+        ListAiSheet(
+            state = sheet,
+            aiReady = uiState.aiReady,
+            hasCurrentItems = uiState.topic.isNotBlank() || uiState.rows.any { !it.isEmpty },
+            onDescriptionChange = viewModel::changeAiDescription,
+            onColorsChange = viewModel::changeAiColors,
+            onGenerate = viewModel::generateAiProposal,
+            onApply = viewModel::applyAiProposal,
+            onEditDescription = viewModel::editAiDescription,
+            onCancel = viewModel::cancelAiGeneration,
+            onDismiss = viewModel::closeAiSheet,
+        )
     }
 
     ListEditorScreen(
@@ -116,8 +135,8 @@ fun ListEditorScreen(
     uiState: ListEditorUiState,
     onTopicChange: (String) -> Unit,
     onItemNameChange: (Long, String) -> Unit,
-    onIncrementQuantity: (Long) -> Unit,
-    onDecrementQuantity: (Long) -> Unit,
+    onIncrementQuantity: (Long, Int) -> Unit,
+    onDecrementQuantity: (Long, Int) -> Unit,
     onOpenColorPicker: (Long) -> Unit,
     onDismissColorPicker: () -> Unit,
     onColorSelected: (Long, Long) -> Unit,
@@ -300,8 +319,8 @@ fun ListEditorScreen(
                     error = rowError,
                     onNameChange = { onItemNameChange(row.key, it) },
                     onColorClick = { onOpenColorPicker(row.key) },
-                    onIncrement = { onIncrementQuantity(row.key) },
-                    onDecrement = { onDecrementQuantity(row.key) },
+                    onIncrement = { step -> onIncrementQuantity(row.key, step) },
+                    onDecrement = { step -> onDecrementQuantity(row.key, step) },
                     onNext = { advanceToRow(index + 1) },
                     nameModifier = if (shouldFocus) Modifier.focusRequester(nextFieldFocus) else Modifier,
                 )

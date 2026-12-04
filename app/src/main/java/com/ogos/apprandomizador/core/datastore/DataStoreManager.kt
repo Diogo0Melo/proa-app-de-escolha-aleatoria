@@ -5,10 +5,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IRouletteSettings
 import com.ogos.apprandomizador.core.data.NavigationPreferences
+import com.ogos.apprandomizador.core.data.OracleInitialSource
+import com.ogos.apprandomizador.core.data.OracleSourcePreference
 import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,6 +21,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import com.ogos.apprandomizador.core.color.ItemColorStrategy
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
@@ -25,6 +29,10 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
     private val dataStore = context.dataStore
 
     companion object {
+        private val ITEM_COLOR_STRATEGY = stringPreferencesKey("item_color_strategy")
+        private val ORACLE_INITIAL_SOURCE = stringPreferencesKey("oracle_initial_source")
+        private val ORACLE_CUSTOM_SOURCE = longPreferencesKey("oracle_custom_source")
+        private val ORACLE_LAST_SOURCE = longPreferencesKey("oracle_last_source")
         private val NAVIGATION_SHORTCUTS = stringPreferencesKey("navigation_shortcuts")
         private val STARTUP_SCREEN = stringPreferencesKey("startup_screen")
         private val DEFAULT_SHORTCUTS = listOf("draw", "shuffle", "fingers", null)
@@ -55,6 +63,44 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
                     else -> return DEFAULT_SHORTCUTS
                 }
             }
+        }
+    }
+
+    override val itemColorStrategy = dataStore.data.map { preferences ->
+        ItemColorStrategy.entries.firstOrNull { it.name == preferences[ITEM_COLOR_STRATEGY] }
+            ?: ItemColorStrategy.SPECTRUM
+    }
+
+    override suspend fun saveItemColorStrategy(strategy: ItemColorStrategy) {
+        dataStore.edit { it[ITEM_COLOR_STRATEGY] = strategy.name }
+    }
+
+    override val oracleSourcePreference = dataStore.data.map { preferences ->
+        OracleSourcePreference(
+            mode = OracleInitialSource.entries.firstOrNull { it.name == preferences[ORACLE_INITIAL_SOURCE] }
+                ?: OracleInitialSource.CLASSIC,
+            customId = preferences[ORACLE_CUSTOM_SOURCE],
+            lastId = preferences[ORACLE_LAST_SOURCE],
+        )
+    }
+
+    override suspend fun saveOracleInitialSource(mode: OracleInitialSource, customId: Long?) {
+        dataStore.edit {
+            it[ORACLE_INITIAL_SOURCE] = mode.name
+            if (mode == OracleInitialSource.CUSTOM && customId != null) it[ORACLE_CUSTOM_SOURCE] = customId
+        }
+    }
+
+    override suspend fun saveLastOracleSource(id: Long?) {
+        dataStore.edit {
+            if (id == null) it.remove(ORACLE_LAST_SOURCE) else it[ORACLE_LAST_SOURCE] = id
+        }
+    }
+
+    override suspend fun clearOracleSourceReferences(id: Long) {
+        dataStore.edit {
+            if (it[ORACLE_CUSTOM_SOURCE] == id) it.remove(ORACLE_CUSTOM_SOURCE)
+            if (it[ORACLE_LAST_SOURCE] == id) it.remove(ORACLE_LAST_SOURCE)
         }
     }
 
