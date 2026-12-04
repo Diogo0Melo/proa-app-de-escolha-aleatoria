@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -77,13 +89,15 @@ import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
 import com.ogos.apprandomizador.core.ui.navigation.ModeEntry
 
 @Composable
-fun BottomBar(
+internal fun BottomBar(
     slots: List<String?>,
     selectedId: String?,
     onEditSlot: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onModeClick: ((String) -> Unit)? = null,
-    onModesClick: (() -> Unit)? = null
+    onModesClick: (() -> Unit)? = null,
+    modesGesture: ModesGesture? = null,
+    onModesPositioned: (Offset) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
@@ -187,6 +201,8 @@ fun BottomBar(
                 selected = selectedId == ModeCatalog.MODES_ID,
                 iconRotation = { rotation.value },
                 onClick = onModesClick,
+                gesture = modesGesture,
+                onPositioned = onModesPositioned,
                 modifier = Modifier.align(Alignment.TopStart).offset(x = centerStart).width(centerWidth)
             )
         }
@@ -359,12 +375,16 @@ private fun ModesButton(
     selected: Boolean,
     iconRotation: () -> Float,
     onClick: (() -> Unit)?,
+    gesture: ModesGesture?,
+    onPositioned: (Offset) -> Unit,
     modifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(if (pressed) 80 else 160), label = "modesPress")
+    var gesturePressed by remember { mutableStateOf(false) }
+    val isPressed = pressed || gesturePressed
+    val scale by animateFloatAsState(if (isPressed) 0.94f else 1f, tween(if (isPressed) 80 else 160), label = "modesPress")
     val elevation by animateDpAsState(if (selected) 7.dp else 3.dp, tween(200), label = "modesElevation")
     val labelColor by animateColorAsState(
         if (selected) colors.secondary else colors.onSurfaceVariant, tween(200), label = "modesLabel"
@@ -393,12 +413,55 @@ private fun ModesButton(
         tween(220), label = "modesGradientBottom"
     )
     val haptics = LocalHapticFeedback.current
-    val action = if (onClick == null) Modifier else Modifier
-        .semantics { this.selected = selected }
-        .combinedClickable(interactionSource = interaction, indication = null, role = Role.Tab) {
-            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-            onClick()
-        }
+    val currentClick by rememberUpdatedState(onClick)
+    val currentGesture by rememberUpdatedState(gesture)
+    val currentPositioned by rememberUpdatedState(onPositioned)
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val quickActionsLabel = stringResource(R.string.navigation_quick_actions)
+    val glyphCenterY = with(LocalDensity.current) { size.toPx() / 2f }
+    fun rootPosition(local: Offset): Offset? = coordinates?.takeIf { it.isAttached }?.localToRoot(local)
+    fun reportAnchor() {
+        val layout = coordinates?.takeIf { it.isAttached } ?: return
+        rootPosition(Offset(layout.size.width / 2f, glyphCenterY))?.let(currentPositioned)
+    }
+    fun click() {
+        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        currentClick?.invoke()
+    }
+    val action = when {
+        onClick == null -> Modifier
+        gesture == null -> Modifier.semantics { this.selected = selected }
+            .combinedClickable(interactionSource = interaction, indication = null, role = Role.Tab) { click() }
+        else -> Modifier
+            .onGloballyPositioned { coordinates = it; reportAnchor() }
+            .semantics(mergeDescendants = true) {
+                this.selected = selected
+                role = Role.Tab
+                this.onClick { click(); true }
+                this.onLongClick(label = quickActionsLabel) {
+                    reportAnchor()
+                    currentGesture?.accessible?.invoke() == true
+                }
+            }
+            .onKeyEvent { event ->
+                if (event.key == Key.Enter || event.key == Key.Spacebar || event.key == Key.DirectionCenter) {
+                    if (event.type == KeyEventType.KeyUp) click()
+                    true
+                } else false
+            }
+            .focusable()
+            .modesGesture(
+                onClick = { click() },
+                onPressed = { gesturePressed = it },
+                onOpen = { reportAnchor(); currentGesture?.open?.invoke() == true },
+                onMove = { position -> rootPosition(position)?.let { currentGesture?.move?.invoke(it) } },
+                onRelease = { position ->
+                    val root = rootPosition(position)
+                    if (root == null) currentGesture?.cancel?.invoke() else currentGesture?.release?.invoke(root)
+                },
+                onCancel = { currentGesture?.cancel?.invoke() }
+            )
+    }
     Column(
         modifier.padding(bottom = 4.dp).then(action),
         horizontalAlignment = Alignment.CenterHorizontally

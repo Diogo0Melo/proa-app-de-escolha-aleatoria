@@ -20,7 +20,7 @@ internal fun AnimatedVisibilityScope.TrackDockTransition(
     transitions: MutableMap<String, DockTransition>
 ) {
     val progress = transition.animateFloat(
-        transitionSpec = { tween(240, easing = motionEasing) },
+        transitionSpec = { tween(380, easing = motionEasing) },
         label = "navigationDockVisibility"
     ) { state -> if (selection != null && state == EnterExitState.Visible) 1f else 0f }
     DisposableEffect(entryId, selection, progress, transitions) {
@@ -41,8 +41,8 @@ internal fun NavigationDock(interactive: Boolean, progress: () -> Float, content
             val fraction = progress()
             if (fraction > 0f) {
                 dock.placeRelativeWithLayer(0, 0) {
-                    alpha = fraction
-                    translationY = dock.height * 0.25f * (1f - fraction)
+                    alpha = 1f
+                    translationY = dock.height * (1f - fraction)
                 }
             }
         }

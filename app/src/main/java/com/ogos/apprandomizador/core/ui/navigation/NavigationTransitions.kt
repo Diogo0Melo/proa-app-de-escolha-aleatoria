@@ -13,6 +13,14 @@ import androidx.compose.animation.scaleOut
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 
+internal const val SURPRISE_HANDOFF_MILLIS = 180
+
+internal fun surpriseNavigationEnter(): EnterTransition =
+    fadeIn(tween(SURPRISE_HANDOFF_MILLIS, easing = LinearEasing))
+
+internal fun surpriseNavigationExit(): ExitTransition =
+    fadeOut(tween(SURPRISE_HANDOFF_MILLIS, easing = LinearEasing))
+
 internal val motionEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private fun NavBackStackEntry.isPrimaryDestination(): Boolean =
