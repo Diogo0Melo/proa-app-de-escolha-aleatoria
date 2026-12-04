@@ -170,7 +170,7 @@
     <!-- Configurações -->
     <string name="settings_title">Configurações</string>
     <string name="settings_subtitle">Personalize preferências, chaves de IA e dados do app</string>
-    <string name="settings_symbolic_readings">Oráculo e Tarô exploram perguntas por meio de sorteios e interpretações simbólicas. As leituras não substituem orientação profissional.</string>
+    <!--<string name="settings_symbolic_readings">Oráculo e Tarô exploram perguntas por meio de sorteios e interpretações simbólicas. As leituras não substituem orientação profissional.</string>-->
     <string name="settings_group_smart">Recursos inteligentes</string>
     <string name="settings_group_experience">Experiência e feedback</string>
     <string name="settings_group_security">Segurança e privacidade</string>

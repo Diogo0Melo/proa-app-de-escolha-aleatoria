@@ -217,6 +217,7 @@ fun SettingsHubScreen(
             }
         }
 
+       /*
         Spacer(modifier = Modifier.weight(1f, fill = false))
 
         Text(
@@ -228,6 +229,7 @@ fun SettingsHubScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
         )
+        */
 
         val versionName = rememberAppVersionName()
         if (versionName.isNotBlank()) {
