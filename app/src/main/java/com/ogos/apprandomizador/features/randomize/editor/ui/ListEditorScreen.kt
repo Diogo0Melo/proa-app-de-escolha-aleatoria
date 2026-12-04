@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.features.randomize.editor.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -71,11 +73,13 @@ fun ListEditorRoute(
         }
     }
 
-    LaunchedEffect(viewModel) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
         viewModel.events.collect { event ->
             when (event) {
                 ListEditorEvent.Saved -> onSaved()
                 ListEditorEvent.Deleted -> onDeleted()
+                ListEditorEvent.DeleteFailed -> Toast.makeText(context, R.string.list_editor_delete_error, Toast.LENGTH_SHORT).show()
                 ListEditorEvent.Discarded -> onDiscarded()
             }
         }

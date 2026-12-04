@@ -24,5 +24,6 @@ data class ListEditorUiState(
 sealed interface ListEditorEvent {
     data object Saved : ListEditorEvent
     data object Deleted : ListEditorEvent
+    data object DeleteFailed : ListEditorEvent
     data object Discarded : ListEditorEvent
 }

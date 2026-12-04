@@ -306,6 +306,7 @@
     <string name="list_editor_discard_message">Você tem alterações não salvas. Deseja sair sem salvar?</string>
     <string name="list_editor_discard_confirm">Descartar</string>
     <string name="list_editor_delete_title">Excluir lista?</string>
+    <string name="list_editor_delete_error">Não foi possível excluir a roleta. Tente novamente.</string>
     <string name="list_editor_delete_message">Esta lista e todo o seu histórico de sorteios serão apagados permanentemente.</string>
     <string name="list_editor_error_title_empty">Informe o tema da lista.</string>
     <string name="list_editor_error_title_too_long">Máximo de 30 caracteres.</string>

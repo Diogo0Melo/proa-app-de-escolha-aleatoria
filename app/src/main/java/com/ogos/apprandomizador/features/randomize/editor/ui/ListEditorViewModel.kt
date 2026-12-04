@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.features.randomize.editor.ui
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.data.IRepository
@@ -241,13 +242,18 @@ class ListEditorViewModel(
 
     fun onConfirmDelete() {
         val existing = originalList ?: return
+        if (_uiState.value.isSaving) return
         _uiState.update { it.copy(showDeleteDialog = false, isSaving = true) }
         viewModelScope.launch {
-            withContext(ioDispatcher) {
-                repository.deleteById(existing.id)
+            val event = try {
+                withContext(ioDispatcher) { repository.deleteById(existing.id) }
+                ListEditorEvent.Deleted
+            } catch (_: SQLiteException) {
+                ListEditorEvent.DeleteFailed
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
             }
-            _uiState.update { it.copy(isSaving = false) }
-            _events.send(ListEditorEvent.Deleted)
+            _events.send(event)
         }
     }
 
