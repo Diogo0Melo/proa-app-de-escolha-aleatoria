@@ -457,12 +457,6 @@ private fun OracleAiCard(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            Text(
-                stringResource(R.string.oracle_disclaimer),
-                style = MaterialTheme.typography.bodySmall,
-                color = onTertiary.copy(alpha = 0.6f)
-            )
         }
     }
 }

@@ -233,11 +233,6 @@ internal fun TarotHistoryDetails(
             } else {
                 ReadingSnapshot(R.string.tarot_history_offline, item.outcome.offlineReading)
                 item.outcome.aiReading?.let { ReadingSnapshot(R.string.oracle_history_ai_label, it.reading, it.model) }
-                Text(
-                    stringResource(R.string.tarot_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
             }
             HistoryDetailActions(
                 onClose = onDismiss,

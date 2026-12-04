@@ -219,6 +219,16 @@ fun SettingsHubScreen(
 
         Spacer(modifier = Modifier.weight(1f, fill = false))
 
+        Text(
+            text = stringResource(R.string.settings_symbolic_readings),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
+        )
+
         val versionName = rememberAppVersionName()
         if (versionName.isNotBlank()) {
             Text(

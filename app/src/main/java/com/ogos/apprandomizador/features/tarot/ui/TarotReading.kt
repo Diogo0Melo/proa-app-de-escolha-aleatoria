@@ -105,11 +105,6 @@ internal fun ReadingContent(
                         Text(section.text, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                Text(
-                    stringResource(R.string.tarot_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
@@ -196,11 +191,6 @@ internal fun AiSection(
                 }
                 ai.guidance?.let { LabeledBlock(stringResource(R.string.tarot_guidance), it) }
                 ai.synthesis?.let { LabeledBlock(stringResource(R.string.tarot_synthesis), it) }
-                Text(
-                    stringResource(R.string.tarot_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

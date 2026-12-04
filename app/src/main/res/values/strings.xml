@@ -15,7 +15,7 @@
     <string name="fingers">Dedos</string>
     <string name="modes">Modos</string>
     <string name="mode_tarot">Tarô</string>
-    <string name="mode_tarot_description">Sorteie cartas e explore uma leitura reflexiva.</string>
+    <string name="mode_tarot_description">Sorteie cartas e explore o simbolismo da tiragem.</string>
     <string name="modes_hub_title">Escolha um modo</string>
     <string name="modes_hub_description">Encontre a maneira de decidir ou sortear.</string>
     <string name="mode_draw_description">Sorteie um item de uma lista.</string>
@@ -55,7 +55,6 @@
     <string name="tarot_draw">Tirar cartas</string>
     <string name="tarot_interpreting">Preparando leitura…</string>
     <string name="tarot_reading">Sua leitura</string>
-    <string name="tarot_disclaimer">Leitura para reflexão e entretenimento; não substitui orientação profissional nem determina o futuro.</string>
     <string name="tarot_new_reading">Nova tiragem</string>
     <string name="tarot_reversed">Invertida</string>
     <string name="tarot_position_single">Carta</string>
@@ -114,7 +113,7 @@
     <string name="tarot_meaning_upright">Em pé · Essência</string>
     <string name="tarot_meaning_reversed">Invertida · Essência</string>
     <string name="mode_oracle">Oráculo</string>
-    <string name="mode_oracle_description">Faça uma pergunta e receba uma resposta sorteada, com leitura opcional da IA.</string>
+    <string name="mode_oracle_description">Sorteie uma resposta e explore seu significado simbólico com a leitura opcional da IA.</string>
     <string name="oracle_prompt">Pergunte ao oráculo</string>
     <string name="oracle_intro">Concentre-se na sua questão antes de consultar.</string>
     <string name="oracle_synchronizing">Sintonizando sua intenção…</string>
@@ -129,7 +128,6 @@
     <string name="oracle_revealing">Revelando…</string>
     <string name="oracle_ask_again">Nova pergunta</string>
     <string name="oracle_answer_announcement">O oráculo respondeu: %1$s</string>
-    <string name="oracle_disclaimer">Leitura para reflexão e entretenimento; não substitui orientação profissional nem determina o futuro.</string>
     <string name="oracle_ai_title">Leitura da IA · %1$s</string>
     <string name="oracle_ai_retrying">Tentando novamente…</string>
     <string name="oracle_ai_cancelled">Geração cancelada.</string>
@@ -172,6 +170,7 @@
     <!-- Configurações -->
     <string name="settings_title">Configurações</string>
     <string name="settings_subtitle">Personalize preferências, chaves de IA e dados do app</string>
+    <string name="settings_symbolic_readings">Oráculo e Tarô exploram perguntas por meio de sorteios e interpretações simbólicas. As leituras não substituem orientação profissional.</string>
     <string name="settings_group_smart">Recursos inteligentes</string>
     <string name="settings_group_experience">Experiência e feedback</string>
     <string name="settings_group_security">Segurança e privacidade</string>
