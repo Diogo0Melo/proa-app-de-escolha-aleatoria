@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,10 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,12 +78,21 @@ internal fun ListAiSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetGesturesEnabled = preview == null,
+        dragHandle = if (preview == null) ({ BottomSheetDefaults.DragHandle() }) else null,
     ) {
+        if (preview != null) {
+            BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).imePadding(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.88f)
+                .imePadding(),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -92,7 +104,9 @@ internal fun ListAiSheet(
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -123,12 +137,15 @@ internal fun ListAiSheet(
                     item {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Row(
-                                Modifier.fillMaxWidth().toggleable(
-                                    value = state.generateColors,
-                                    enabled = !state.loading,
-                                    role = Role.Switch,
-                                    onValueChange = onColorsChange,
-                                ).padding(14.dp),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = state.generateColors,
+                                        enabled = !state.loading,
+                                        role = Role.Switch,
+                                        onValueChange = onColorsChange,
+                                    )
+                                    .padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -180,11 +197,18 @@ internal fun ListAiSheet(
                     items(preview.rows, key = { it.key }) { row ->
                         Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Row(
-                                Modifier.fillMaxWidth().padding(12.dp),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Box(Modifier.size(24.dp).clip(CircleShape).background(Color(row.color)))
+                                Box(
+                                    Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(row.color))
+                                )
                                 Column(Modifier.weight(1f)) {
                                     Text(row.name, style = MaterialTheme.typography.bodyLarge)
                                     if (!row.enabled) Text(stringResource(R.string.list_ai_disabled_item), style = MaterialTheme.typography.bodySmall)
@@ -197,7 +221,9 @@ internal fun ListAiSheet(
             }
             HorizontalDivider()
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 when {
