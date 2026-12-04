@@ -41,6 +41,7 @@ Oráculo e Tarô são a referência existente para modos de pergunta com apresen
 - `ModeHeroIcon` compartilha o halo pulsante e o símbolo central: contêiner de 116 dp, halo de 108 dp, círculo de 88 dp e ícone de 36 dp. Esses valores pertencem ao componente, não são regras para todo ícone do aplicativo.
 - `QuestionTextField` é o componente compartilhado de pergunta/intenção. Atualmente é um `OutlinedTextField` com raio de 18 dp, altura de uma a três linhas visuais, contador baseado em `AiServicePolicy.MAX_QUESTION_CHARS` e indicação de proximidade do limite. As quebras de linha digitadas são normalizadas; o teclado usa ação Done. O microfone próprio do campo continua presente nesta versão.
 - Preserve rótulos e placeholders próprios do modo, sem avisos redundantes de opcionalidade. O ícone principal é decorativo; não o transforme em atalho de reconhecimento de voz.
+- O Oráculo interpreta a resposta sorteada em uma voz mística e concisa. O Tarô conecta os arquétipos, as posições e as orientações das cartas em uma leitura intuitiva. A informação geral sobre o caráter simbólico das leituras e a orientação profissional fica em Configurações. Resultados e detalhes do histórico dispensam rodapés repetitivos. Preserve orientações de cuidado pertinentes ao contexto da leitura.
 
 Não imponha `QuestionTextField` a editores de listas, pesquisa ou outros campos de finalidade diferente.
 
