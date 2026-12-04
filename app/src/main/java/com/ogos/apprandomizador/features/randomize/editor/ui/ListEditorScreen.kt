@@ -93,6 +93,21 @@ fun ListEditorRoute(
         }
     }
 
+    uiState.aiSheet?.let { sheet ->
+        ListAiSheet(
+            state = sheet,
+            aiReady = uiState.aiReady,
+            hasCurrentItems = uiState.topic.isNotBlank() || uiState.rows.any { !it.isEmpty },
+            onDescriptionChange = viewModel::changeAiDescription,
+            onColorsChange = viewModel::changeAiColors,
+            onGenerate = viewModel::generateAiProposal,
+            onApply = viewModel::applyAiProposal,
+            onEditDescription = viewModel::editAiDescription,
+            onCancel = viewModel::cancelAiGeneration,
+            onDismiss = viewModel::closeAiSheet,
+        )
+    }
+
     ListEditorScreen(
         uiState = uiState,
         onTopicChange = viewModel::onTopicChange,

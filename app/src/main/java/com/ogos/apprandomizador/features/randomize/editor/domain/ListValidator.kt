@@ -98,7 +98,8 @@ object ListValidator {
         return currentNonEmpty.zip(originalItems).any { (row, orig) ->
             row.name.trim() != orig.name.trim() ||
                 row.color != orig.color ||
-                row.quantity != orig.quantity
+                row.quantity != orig.quantity ||
+                row.enabled != orig.enabled
         }
     }
 }
