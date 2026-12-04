@@ -21,6 +21,9 @@
     <string name="mode_draw_description">Sorteie um item de uma lista.</string>
     <string name="mode_shuffle_description">Embaralhe os itens de uma lista.</string>
     <string name="mode_fingers_description">Escolha um dedo entre os participantes.</string>
+    <string name="navigation_surprise">Surpreenda-me</string>
+    <string name="navigation_quick_actions">Ações rápidas</string>
+    <string name="navigation_surprise_result">Modo sorteado</string>
     <string name="navigation_bar_title">Barra de navegação</string>
     <string name="navigation_bar_summary">Personalize os atalhos dos seus modos</string>
     <string name="navigation_bar_description">Escolha até quatro modos para acessar rapidamente.</string>

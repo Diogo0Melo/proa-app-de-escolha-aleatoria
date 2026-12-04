@@ -6,6 +6,8 @@ import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.data.IDefaultInitialization
 import com.ogos.apprandomizador.core.data.IRepository
 import com.ogos.apprandomizador.core.data.NavigationPreferences
+import com.ogos.apprandomizador.core.entropy.EntropySource
+import com.ogos.apprandomizador.core.surprise.domain.drawSurpriseMode
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,13 +21,17 @@ import kotlinx.coroutines.launch
 class MainViewModel(
     private val repository: IRepository,
     private val appSettings: IAppSettings,
-    defaultInitilization: IDefaultInitialization
+    defaultInitilization: IDefaultInitialization,
+    private val entropySource: EntropySource
 ) : ViewModel() {
     private val _isReady = MutableStateFlow(false)
     val isReady = _isReady.asStateFlow()
 
     val navigationPreferences: StateFlow<NavigationPreferences?> = appSettings.navigationPreferences
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    internal fun surpriseDraw(modeIds: List<String>, currentId: String?) =
+        drawSurpriseMode(modeIds, currentId, entropySource)
 
     fun setNavigationShortcut(position: Int, modeId: String?) {
         viewModelScope.launch { appSettings.setNavigationShortcut(position, modeId) }

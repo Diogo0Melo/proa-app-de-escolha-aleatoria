@@ -58,7 +58,7 @@ class ViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(MainViewModel::class.java) ->
-                MainViewModel(repository, appSettings, defaultInitialization) as T
+                MainViewModel(repository, appSettings, defaultInitialization, entropySource) as T
             modelClass.isAssignableFrom(RandomizeViewModel::class.java) ->
                 RandomizeViewModel(repository, entropySource, rouletteSettings) as T
             modelClass.isAssignableFrom(ListEditorViewModel::class.java) ->

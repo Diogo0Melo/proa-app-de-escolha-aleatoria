@@ -1,7 +1,5 @@
 package com.ogos.apprandomizador.features.fingers.ui
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
 import android.media.AudioTrack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.ui.voice.createStaticAudioTrack
 import com.ogos.apprandomizador.core.ui.voice.rememberSpeechPlayer
 import kotlin.math.PI
 import kotlin.math.sin
@@ -40,9 +39,9 @@ internal fun FingersAudio(
 
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            val beep = if (playEffects) createTrack(note(800.0, 80)) else null
+            val beep = if (playEffects) createStaticAudioTrack(note(800.0, 80), SAMPLE_RATE) else null
             val result = if (playEffects) {
-                createTrack(note(1046.5, 120) + note(1568.0, 200))
+                createStaticAudioTrack(note(1046.5, 120) + note(1568.0, 200), SAMPLE_RATE)
             } else {
                 null
             }
@@ -98,33 +97,6 @@ private fun note(frequency: Double, durationMillis: Int): ShortArray {
         val wave = sin(2 * PI * frequency * frame / SAMPLE_RATE)
         (wave * envelope * Short.MAX_VALUE * 0.22).toInt().toShort()
     }
-}
-
-private fun createTrack(samples: ShortArray): AudioTrack? {
-    val track = try {
-        AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setSampleRate(SAMPLE_RATE)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .setBufferSizeInBytes(samples.size * Short.SIZE_BYTES)
-            .build()
-    } catch (_: UnsupportedOperationException) {
-        return null
-    }
-    if (track.write(samples, 0, samples.size) == samples.size) return track
-    track.release()
-    return null
 }
 
 private fun AudioTrack.playFromStart() {
