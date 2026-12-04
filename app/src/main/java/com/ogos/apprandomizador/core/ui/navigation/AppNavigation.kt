@@ -642,7 +642,7 @@ fun AppNavigation(
                     onSelect = {
                         surpriseMenu?.let { startSurprise(it) } ?: false
                     },
-                    onFinished = { completed ->
+                    onEnterWinner = { completed ->
                         val current = navController.currentBackStackEntry
                         val winner = ModeCatalog.find(completed.draw.winnerId)
                         val canNavigate = surpriseSpin === completed && winner != null &&

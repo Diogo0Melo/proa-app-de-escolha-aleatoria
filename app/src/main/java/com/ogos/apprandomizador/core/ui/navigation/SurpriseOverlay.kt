@@ -2,6 +2,7 @@ package com.ogos.apprandomizador.core.ui.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -30,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -119,7 +119,7 @@ internal fun SurpriseOverlay(
     spin: SurpriseSpin?,
     soundEnabled: Boolean,
     onSelect: () -> Boolean,
-    onFinished: (SurpriseSpin) -> Boolean,
+    onEnterWinner: (SurpriseSpin) -> Boolean,
     onHandoffFinished: (SurpriseSpin) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -167,7 +167,7 @@ internal fun SurpriseOverlay(
                     whooshJob?.cancel()
                     audioScope.launch { playSurpriseWhoosh(samples) }.also { whooshJob = it }
                 },
-                onFinished = onFinished,
+                onEnterWinner = onEnterWinner,
                 onHandoffFinished = onHandoffFinished
             )
         } else if (menu != null) {
@@ -268,12 +268,12 @@ private fun SurpriseWheel(
     landing: TickPlayer?,
     soundEnabled: Boolean,
     onWhoosh: (ShortArray) -> Job,
-    onFinished: (SurpriseSpin) -> Boolean,
+    onEnterWinner: (SurpriseSpin) -> Boolean,
     onHandoffFinished: (SurpriseSpin) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    val finish by rememberUpdatedState(onFinished)
+    val enterWinner by rememberUpdatedState(onEnterWinner)
     val finishHandoff by rememberUpdatedState(onHandoffFinished)
     val startWhoosh by rememberUpdatedState(onWhoosh)
     val currentTick by rememberUpdatedState(tick)
@@ -282,7 +282,6 @@ private fun SurpriseWheel(
     val travel = remember(spin) { Animatable(0f) }
     val rotation = remember(spin) { Animatable(0f) }
     val zoom = remember(spin) { Animatable(0f) }
-    val handoffAlpha = remember(spin) { Animatable(1f) }
     var revealed by remember(spin) { mutableStateOf(false) }
     val modes = remember(spin) { spin.draw.modeIds.map { requireNotNull(ModeCatalog.find(it)) } }
     val winner = modes[spin.draw.winnerIndex]
@@ -308,12 +307,10 @@ private fun SurpriseWheel(
         val whoosh = if (playSound) whooshSamples?.await()?.let(startWhoosh) else null
         var handedOff = false
         try {
-            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-            zoom.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
-            handedOff = finish(spin)
+            handedOff = enterWinner(spin)
             if (handedOff) {
-                withFrameNanos { }
-                handoffAlpha.animateTo(0f, tween(SURPRISE_HANDOFF_MILLIS, easing = LinearOutSlowInEasing))
+                haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                zoom.animateTo(1f, tween(380, easing = LinearEasing))
                 finishHandoff(spin)
             }
         } finally {
@@ -321,7 +318,10 @@ private fun SurpriseWheel(
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()
-        .graphicsLayer { alpha = handoffAlpha.value }
+        .graphicsLayer {
+            val reveal = ((zoom.value - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            alpha = 1f - LinearOutSlowInEasing.transform(reveal)
+        }
         .background(colors.scrim.copy(alpha = 0.28f + 0.48f * travel.value))) {
         val density = LocalDensity.current
         val showLabels = maxHeight >= 152.dp && maxWidth >= 96.dp
@@ -335,7 +335,8 @@ private fun SurpriseWheel(
         val center = origin + (endCenter - origin) * travel.value
         val segmentAlpha = ((travel.value - 0.28f) / 0.72f).coerceIn(0f, 1f)
         val step = spin.draw.segmentSweep
-        val labelAlpha = segmentAlpha * (1f - zoom.value)
+        val zoomProgress = FastOutSlowInEasing.transform(zoom.value)
+        val labelAlpha = segmentAlpha * (1f - zoomProgress)
         val iconSize = minOf(30.dp, diameter / 7, diameter * 1.5f / modes.size)
         val iconPx = with(density) { iconSize.toPx() }
         val radius = diameterPx * 0.32f
@@ -345,7 +346,7 @@ private fun SurpriseWheel(
         }
         Box(
             Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { center.centeredOffset(diameterPx) }.size(diameter)
-                .graphicsLayer { alpha = 1f - zoom.value }
+                .graphicsLayer { alpha = 1f - zoomProgress }
                 .shadow(minOf(12.dp, diameter / 12), CircleShape)
                 .background(colors.primaryContainer, CircleShape)
                 .border(minOf(2.dp, diameter / 24), colors.primary, CircleShape),
@@ -411,12 +412,14 @@ private fun SurpriseWheel(
                     color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
             val winnerStart = center + iconOffset(spin.draw.winnerIndex)
-            val winnerCenter = winnerStart + (endCenter - winnerStart) * zoom.value
-            Box(Modifier.fillMaxSize().background(colors.primaryContainer.copy(alpha = zoom.value)))
-            val endScale = with(density) { maxOf(maxWidth, maxHeight).toPx() } / iconPx.coerceAtLeast(1f) * 1.35f
-            Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { winnerCenter.centeredOffset(iconPx) }
-                .size(iconSize).graphicsLayer {
-                    scaleX = 1f + (endScale - 1f) * zoom.value
+            val winnerCenter = winnerStart + (endCenter - winnerStart) * zoomProgress
+            Box(Modifier.fillMaxSize().background(colors.primaryContainer.copy(alpha = zoomProgress)))
+            val zoomIconSize = minOf(iconSize * 4, 112.dp)
+            val zoomIconPx = with(density) { zoomIconSize.toPx() }
+            val initialScale = iconSize / zoomIconSize
+            Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { winnerCenter.centeredOffset(zoomIconPx) }
+                .size(zoomIconSize).graphicsLayer {
+                    scaleX = initialScale + (1f - initialScale) * zoomProgress
                     scaleY = scaleX
                 }.semantics {
                     if (!showLabels) {
