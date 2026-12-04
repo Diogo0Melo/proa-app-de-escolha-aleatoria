@@ -119,7 +119,7 @@
     <string name="oracle_synchronizing">Sintonizando sua intenção…</string>
     <string name="oracle_source_label">Fonte</string>
     <string name="oracle_source_classic">Sim ou Não</string>
-    <string name="oracle_source_classic_hint">Seis respostas: do definitivamente sim ao absolutamente não.</string>
+    <string name="oracle_source_classic_hint">Duas respostas com chances iguais: Sim e Não.</string>
     <string name="oracle_source_title">Escolha a fonte da resposta</string>
     <string name="oracle_source_items">%1$d itens</string>
     <string name="oracle_source_empty">A roleta está vazia. Adicione itens para perguntar com ela.</string>

@@ -8,12 +8,8 @@ import com.ogos.apprandomizador.core.model.RaffleItem
  */
 object DefaultOracleReflections {
     private val byName = mapOf(
-        "DEFINITIVAMENTE SIM" to "O caminho está aberto. Confie e avance.",
         "SIM" to "A resposta é positiva. Siga com confiança.",
-        "TALVEZ SIM" to "Há abertura, mas fatores ainda se movem. Observe.",
-        "TALVEZ NÃO" to "Algo pede cautela. Reavalie antes de decidir.",
-        "NÃO" to "A resposta é negativa. Considere outras rotas.",
-        "ABSOLUTAMENTE NÃO" to "Um limite claro se apresenta. Respeite-o."
+        "NÃO" to "A resposta é negativa. Considere outras rotas."
     )
 
     fun forAnswer(answer: RaffleItem): String =
