@@ -119,10 +119,10 @@ class ListEditorViewModel(
         updateDraft(rows = normalized)
     }
 
-    fun onIncrementQuantity(rowKey: Long) {
+    fun onIncrementQuantity(rowKey: Long, step: Int) {
         val updatedRows = _uiState.value.rows.map { row ->
             if (row.key == rowKey && !row.isEmpty && row.quantity < ListValidator.MAX_QUANTITY) {
-                row.copy(quantity = row.quantity + 1)
+                row.copy(quantity = (row.quantity + step).coerceAtMost(ListValidator.MAX_QUANTITY))
             } else {
                 row
             }
@@ -130,15 +130,19 @@ class ListEditorViewModel(
         updateDraft(rows = updatedRows)
     }
 
-    fun onDecrementQuantity(rowKey: Long) {
+    fun onDecrementQuantity(rowKey: Long, step: Int) {
         val target = _uiState.value.rows.find { it.key == rowKey } ?: return
         if (target.isEmpty) return
         if (target.quantity <= ListValidator.MIN_QUANTITY) {
-            _uiState.update { it.copy(pendingRemoveRowKey = rowKey) }
+            if (step == 1) _uiState.update { it.copy(pendingRemoveRowKey = rowKey) }
             return
         }
         val updatedRows = _uiState.value.rows.map { row ->
-            if (row.key == rowKey) row.copy(quantity = row.quantity - 1) else row
+            if (row.key == rowKey) {
+                row.copy(quantity = (row.quantity - step).coerceAtLeast(ListValidator.MIN_QUANTITY))
+            } else {
+                row
+            }
         }
         updateDraft(rows = updatedRows)
     }
