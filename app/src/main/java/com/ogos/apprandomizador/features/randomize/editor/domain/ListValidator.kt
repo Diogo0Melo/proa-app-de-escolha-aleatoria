@@ -34,7 +34,7 @@ data class ValidationResult(
 }
 
 object ListValidator {
-    const val TITLE_MAX_LENGTH = 21
+    const val TITLE_MAX_LENGTH = 30
     const val ITEM_NAME_MAX_LENGTH = 27
     const val MIN_ITEMS = 2
     const val MIN_QUANTITY = 1
