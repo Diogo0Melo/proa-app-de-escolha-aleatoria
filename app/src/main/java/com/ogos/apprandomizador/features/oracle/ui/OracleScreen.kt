@@ -90,6 +90,7 @@ fun OracleRoute(
     bottomContentPadding: Dp = 0.dp
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.onEnter() }
     val speechPlayer = rememberSpeechPlayer(speechRate)
     val speech by speechPlayer.state.collectAsStateWithLifecycle()
     var lastAutoSpokenKey by remember { mutableStateOf<Pair<Long, OracleReading>?>(null) }
@@ -211,8 +212,8 @@ fun OracleScreen(
         }
 
         Surface(
-            onClick = { if (idle) showSources = true },
-            enabled = idle,
+            onClick = { if (idle && state.sourceReady) showSources = true },
+            enabled = idle && state.sourceReady,
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -224,7 +225,9 @@ fun OracleScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (state.source.topic == null) {
+                    text = if (!state.sourceReady) {
+                        stringResource(R.string.oracle_source_loading)
+                    } else if (state.source.topic == null) {
                         "${stringResource(R.string.oracle_source_label)}: ${stringResource(R.string.oracle_source_classic)}"
                     } else {
                         "${stringResource(R.string.oracle_source_label)}: ${state.source.topic} · ${state.source.items.size}"
@@ -234,10 +237,10 @@ fun OracleScreen(
             }
         }
 
-        if (state.sourceNotice == OracleSourceNotice.RouletteRemoved) {
+        if (state.sourceReady && state.sourceNotice == OracleSourceNotice.RouletteRemoved) {
             Text(stringResource(R.string.oracle_source_removed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        if (state.source.items.isEmpty()) {
+        if (state.sourceReady && state.source.items.isEmpty()) {
             Text(stringResource(R.string.oracle_source_empty), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
 

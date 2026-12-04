@@ -1,8 +1,16 @@
 package com.ogos.apprandomizador.core.data
 
 import kotlinx.coroutines.flow.Flow
+import com.ogos.apprandomizador.core.color.ItemColorStrategy
 
 interface IAppSettings {
+    val itemColorStrategy: Flow<ItemColorStrategy>
+    suspend fun saveItemColorStrategy(strategy: ItemColorStrategy)
+    val oracleSourcePreference: Flow<OracleSourcePreference>
+    suspend fun saveOracleInitialSource(mode: OracleInitialSource, customId: Long? = null)
+    suspend fun saveLastOracleSource(id: Long?)
+    suspend fun clearOracleSourceReferences(id: Long)
+
     val navigationPreferences: Flow<NavigationPreferences>
     suspend fun setNavigationShortcut(position: Int, modeId: String?)
     suspend fun resetNavigationShortcuts()

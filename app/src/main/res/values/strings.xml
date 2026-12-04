@@ -382,4 +382,26 @@
         <item>dois</item>
         <item>três</item>
     </string-array>
+    <string name="settings_group_modes">Modos e roletas</string>
+    <string name="settings_item_colors">Cores automáticas dos itens</string>
+    <string name="item_colors_hint">Escolha como as cores dos novos itens serão sugeridas. As cores já atribuídas permanecem iguais.</string>
+    <string name="item_color_random">Aleatória</string>
+    <string name="item_color_shades">Tonalidades</string>
+    <string name="item_color_multicolor">Multicolorida</string>
+    <string name="item_color_spectrum">Espectro</string>
+    <string name="item_color_pastel">Pastel</string>
+    <string name="item_color_random_desc">Cores vivas, sem uma sequência fixa.</string>
+    <string name="item_color_shades_desc">Três tons por família, do intenso ao claro.</string>
+    <string name="item_color_multicolor_desc">Alterna famílias e evita cores repetidas enquanto houver alternativas.</string>
+    <string name="item_color_spectrum_desc">Transição cromática em sequência. Padrão do aplicativo.</string>
+    <string name="item_color_pastel_desc">Sequência de cores suaves e luminosas.</string>
+    <string name="settings_oracle_initial_source">Fonte inicial do Oráculo</string>
+    <string name="oracle_initial_hint">Escolha a fonte utilizada ao abrir o Oráculo. A troca manual continua disponível.</string>
+    <string name="oracle_initial_classic">Fonte clássica</string>
+    <string name="oracle_initial_classic_desc">Sempre iniciar com Sim ou Não.</string>
+    <string name="oracle_initial_last">Última fonte selecionada</string>
+    <string name="oracle_initial_last_desc">Restaurar a fonte escolhida mais recentemente.</string>
+    <string name="oracle_initial_custom">Fonte personalizada</string>
+    <string name="oracle_initial_no_lists">Crie uma roleta para defini-la como fonte personalizada.</string>
+    <string name="oracle_source_loading">Carregando fonte…</string>
 </resources>

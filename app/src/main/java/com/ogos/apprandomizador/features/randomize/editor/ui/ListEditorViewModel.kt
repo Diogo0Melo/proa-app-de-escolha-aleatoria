@@ -4,13 +4,13 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.data.IAppSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.features.randomize.editor.domain.EditorRow
 import com.ogos.apprandomizador.features.randomize.editor.domain.ListValidator
-import com.ogos.apprandomizador.features.randomize.editor.domain.RandomColorFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -20,24 +20,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import com.ogos.apprandomizador.core.color.AutomaticItemColors
+import com.ogos.apprandomizador.core.color.ItemColorStrategy
 
 class ListEditorViewModel(
     private val repository: IRepository,
     entropySource: EntropySource,
     private val wallClock: WallClock,
+    private val appSettings: IAppSettings,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-    private val colorFactory = RandomColorFactory(entropySource)
+    private val colorFactory = AutomaticItemColors(entropySource)
+    private var initJob: Job? = null
+    private var strategy = ItemColorStrategy.SPECTRUM
     private var nextRowKey = 1L
     private var initializedKey: String? = null
     private var originalList: ItemList? = null
     private var originalTopic: String = ""
     private var originalItems: List<RaffleItem> = emptyList()
 
-    private val _uiState = MutableStateFlow(ListEditorUiState())
+    private val _uiState = MutableStateFlow(ListEditorUiState(isLoading = true))
     val uiState: StateFlow<ListEditorUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ListEditorEvent>(Channel.BUFFERED)
@@ -46,23 +54,28 @@ class ListEditorViewModel(
     fun initForCreate() {
         if (initializedKey == "create") return
         initializedKey = "create"
+        colorFactory.resetSequence()
         originalList = null
         originalTopic = ""
         originalItems = emptyList()
-        val initialRows = listOf(createEmptyRow())
-        _uiState.value = ListEditorUiState(
-            isEditMode = false,
-            isLoading = false,
-            rows = initialRows,
-        )
+        initJob?.cancel()
+        _uiState.value = ListEditorUiState(isLoading = true)
+        initJob = viewModelScope.launch {
+            strategy = appSettings.itemColorStrategy.first()
+            _uiState.update { it.copy(isLoading = false, rows = listOf(createEmptyRow(emptyList()))) }
+            appSettings.itemColorStrategy.collect { strategy = it }
+        }
     }
 
     fun initForEdit(listId: Long) {
         val key = "edit:$listId"
         if (initializedKey == key) return
         initializedKey = key
+        colorFactory.resetSequence()
+        initJob?.cancel()
         _uiState.value = ListEditorUiState(isEditMode = true, isLoading = true)
-        viewModelScope.launch {
+        initJob = viewModelScope.launch {
+            strategy = appSettings.itemColorStrategy.first()
             val loaded = withContext(ioDispatcher) {
                 repository.getItemFlow(listId).firstOrNull()
             }
@@ -89,13 +102,14 @@ class ListEditorViewModel(
                     enabled = item.enabled,
                 )
             }
-            val normalized = ListValidator.normalizeRows(mappedRows) { createEmptyRow() }
+            val normalized = ListValidator.normalizeRows(mappedRows) { createEmptyRow(mappedRows) }
             _uiState.value = ListEditorUiState(
                 isEditMode = true,
                 isLoading = false,
                 topic = loaded.topic,
                 rows = normalized,
             )
+            appSettings.itemColorStrategy.collect { strategy = it }
         }
     }
 
@@ -116,7 +130,7 @@ class ListEditorViewModel(
                 row.copy(name = capped)
             }
         }
-        val normalized = ListValidator.normalizeRows(updatedRows) { createEmptyRow() }
+        val normalized = ListValidator.normalizeRows(updatedRows) { createEmptyRow(updatedRows) }
         updateDraft(rows = normalized)
     }
 
@@ -151,7 +165,7 @@ class ListEditorViewModel(
     fun onConfirmRemoveRow() {
         val key = _uiState.value.pendingRemoveRowKey ?: return
         val remaining = _uiState.value.rows.filterNot { it.key == key }
-        val normalized = ListValidator.normalizeRows(remaining) { createEmptyRow() }
+        val normalized = ListValidator.normalizeRows(remaining) { createEmptyRow(remaining) }
         _uiState.update { it.copy(pendingRemoveRowKey = null) }
         updateDraft(rows = normalized)
     }
@@ -304,9 +318,9 @@ class ListEditorViewModel(
         }
     }
 
-    private fun createEmptyRow(): EditorRow = EditorRow(
+    private fun createEmptyRow(rows: List<EditorRow>): EditorRow = EditorRow(
         key = nextRowKey++,
-        color = colorFactory.nextColor(),
+        color = colorFactory.nextColor(strategy, rows.filterNot { it.isEmpty }.map { it.color }),
     )
 
     private fun String.takeWithoutSplittingSurrogate(maxChars: Int): String {

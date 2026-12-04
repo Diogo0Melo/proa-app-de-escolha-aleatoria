@@ -79,6 +79,8 @@ Os históricos de Oráculo e Tarô têm conteúdo e fluxos próprios. Não crie 
 - Diferencie histórico vazio de busca ou filtro sem resultados quando a tela oferece esses recursos. Preserve os estados de erro e proteção existentes.
 - Nas configurações, use `SettingsSectionHeader`, `SettingsGroupCard`, `SettingsRow` e `SettingsSwitchRow` quando adequados. Mantenha controles, descrições e estado selecionado previsíveis.
 
+- Em Configurações, o grupo Modos e roletas concentra as estratégias de cores (com amostras das paletas fixas) e a fonte inicial do Oráculo; as escolhas são apresentadas em painéis inferiores com seleção única.
+
 ## 8. Acessibilidade e validação visual
 
 Diretrizes para telas novas ou alteradas, sem exigir auditoria geral ou refatoração retroativa:

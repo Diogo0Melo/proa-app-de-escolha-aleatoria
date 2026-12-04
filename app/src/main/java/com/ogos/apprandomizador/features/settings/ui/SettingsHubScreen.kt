@@ -36,13 +36,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.navigation.ModeCatalog
+import com.ogos.apprandomizador.core.color.ItemColorStrategy
+import com.ogos.apprandomizador.core.data.OracleInitialSource
 
 @Composable
 fun SettingsHubRoute(
@@ -63,6 +67,8 @@ fun SettingsHubRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsHubScreen(
         state = state,
+        onSetColorStrategy = viewModel::setColorStrategy,
+        onSetOracleSource = viewModel::setOracleSource,
         soundEnabled = soundEnabled,
         onSoundToggle = onSoundToggle,
         rouletteResetOnEnter = rouletteResetOnEnter,
@@ -81,6 +87,8 @@ fun SettingsHubRoute(
 @Composable
 fun SettingsHubScreen(
     state: SettingsHubUiState,
+    onSetColorStrategy: (ItemColorStrategy) -> Unit,
+    onSetOracleSource: (OracleInitialSource, Long?) -> Unit,
     soundEnabled: Boolean,
     onSoundToggle: (Boolean) -> Unit,
     rouletteResetOnEnter: Boolean,
@@ -94,6 +102,14 @@ fun SettingsHubScreen(
     onSetStartupScreen: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showColorPicker by rememberSaveable { mutableStateOf(false) }
+    var showOraclePicker by rememberSaveable { mutableStateOf(false) }
+    if (showColorPicker && state.preferencesReady) {
+        ItemColorStrategySheet(state.colorStrategy, onSetColorStrategy) { showColorPicker = false }
+    }
+    if (showOraclePicker && state.preferencesReady) {
+        OracleInitialSourceSheet(state.oraclePreference, state.lists, onSetOracleSource) { showOraclePicker = false }
+    }
     var showStartupPicker by rememberSaveable { mutableStateOf(false) }
     if (showStartupPicker) {
         StartupScreenPicker(
@@ -199,6 +215,32 @@ fun SettingsHubScreen(
                     title = stringResource(R.string.settings_appearance_title),
                     subtitle = stringResource(R.string.settings_appearance_subtitle),
                     onClick = onOpenAppearance
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsSectionHeader(title = stringResource(R.string.settings_group_modes))
+            SettingsGroupCard {
+                SettingsRow(
+                    icon = Icons.Filled.Palette,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_item_colors),
+                    subtitle = stringResource(state.colorStrategy.labelRes()),
+                    onClick = { showColorPicker = true }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                SettingsRow(
+                    icon = ImageVector.vectorResource(id = R.drawable.ic_mode_oracle),
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_oracle_initial_source),
+                    subtitle = if (state.oraclePreference.mode == OracleInitialSource.CUSTOM) {
+                        state.lists.firstOrNull { it.id == state.oraclePreference.customId }?.topic
+                            ?: stringResource(R.string.oracle_source_classic)
+                    } else stringResource(state.oraclePreference.mode.labelRes()),
+                    onClick = { showOraclePicker = true }
                 )
             }
         }

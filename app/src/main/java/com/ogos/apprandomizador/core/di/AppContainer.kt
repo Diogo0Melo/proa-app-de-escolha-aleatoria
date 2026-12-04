@@ -33,6 +33,7 @@ class AppContainer(context: Context) {
             database,
             database.itemDao(),
             database.drawHistoryDao(),
+            dataStoreManager,
             wallClock
         )
     }

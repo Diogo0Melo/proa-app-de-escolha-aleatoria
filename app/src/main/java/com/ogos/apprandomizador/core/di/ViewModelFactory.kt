@@ -61,7 +61,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(RandomizeViewModel::class.java) ->
                 RandomizeViewModel(repository, entropySource, rouletteSettings) as T
             modelClass.isAssignableFrom(ListEditorViewModel::class.java) ->
-                ListEditorViewModel(repository, entropySource, wallClock) as T
+                ListEditorViewModel(repository, entropySource, wallClock, appSettings) as T
             modelClass.isAssignableFrom(FingersViewModel::class.java) ->
                 FingersViewModel(
                     entropySource = entropySource,
@@ -75,7 +75,8 @@ class ViewModelFactory(
                     rouletteSource = repository,
                     oracleRepository = oracleRepository,
                     aiSettingsRepository = aiSettingsRepository,
-                    aiService = oracleAiService
+                    aiService = oracleAiService,
+                    appSettings = appSettings
                 ) as T
             modelClass.isAssignableFrom(TarotViewModel::class.java) ->
                 TarotViewModel(entropySource, deckProvider, readingInterpreter, oracleRepository = oracleRepository, aiReadingService = aiReadingService, aiSettingsRepository = aiSettingsRepository, fallbackSummary = tarotFallbackSummary) as T
@@ -86,7 +87,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(OracleHistoryViewModel::class.java) ->
                 OracleHistoryViewModel(oracleHistoryRepository) as T
             modelClass.isAssignableFrom(SettingsHubViewModel::class.java) ->
-                SettingsHubViewModel(aiSettingsRepository) as T
+                SettingsHubViewModel(aiSettingsRepository, appSettings, repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class")
         }
     }
