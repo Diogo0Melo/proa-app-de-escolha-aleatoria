@@ -1,7 +1,13 @@
 package com.ogos.apprandomizador.features.randomize.ui
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,15 +16,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +43,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,22 +62,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ogos.apprandomizador.R
-import com.ogos.apprandomizador.core.entropy.shuffleStreamFrom
-import com.ogos.apprandomizador.core.entropy.uniformInt
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.core.ui.voice.TickPlayer
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import com.ogos.apprandomizador.features.randomize.ui.component.RouletteWheel
-
-/**
- * A display sequence frozen right after a spin landed, paired with the list id
- * it was built from — keeps the winner centered until the next spin or list switch.
- */
-private data class LockedDisplaySequence(
-    val listId: Long,
-    val sequence: List<DisplaySlot>,
-)
+import kotlinx.coroutines.launch
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -125,6 +129,11 @@ fun RandomizeViewRoute(
         itemList = itemList,
         spinTarget = spinTarget,
         onPerformRoll = onPerformRoll,
+        nextShuffleSeed = {
+            if (viewModel.isSpinning.value || viewModel.isInteracting.value || viewModel.spinTarget.value != null) null
+            else viewModel.nextShuffleSeed()
+        },
+        onShuffleSound = { if (currentSoundEnabled) tickPlayer.play(volume = 0.75f, pitch = 1.15f) },
         onToggleCenter = { index -> viewModel.toggleCenterItem(index) },
         onReset = { viewModel.resetDisabledItems() },
         onSpinFinished = { viewModel.finishSpin() },
@@ -150,60 +159,103 @@ fun RandomizeViewMain(
     onDraggingChanged: (Boolean) -> Unit = {},
     isSpinning: Boolean,
     isDragging: Boolean = false,
-    modifier: Modifier = Modifier
+    nextShuffleSeed: () -> ByteArray?,
+    modifier: Modifier = Modifier,
+    onShuffleSound: () -> Unit = {}
 ) {
-    var centerItemIndex by remember(itemList.id) { mutableIntStateOf(0) }
-    val safeCenterIndex = centerItemIndex.takeIf { it in itemList.items.indices } ?: 0
-    val centerItem = itemList.items.getOrNull(safeCenterIndex)
-    val centerIsDisabled = centerItem?.enabled == false
-    val centerActionLabel = if (centerIsDisabled) {
-        stringResource(R.string.roulette_activate)
-    } else {
-        stringResource(R.string.disable)
-    }
-    val canToggleCenter = !isSpinning && !isDragging && centerItem != null &&
-        (centerIsDisabled || itemList.canDisable(safeCenterIndex))
-    val canReset = !isSpinning && !isDragging && itemList.items.any { !it.enabled }
+    // Activation changes do not reset the visual order; structural edits do.
+    key(itemList.id, itemList.items.map { it.copy(enabled = true) }) {
+        val slots = remember(itemList.items) { buildDisplaySequence(itemList.items) }
+        var slotOrder by remember { mutableStateOf(slots.indices.toList()) }
+        var previousSlotOrder by remember { mutableStateOf(slotOrder) }
+        var isShuffling by remember { mutableStateOf(false) }
+        val shuffleMotion = remember { Animatable(1f) }
+        val scope = rememberCoroutineScope()
+        val haptics = LocalHapticFeedback.current
+        val displayItems = remember(slots, slotOrder) { slotOrder.map { slots[it] } }
+        val shuffleOffsets = remember(slotOrder, previousSlotOrder) {
+            calculateShuffleOffsets(previousSlotOrder, slotOrder)
+        }
+        var centerSlotIndex by remember { mutableIntStateOf(0) }
+        var hasLandedResult by remember { mutableStateOf(false) }
+        val safeCenterIndex = displayItems.getOrNull(centerSlotIndex)?.itemIndex ?: 0
+        val centerItem = itemList.items.getOrNull(safeCenterIndex)
+        val centerIsDisabled = centerItem?.enabled == false
+        val centerActionLabel = stringResource(if (centerIsDisabled) R.string.roulette_activate else R.string.disable)
+        val busy = isSpinning || isDragging || isShuffling || spinTarget != null
+        val canToggleCenter = !busy && centerItem != null &&
+            (centerIsDisabled || itemList.canDisable(safeCenterIndex))
+        val canReset = !busy && itemList.items.any { !it.enabled }
+        val canShuffle = !busy && itemList.enabledItems.size >= 2
 
-    Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = modifier.fillMaxSize()) {
+            RandomizeViewContent(
+                displayItems = displayItems,
+                shuffleOffsets = shuffleOffsets,
+                shuffleFraction = { shuffleMotion.value },
+                isShuffling = { isShuffling },
+                hasLandedResult = hasLandedResult,
+                spinTarget = spinTarget,
+                uses = itemList.uses,
+                isSpinning = isSpinning,
+                isDragging = isDragging,
+                onSpinFinished = {
+                    hasLandedResult = true
+                    onSpinFinished()
+                },
+                onSlotCrossed = onSlotCrossed,
+                onLanded = onLanded,
+                onCenterSlotChanged = { centerSlotIndex = it },
+                onDraggingChanged = onDraggingChanged,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            )
 
-        RandomizeViewContent(
-            listId = itemList.id,
-            items = itemList.items,
-            spinTarget = spinTarget,
-            uses = itemList.uses,
-            isSpinning = isSpinning,
-            isDragging = isDragging,
-            onSpinFinished = onSpinFinished,
-            onSlotCrossed = onSlotCrossed,
-            onLanded = onLanded,
-            onCenterItemChanged = { centerItemIndex = it },
-            onDraggingChanged = onDraggingChanged,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        )
-
-        RandomizeViewBottomBar(
-            onPerformRoll = onPerformRoll,
-            onToggleCenter = { onToggleCenter(safeCenterIndex) },
-            onReset = onReset,
-            centerActionLabel = centerActionLabel,
-            centerActionIsActivate = centerIsDisabled,
-            canToggleCenter = canToggleCenter,
-            canReset = canReset,
-            isSpinning = isSpinning,
-            isDragging = isDragging,
-            modifier = Modifier
-                .fillMaxWidth()
-        )
+            RandomizeViewBottomBar(
+                onPerformRoll = { if (!isShuffling) onPerformRoll() },
+                onShuffle = shuffle@{
+                    if (canShuffle && !isShuffling) {
+                        val seed = nextShuffleSeed() ?: return@shuffle
+                        isShuffling = true
+                        val shuffled = shuffleDisplayOrder(slotOrder, slots, seed)
+                        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                        onShuffleSound()
+                        scope.launch {
+                            try {
+                                shuffleMotion.snapTo(0f)
+                                previousSlotOrder = slotOrder
+                                slotOrder = shuffled
+                                hasLandedResult = false
+                                shuffleMotion.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+                            } finally {
+                                isShuffling = false
+                            }
+                        }
+                    }
+                },
+                canShuffle = canShuffle,
+                onToggleCenter = { if (!isShuffling) onToggleCenter(safeCenterIndex) },
+                onReset = { if (!isShuffling) onReset() },
+                centerActionLabel = centerActionLabel,
+                centerActionIsActivate = centerIsDisabled,
+                canToggleCenter = canToggleCenter,
+                canReset = canReset,
+                canRoll = !busy && itemList.enabledItems.isNotEmpty(),
+                modifier = Modifier
+                    .fillMaxWidth()
+            )
+        }
     }
 }
 
 @Composable
-fun RandomizeViewContent(
-    listId: Long,
-    items: List<RaffleItem>,
+private fun RandomizeViewContent(
+    displayItems: List<DisplaySlot>,
+    shuffleOffsets: List<Int>,
+    shuffleFraction: () -> Float,
+    isShuffling: () -> Boolean,
+    hasLandedResult: Boolean,
     spinTarget: SpinTarget?,
     uses: Int,
     isSpinning: Boolean,
@@ -211,7 +263,7 @@ fun RandomizeViewContent(
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((Float) -> Unit)?,
     onLanded: (() -> Unit)? = null,
-    onCenterItemChanged: (Int) -> Unit = {},
+    onCenterSlotChanged: (Int) -> Unit = {},
     onDraggingChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -219,42 +271,6 @@ fun RandomizeViewContent(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
-        // Sequence for the active spin. Keyed only by requestId so items
-        // changes during the animation do not rebuild the animated sequence.
-        val spinSequence = remember(spinTarget?.requestId) {
-            val target = spinTarget
-            if (target != null) {
-                val stream = shuffleStreamFrom(target.shuffleSeed)
-                buildDisplaySequence(items) { bound ->
-                    stream.uniformInt(bound)
-                }
-            } else {
-                emptyList()
-            }
-        }
-
-        // Idle sequence rebuilt when the real list changes.
-        val idleSequence = remember(items) {
-            buildDisplaySequence(items)
-        }
-
-        // Lock the landed sequence after the spin finishes so the winner stays centered.
-        var lockedSequence by remember(listId) { mutableStateOf<LockedDisplaySequence?>(null) }
-        val locked = lockedSequence
-        val lockedMatches = locked != null &&
-            locked.listId == listId &&
-            locked.sequence.all { it.itemIndex in items.indices }
-
-        val displayItems = when {
-            spinTarget != null -> spinSequence.ifEmpty { idleSequence }
-            lockedMatches -> locked.sequence.map { slot ->
-                DisplaySlot(slot.itemIndex, items[slot.itemIndex])
-            }
-            else -> idleSequence
-        }
-
-        val hasLandedResult = lockedMatches
 
         Box(
             modifier = Modifier
@@ -265,22 +281,14 @@ fun RandomizeViewContent(
                 items = displayItems,
                 spinTarget = spinTarget,
                 centerHighlighted = isSpinning || isDragging || uses > 0 || hasLandedResult,
-                canDrag = !isSpinning && spinTarget == null,
-                onSpinFinished = {
-                    if (spinTarget != null && displayItems.isNotEmpty()) {
-                        lockedSequence = LockedDisplaySequence(
-                            listId = listId,
-                            sequence = displayItems,
-                        )
-                    }
-                    onSpinFinished()
-                },
+                canDrag = { !isSpinning && !isShuffling() && spinTarget == null },
+                isShuffling = isShuffling(),
+                shuffleOffsets = shuffleOffsets,
+                shuffleFraction = shuffleFraction,
+                onSpinFinished = onSpinFinished,
                 onSlotCrossed = onSlotCrossed,
                 onLanded = onLanded,
-                onCenterChanged = { slotIdx ->
-                    val realIndex = displayItems.getOrNull(slotIdx)?.itemIndex ?: 0
-                    onCenterItemChanged(realIndex)
-                },
+                onCenterChanged = onCenterSlotChanged,
                 onDraggingChanged = onDraggingChanged,
                 modifier = Modifier.fillMaxSize()
             )
@@ -312,16 +320,17 @@ fun RandomizeViewContent(
     }
 }
 @Composable
-fun RandomizeViewBottomBar(
+private fun RandomizeViewBottomBar(
     onPerformRoll: () -> Unit,
+    onShuffle: () -> Unit,
+    canShuffle: Boolean,
+    canRoll: Boolean,
     onToggleCenter: () -> Unit,
     onReset: () -> Unit,
     centerActionLabel: String,
     centerActionIsActivate: Boolean,
     canToggleCenter: Boolean,
     canReset: Boolean,
-    isSpinning: Boolean,
-    isDragging: Boolean,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -336,18 +345,45 @@ fun RandomizeViewBottomBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Button(
-                onClick = onPerformRoll,
-                enabled = !isSpinning && !isDragging,
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    text = stringResource(R.string.roll),
-                    fontWeight = FontWeight.Bold
+                Button(
+                    onClick = onPerformRoll,
+                    enabled = canRoll,
+                    shape = CircleShape.copy(topEnd = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.roll), fontWeight = FontWeight.Bold)
+                }
+                val shuffleInteraction = remember { MutableInteractionSource() }
+                val shufflePressed by shuffleInteraction.collectIsPressedAsState()
+                val shuffleIconScale by animateFloatAsState(
+                    targetValue = if (shufflePressed) 0.92f else 1f,
+                    animationSpec = tween(if (shufflePressed) 80 else 140),
+                    label = "shuffleIconPressScale"
                 )
+                Button(
+                    onClick = onShuffle,
+                    enabled = canShuffle,
+                    shape = CircleShape.copy(topStart = CornerSize(0.dp), bottomStart = CornerSize(0.dp)),
+                    interactionSource = shuffleInteraction,
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.width(56.dp).heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Shuffle,
+                        contentDescription = stringResource(R.string.roulette_shuffle),
+                        modifier = Modifier.size(24.dp).graphicsLayer {
+                            scaleX = shuffleIconScale
+                            scaleY = shuffleIconScale
+                        }
+                    )
+                }
             }
 
             Row(
@@ -402,6 +438,7 @@ private fun RandomizeViewPreview() {
         ),
         spinTarget = null,
         onPerformRoll = { },
+        nextShuffleSeed = { ByteArray(32) },
         onToggleCenter = { },
         onReset = { },
         onSpinFinished = { },

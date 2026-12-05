@@ -6,7 +6,7 @@ import com.ogos.apprandomizador.core.model.RaffleItem
 
 /**
  * Planeja um giro sem efeitos colaterais. A ordem de consumo do fluxo é parte
- * do contrato: vencedor, cinco unidades cosméticas e, por fim, shuffleSeed.
+ * do contrato: vencedor e cinco unidades cosméticas.
  */
 internal fun planSpin(
     items: List<RaffleItem>,
@@ -26,12 +26,10 @@ internal fun planSpin(
         hesitationCyclesUnit = stream.nextDouble().toFloat(),
         durationUnit = stream.nextDouble().toFloat()
     )
-    val shuffleSeed = stream.nextIntNonNegative().toLong() and 0xFFFFFFFFL
     return SpinTarget(
         targetItem = winner,
         listId = listId,
         requestId = requestId,
-        cosmetics = cosmetics,
-        shuffleSeed = shuffleSeed
+        cosmetics = cosmetics
     )
 }

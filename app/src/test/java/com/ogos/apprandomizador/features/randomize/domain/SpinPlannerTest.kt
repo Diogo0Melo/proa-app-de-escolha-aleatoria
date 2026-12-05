@@ -12,7 +12,7 @@ class SpinPlannerTest {
     private val items = (0 until 100).map { RaffleItem("Item $it", it.toLong()) }
 
     @Test
-    fun `golden output preserves winner cosmetics and shuffle seed`() {
+    fun `golden output preserves winner and cosmetics`() {
         val expected = mapOf(
             5 to 1,
             24 to 19,
@@ -28,7 +28,6 @@ class SpinPlannerTest {
             assertEquals(0.49270478f, target.cosmetics.hesitationAmplitudeUnit, 0f)
             assertEquals(0.3424955f, target.cosmetics.hesitationCyclesUnit, 0f)
             assertEquals(0.3956464f, target.cosmetics.durationUnit, 0f)
-            assertEquals(318698951L, target.shuffleSeed)
         }
     }
 
@@ -45,11 +44,10 @@ class SpinPlannerTest {
     }
 
     @Test
-    fun `stream consumption order is winner then five cosmetics then shuffle seed`() {
+    fun `stream consumption order is winner then five cosmetics`() {
         val stream = deriveSpinStream(seed, 1L)
         val winnerIndex = pickWinnerIndex(stream, 24) { 0 }
         val expectedUnits = List(5) { stream.nextDouble().toFloat() }
-        val expectedShuffle = stream.nextIntNonNegative().toLong() and 0xFFFFFFFFL
         val target = planSpin(items.take(24), 9L, seed, 1L) { 0 }
         assertEquals("Item $winnerIndex", target.targetItem.name)
         assertEquals(expectedUnits, listOf(
@@ -59,13 +57,12 @@ class SpinPlannerTest {
             target.cosmetics.hesitationCyclesUnit,
             target.cosmetics.durationUnit
         ))
-        assertEquals(expectedShuffle, target.shuffleSeed)
     }
 
     @Test
     fun `request id changes cosmetics`() {
         val first = planSpin(items.take(24), 1L, seed, 1L) { 0 }
         val second = planSpin(items.take(24), 1L, seed, 2L) { 0 }
-        assertTrue(first.cosmetics != second.cosmetics || first.shuffleSeed != second.shuffleSeed)
+        assertTrue(first.cosmetics != second.cosmetics)
     }
 }

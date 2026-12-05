@@ -37,6 +37,14 @@ class ItemListRepositoryTest {
             repository.recordDraw(first.id, "A")
             repository.recordDraw(second.id, "B")
 
+            val beforeEdit = repository.getDrawHistory(first.id).first()
+            val stored = checkNotNull(repository.getItemFlow(first.id).first())
+            repository.update(stored.copy(topic = "Editada"))
+            assertEquals(first.id, repository.getItemFlow(first.id).first()?.id)
+            assertEquals("Editada", repository.getItemFlow(first.id).first()?.topic)
+            assertEquals(beforeEdit, repository.getDrawHistory(first.id).first())
+            assertEquals(1, repository.getItemFlow(first.id).first()?.uses)
+
             repository.delete(first)
             repository.deleteById(second.id)
 
