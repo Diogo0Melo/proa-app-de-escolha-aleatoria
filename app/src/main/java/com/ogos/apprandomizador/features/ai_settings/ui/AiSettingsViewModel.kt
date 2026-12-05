@@ -25,6 +25,7 @@ internal fun authorityOrNull(baseUrl: String): String? = runCatching { BaseUrlNo
 sealed interface AiSettingsMessage {
     data object ConsentRequired : AiSettingsMessage
     data object ApiKeyRequired : AiSettingsMessage
+    data object SavedKeyUnavailable : AiSettingsMessage
     data object ModelIdRequired : AiSettingsMessage
     data object ConnectedNoModels : AiSettingsMessage
     data object Saved : AiSettingsMessage
@@ -79,7 +80,7 @@ class AiSettingsViewModel(
                     baseUrlAuthority = authorityOrNull(loadedBaseUrl),
                     model = if (firstLoad) config?.model ?: _state.value.model else _state.value.model,
                     enabled = if (firstLoad) config?.enabled ?: true else _state.value.enabled,
-                    hasSavedKey = settings.hasApiKey,
+                    hasSavedKey = settings.hasSavedKey,
                     consentedAuthority = settings.consentedAuthority
                 )
             }
@@ -124,7 +125,9 @@ class AiSettingsViewModel(
                 val base = BaseUrlNormalizer.normalize(input.baseUrl)
                 val key = input.apiKeyInput?.value?.takeIf(String::isNotBlank) ?: repository.apiKey()
                 if (key == null) {
-                    _state.value = _state.value.copy(connection = ConnectionState.Error(AiSettingsMessage.ApiKeyRequired), message = null)
+                    val message = if (input.hasSavedKey) AiSettingsMessage.SavedKeyUnavailable
+                    else AiSettingsMessage.ApiKeyRequired
+                    _state.value = _state.value.copy(connection = ConnectionState.Error(message), message = null)
                     return@launch
                 }
                 val models = try {

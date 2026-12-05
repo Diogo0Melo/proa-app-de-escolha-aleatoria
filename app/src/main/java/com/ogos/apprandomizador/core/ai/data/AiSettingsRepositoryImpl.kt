@@ -5,13 +5,31 @@ import com.ogos.apprandomizador.core.ai.domain.AiSettings
 import com.ogos.apprandomizador.core.ai.domain.AiSettingsRepository
 import com.ogos.apprandomizador.core.ai.domain.BaseUrlNormalizer
 import com.ogos.apprandomizador.core.ai.domain.SecretStore
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 
 class AiSettingsRepositoryImpl(
     private val dataStore: AiSettingsDataStore,
-    private val secretStore: SecretStore
+    private val secretStore: SecretStore,
+    private val dispatcher: CoroutineDispatcher,
 ) : AiSettingsRepository {
-    override val settings: Flow<AiSettings> = dataStore.values
+    private data class KeyRead(val ciphertext: String, val readable: Boolean)
+
+    private val lastKeyRead = MutableStateFlow<KeyRead?>(null)
+
+    override val settings: Flow<AiSettings> = dataStore.values.combine(lastKeyRead) { stored, lastRead ->
+        val ciphertext = stored.encryptedKey
+        val readable = ciphertext != null && (
+            lastRead?.takeIf { it.ciphertext == ciphertext }?.readable
+                ?: (secretStore.decrypt(ciphertext) != null)
+        )
+        stored.settings.copy(canReadKey = readable)
+    }.distinctUntilChanged().flowOn(dispatcher)
 
     override suspend fun save(config: AiConfig, apiKey: String?) {
         val normalized = AiConfig(BaseUrlNormalizer.normalize(config.baseUrl), config.model.trim(), config.enabled)
@@ -27,10 +45,10 @@ class AiSettingsRepositoryImpl(
         dataStore.saveConsent(authority)
     }
 
-    override suspend fun apiKey(): String? {
-        val encrypted = dataStore.encryptedKey() ?: return null
-        val decrypted = secretStore.decrypt(encrypted)
-        if (decrypted == null) dataStore.clearEncryptedKey()
-        return decrypted
+    override suspend fun apiKey(): String? = withContext(dispatcher) {
+        val encrypted = dataStore.encryptedKey() ?: return@withContext null
+        val key = secretStore.decrypt(encrypted)
+        lastKeyRead.value = KeyRead(encrypted, readable = key != null)
+        key
     }
 }

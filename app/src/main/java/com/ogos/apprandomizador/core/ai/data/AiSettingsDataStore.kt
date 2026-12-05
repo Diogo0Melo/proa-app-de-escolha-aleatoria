@@ -1,6 +1,8 @@
 package com.ogos.apprandomizador.core.ai.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,16 +15,25 @@ import kotlinx.coroutines.flow.map
 
 private val Context.aiSettingsStore by preferencesDataStore(name = "ai_settings")
 
-class AiSettingsDataStore(private val context: Context) {
-    private val store = context.aiSettingsStore
-    val values: Flow<AiSettings> = store.data.map { prefs ->
+internal data class StoredAiSettings(
+    val settings: AiSettings,
+    val encryptedKey: String?,
+)
+
+class AiSettingsDataStore internal constructor(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.aiSettingsStore)
+
+    internal val values: Flow<StoredAiSettings> = store.data.map { prefs ->
         val base = prefs[BASE_URL].orEmpty()
         val model = prefs[MODEL].orEmpty()
-        val encrypted = prefs[ENCRYPTED_KEY]
-        AiSettings(
-            config = if (base.isNotBlank() && model.isNotBlank()) AiConfig(base, model, prefs[ENABLED] ?: true) else null,
-            hasApiKey = !encrypted.isNullOrBlank(),
-            consentedAuthority = prefs[CONSENT_AUTHORITY]
+        val encrypted = prefs[ENCRYPTED_KEY]?.takeIf(String::isNotBlank)
+        StoredAiSettings(
+            settings = AiSettings(
+                config = if (base.isNotBlank() && model.isNotBlank()) AiConfig(base, model, prefs[ENABLED] ?: true) else null,
+                hasSavedKey = encrypted != null,
+                consentedAuthority = prefs[CONSENT_AUTHORITY]
+            ),
+            encryptedKey = encrypted
         )
     }
 
@@ -36,7 +47,6 @@ class AiSettingsDataStore(private val context: Context) {
     }
 
     suspend fun encryptedKey(): String? = store.data.first()[ENCRYPTED_KEY]
-    suspend fun clearEncryptedKey() { store.edit { it.remove(ENCRYPTED_KEY) } }
     suspend fun saveConsent(authority: String) { store.edit { it[CONSENT_AUTHORITY] = authority } }
     suspend fun remove() { store.edit { it.clear() } }
 

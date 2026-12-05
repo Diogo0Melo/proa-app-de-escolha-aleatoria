@@ -203,6 +203,7 @@ fun AiSettingsRoute(viewModel: AiSettingsViewModel, modifier: Modifier = Modifie
 private fun AiSettingsMessage.asText(): String = when (this) {
     AiSettingsMessage.ConsentRequired -> stringResource(R.string.ai_msg_consent_required)
     AiSettingsMessage.ApiKeyRequired -> stringResource(R.string.ai_msg_api_key_required)
+    AiSettingsMessage.SavedKeyUnavailable -> stringResource(R.string.ai_msg_saved_key_unavailable)
     AiSettingsMessage.ModelIdRequired -> stringResource(R.string.ai_msg_model_id_required)
     AiSettingsMessage.ConnectedNoModels -> stringResource(R.string.ai_msg_connected_no_models)
     AiSettingsMessage.Saved -> stringResource(R.string.ai_msg_saved)
