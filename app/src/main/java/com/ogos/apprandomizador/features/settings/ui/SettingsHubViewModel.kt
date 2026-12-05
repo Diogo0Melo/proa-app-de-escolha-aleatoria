@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import com.ogos.apprandomizador.core.color.ItemColorStrategy
 import com.ogos.apprandomizador.core.data.IAppSettings
-import com.ogos.apprandomizador.core.data.IRouletteSource
+import com.ogos.apprandomizador.core.data.IRepository
+import com.ogos.apprandomizador.core.model.ListVisibility
 import com.ogos.apprandomizador.core.data.OracleInitialSource
 import com.ogos.apprandomizador.core.data.OracleSourcePreference
 import com.ogos.apprandomizador.core.model.ItemList
@@ -36,7 +37,7 @@ data class SettingsHubUiState(
 class SettingsHubViewModel(
     aiSettingsRepository: AiSettingsRepository,
     private val appSettings: IAppSettings,
-    rouletteSource: IRouletteSource,
+    private val rouletteSource: IRepository,
 ) : ViewModel() {
     val uiState: StateFlow<SettingsHubUiState> = combine(
         aiSettingsRepository.settings, appSettings.itemColorStrategy,
@@ -55,6 +56,10 @@ class SettingsHubViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = SettingsHubUiState()
         )
+
+    fun setVisibility(id: Long, mode: ListVisibility, visible: Boolean) {
+        viewModelScope.launch { rouletteSource.setVisibility(id, mode, visible) }
+    }
 
     fun setColorStrategy(strategy: ItemColorStrategy) {
         viewModelScope.launch { appSettings.saveItemColorStrategy(strategy) }

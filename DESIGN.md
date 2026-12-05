@@ -14,7 +14,7 @@ Padronize a estrutura e os comportamentos equivalentes, preserve a personalidade
 
 ## 2. Tema, cores e tipografia
 
-A identidade atual é Prisma Neon. O tema central é `AppRandomizadorTheme`, em `core/ui/theme/Theme.kt`, com paletas em `Color.kt`, tipografia em `Type.kt` e seleção em `ThemeMode.kt`.
+A identidade padrão é Prisma Neon. O tema central é `AppRandomizadorTheme`, em `core/ui/theme/Theme.kt`, com paleta independente (`ThemePalette.kt`, `Color.kt`) e luminosidade (`ThemeMode.kt`). A tela de aparência usa cartões de prévia e aplicação imediata. Material You usa as cores dinâmicas do Android 12+, com Prisma Neon como alternativa em versões incompatíveis. As cores persistidas dos itens e a tipografia (`Type.kt`) não mudam com a paleta.
 
 - Respeite os quatro modos existentes: sistema, claro, escuro e AMOLED. AMOLED deriva do tema escuro com superfícies próprias.
 - Use os papéis semânticos de `MaterialTheme.colorScheme` para superfícies, textos, ações, bordas e erros. Combine cores de superfície com seus papéis `on*` correspondentes; não copie hexadecimais do tema para telas.
@@ -78,11 +78,12 @@ Os históricos de Oráculo e Tarô têm conteúdo e fluxos próprios. Não crie 
 
 - Para comportamentos equivalentes, use como referência `LockedHistoryStrip`, `HistoryRevealFab` e `HistoryDetailActions`. A autenticação existente é `rememberDeviceAuthentication`, em `core/ui/DeviceAuthentication.kt`.
 - Com proteção ativada, preserve o bloqueio de conteúdo sensível até autenticação bem-sucedida. Considere também detalhes, busca, filtros, rótulos, ações e estados temporários que possam revelar conteúdo protegido. Não confunda ocultação de interface com criptografia em armazenamento.
-- Confirme exclusões definitivas e deixe claro seu alcance. O Tarô já possui busca, filtros e exclusão individual, múltipla e total; o Oráculo possui suas próprias ações. Reaproveite comportamentos quando forem realmente equivalentes, sem impor funcionalidades de um histórico ao outro.
-- Diferencie histórico vazio de busca ou filtro sem resultados quando a tela oferece esses recursos. Preserve os estados de erro e proteção existentes.
+- Confirme exclusões definitivas e deixe claro seu alcance. Tarô e Oráculo usam seleção por pressionamento prolongado, barra contextual com contagem, cancelamento e exclusão em lote; sem seleção, a ação de limpar atua no escopo atual. Com filtros estruturados ativos (Tarô), a limpeza apaga apenas os IDs correspondentes confirmados, informando a quantidade. Sem filtro, apaga apenas o histórico daquele modo. Não há busca textual nem ação Selecionar todos. A seleção e as confirmações são canceladas quando a sessão protegida termina. Históricos futuros devem seguir esse padrão, sem criar uma feature universal.
+- Diferencie histórico vazio de filtro sem resultados quando a tela oferece esses recursos. Preserve os estados de erro e proteção existentes.
 - Nas configurações, use `SettingsSectionHeader`, `SettingsGroupCard`, `SettingsRow` e `SettingsSwitchRow` quando adequados. Mantenha controles, descrições e estado selecionado previsíveis.
 
 - A geração com IA no editor de roletas usa uma ação de brilho (`AutoAwesome`) na Top App Bar e uma Modal Bottom Sheet com descrição, seleção opcional de cores, progresso/cancelamento e proposta completa para revisão. Aplicar modifica apenas o rascunho; o salvamento permanece explícito.
+- A opção Visibilidade de roletas nas Configurações lista todas as roletas com interruptores independentes por modo e acesso à edição, inclusive quando todas as opções estão ocultas. Ocultar não apaga ou desativa itens, e não invalida a fonte já configurada do Oráculo.
 - Em Configurações, o grupo Modos e roletas concentra as estratégias de cores (com amostras das paletas fixas) e a fonte inicial do Oráculo; as escolhas são apresentadas em painéis inferiores com seleção única.
 
 ## 8. Acessibilidade e validação visual

@@ -8,6 +8,7 @@ data class EditorRow(
     val color: Long,
     val quantity: Int = 1,
     val enabled: Boolean = true,
+    val itemId: String = "",
 ) {
     val isEmpty: Boolean
         get() = name.trim().isEmpty()
@@ -96,6 +97,7 @@ object ListValidator {
         val currentNonEmpty = currentRows.filterNot { it.isEmpty }
         if (currentNonEmpty.size != originalItems.size) return true
         return currentNonEmpty.zip(originalItems).any { (row, orig) ->
+            (orig.itemId.isNotEmpty() && row.itemId != orig.itemId) ||
             row.name.trim() != orig.name.trim() ||
                 row.color != orig.color ||
                 row.quantity != orig.quantity ||

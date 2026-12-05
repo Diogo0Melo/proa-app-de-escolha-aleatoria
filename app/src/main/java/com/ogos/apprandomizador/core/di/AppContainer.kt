@@ -34,16 +34,17 @@ class AppContainer(context: Context) {
             database.itemDao(),
             database.drawHistoryDao(),
             dataStoreManager,
-            wallClock
+            wallClock,
+            entropySource
         )
     }
     val dataStoreManager by lazy { DataStoreManager(appContext) }
     private val historyStore by lazy { KeystoreSecretStore("aleastra_history_v1") }
     val oracleRepository by lazy {
-        OracleRepository(database.oracleDao(), historyStore, wallClock, Dispatchers.IO)
+        OracleRepository(database, historyStore, wallClock, Dispatchers.IO)
     }
     val oracleHistoryRepository by lazy {
-        OracleHistoryRepositoryImpl(database.oracleDao(), historyStore, Dispatchers.IO)
+        OracleHistoryRepositoryImpl(database, historyStore, Dispatchers.IO)
     }
     val tarotHistoryRepository by lazy {
         TarotHistoryRepositoryImpl(database, historyStore, Dispatchers.IO)

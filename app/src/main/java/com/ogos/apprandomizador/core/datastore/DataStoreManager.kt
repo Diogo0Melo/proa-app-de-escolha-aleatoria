@@ -39,6 +39,7 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
 
         val IS_FIRST_TIME = booleanPreferencesKey("is_first_time")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val THEME_PALETTE = stringPreferencesKey("theme_palette")
         val IS_SOUND_ON = booleanPreferencesKey("is_sound_on")
         private val FINGERS_VOICE_ENABLED = booleanPreferencesKey("fingers_voice_enabled")
         val SPEECH_RATE = floatPreferencesKey("speech_rate")
@@ -148,6 +149,12 @@ class DataStoreManager(private val context: Context) : IRouletteSettings, IAppSe
     /** true enquanto o conteúdo inicial não foi semeado. A chave gravada mantém o nome antigo para não re-semear quem já usa o app. */
     override val needsSeed: Flow<Boolean> = dataStore.data.map {
         it[IS_FIRST_TIME] ?: true
+    }
+
+    override val themePalette: Flow<String> = dataStore.data.map { it[THEME_PALETTE] ?: "prisma_neon" }
+
+    override suspend fun saveThemePalette(key: String) {
+        dataStore.edit { it[THEME_PALETTE] = key }
     }
 
     override val themeMode: Flow<String> = dataStore.data.map {

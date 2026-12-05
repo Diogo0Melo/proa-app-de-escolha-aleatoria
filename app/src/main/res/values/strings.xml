@@ -167,7 +167,7 @@
     <string name="oracle_history_quick_reading">Resposta rápida sem leitura complementar de IA.</string>
     <string name="delete">Excluir</string>
     <string name="oracle_history_clear_title">Limpar histórico?</string>
-    <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente. A contagem de usos do Oráculo no hub também será zerada.</string>
+    <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente.</string>
     <string name="oracle_history_clear_confirm">Limpar tudo</string>
 
     <!-- Configurações -->
@@ -329,8 +329,6 @@
     <string name="history_auth_unavailable">Configure um bloqueio de tela no Android para autenticar.</string>
     <string name="tarot_history_action">Abrir histórico do Tarô</string>
     <string name="tarot_history_title">Histórico do Tarô</string>
-    <string name="tarot_history_search">Buscar tiragens…</string>
-    <string name="tarot_history_locked_search">Busca bloqueada</string>
     <string name="tarot_history_locked_question">Pergunta protegida</string>
     <string name="tarot_history_no_question">Sem pergunta</string>
     <string name="tarot_history_filter">Filtrar tiragens</string>
@@ -351,31 +349,29 @@
     <string name="tarot_history_reset_filters">Limpar filtros</string>
     <string name="tarot_history_apply">Aplicar filtros</string>
     <string name="tarot_history_offline">Interpretação offline</string>
-    <plurals name="tarot_history_confirm_selected">
+    <plurals name="history_confirm_selected">
         <item quantity="one">Excluir %d tiragem selecionada?</item>
         <item quantity="other">Excluir %d tiragens selecionadas?</item>
     </plurals>
-    <string name="tarot_history_delete_body">A remoção é permanente e altera a contagem de usos do Tarô no hub.</string>
-    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente, inclusive fora dos filtros. A contagem de usos no hub será zerada.</string>
+    <string name="tarot_history_delete_body">A remoção é permanente.</string>
+    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente.</string>
     <string name="tarot_history_empty">Nenhuma tiragem ainda</string>
     <string name="tarot_history_empty_body">Suas tiragens concluídas aparecerão aqui.</string>
     <string name="tarot_history_no_match">Nenhuma tiragem encontrada</string>
-    <string name="tarot_history_no_match_body">Tente outra pergunta ou limpe os filtros.</string>
-    <string name="tarot_history_reset_search">Limpar busca e filtros</string>
+    <string name="tarot_history_no_match_body">Altere ou limpe os filtros.</string>
     <string name="tarot_history_read_error">Algumas tiragens estão indisponíveis ou o histórico não pôde ser consultado.</string>
     <string name="tarot_history_write_error">Não foi possível excluir as tiragens.</string>
     <string name="tarot_history_save_error">Não foi possível salvar o resultado no histórico.</string>
     <string name="tarot_history_retry">Tentar novamente</string>
     <string name="tarot_history_unknown">Carta indisponível</string>
-    <string name="tarot_history_select">Selecionar registro</string>
-    <string name="tarot_history_clear_search">Limpar busca</string>
+    <string name="history_select">Selecionar registro</string>
     <string name="tarot_history_model">Modelo: %1$s</string>
     <string name="tarot_history_metadata">%1$s · %2$s</string>
     <plurals name="tarot_history_count">
         <item quantity="one">%d tiragem</item>
         <item quantity="other">%d tiragens</item>
     </plurals>
-    <plurals name="tarot_history_selected">
+    <plurals name="history_selected">
         <item quantity="one">%d selecionada</item>
         <item quantity="other">%d selecionadas</item>
     </plurals>
@@ -434,4 +430,33 @@
     <string name="roulette_shuffle">Embaralhar roleta</string>
     <string name="oracle_history_unavailable_title">Histórico indisponível</string>
     <string name="oracle_history_read_error">Algumas leituras não puderam ser abertas. Os registros continuam armazenados.</string>
+    <string name="settings_visibility_title">Visibilidade de roletas</string>
+    <string name="settings_visibility_hint">Escolha onde cada roleta aparece</string>
+    <string name="settings_visibility_description">Controle a exibição de cada roleta por modo. Roletas ocultas continuam disponíveis para edição aqui; fontes já selecionadas no Oráculo permanecem ativas.</string>
+    <string name="settings_visibility_empty">Nenhuma roleta criada.</string>
+    <string name="visibility_draw">Sortear</string>
+    <string name="visibility_shuffle">Embaralhar</string>
+    <string name="visibility_oracle">Oráculo</string>
+    <string name="palette_esmeralda">Esmeralda &amp; Ouro</string>
+    <string name="palette_safira">Safira &amp; Âmbar</string>
+    <string name="palette_rubi">Rubi &amp; Obsidiana</string>
+    <string name="palette_ciano">Ciano Elétrico</string>
+    <string name="palette_ouro">Ouro &amp; Ébano</string>
+    <string name="palette_indigo">Índigo &amp; Menta</string>
+    <string name="palette_icone">Paleta do Ícone</string>
+    <string name="palette_cyber">Cyber Arcano</string>
+    <string name="palette_nebulosa">Nebulosa Solar</string>
+    <string name="palette_prisma_neon">Prisma Neon</string>
+    <string name="palette_monochrome">Monochrome</string>
+    <string name="palette_device">Cores do dispositivo</string>
+    <string name="palette_device_unavailable">Disponível no Android 12 ou posterior. Prisma Neon será usado neste dispositivo.</string>
+    <string name="settings_palette_title">Paleta de cores</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="history_clear_filtered">Limpar resultados filtrados</string>
+    <string name="history_clear_filtered_title">Limpar resultados filtrados?</string>
+    <string name="history_clear_filtered_body">%1$d registros correspondentes aos filtros atuais serão removidos permanentemente. Os demais serão mantidos.</string>
+    <string name="oracle_history_delete_many_body">Os registros selecionados serão removidos permanentemente.</string>
+    <string name="usage_write_failed_title">Não foi possível registrar o resultado</string>
+    <string name="usage_write_failed_body">O resultado não foi salvo no histórico de utilização. Seus registros anteriores foram preservados.</string>
+    <string name="history_write_error">Não foi possível excluir os registros. Tente novamente.</string>
 </resources>

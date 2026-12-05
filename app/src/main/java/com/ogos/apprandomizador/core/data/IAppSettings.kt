@@ -19,6 +19,8 @@ interface IAppSettings {
     val needsSeed: Flow<Boolean>
     suspend fun markSeeded()
 
+    val themePalette: Flow<String>
+    suspend fun saveThemePalette(key: String)
     val themeMode: Flow<String>
     suspend fun saveThemeMode(mode: String)
 

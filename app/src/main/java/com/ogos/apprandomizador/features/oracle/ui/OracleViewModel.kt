@@ -106,7 +106,7 @@ class OracleViewModel(
         rouletteSource?.let { source ->
             viewModelScope.launch {
                 source.allItems.collect { lists ->
-                    _uiState.value = _uiState.value.copy(availableSources = lists)
+                    _uiState.value = _uiState.value.copy(availableSources = lists.filter(com.ogos.apprandomizador.core.model.ListVisibility.ORACLE::isVisible))
                 }
             }
         }
@@ -215,14 +215,16 @@ class OracleViewModel(
         _uiState.value = current.copy(phase = OraclePhase.Recording)
         viewModelScope.launch {
             val recordId = try {
-                oracleRepository?.record(
-                    ORACLE_MODE_ID,
+                oracleRepository?.recordListOutcome(
                     StoredOutcome.Oracle(
                         answer = answer.name,
                         sourceTopic = current.source.topic,
                         question = current.question.trim().ifBlank { null },
-                        answerColor = answer.color
-                    )
+                        answerColor = answer.color,
+                        sourceListId = current.source.configuration?.listId,
+                        resultItemId = answer.itemId.ifEmpty { null }
+                    ),
+                    current.source.configuration
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled

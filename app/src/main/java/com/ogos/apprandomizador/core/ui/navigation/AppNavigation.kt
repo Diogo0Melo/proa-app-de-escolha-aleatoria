@@ -87,6 +87,7 @@ import com.ogos.apprandomizador.core.ui.component.TopBar
 import com.ogos.apprandomizador.core.ui.component.TopBarAction
 import com.ogos.apprandomizador.core.ui.component.TopBarState
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
+import com.ogos.apprandomizador.core.ui.theme.ThemePalette
 import com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsRoute
 import com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel
 import com.ogos.apprandomizador.features.fingers.ui.FingersRoute
@@ -107,6 +108,7 @@ import com.ogos.apprandomizador.features.settings.ui.AppearanceSettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.NavigationSettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.PrivacySettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubRoute
+import com.ogos.apprandomizador.features.settings.ui.VisibilitySettingsRoute
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
 import com.ogos.apprandomizador.features.settings.ui.VoiceSettingsScreen
 import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryRoute
@@ -128,6 +130,8 @@ fun AppNavigation(
     onSetStartupScreen: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    themePalette: ThemePalette = ThemePalette.PRISMA_NEON,
+    onThemePaletteChange: (ThemePalette) -> Unit = {},
     soundEnabled: Boolean = true,
     onSoundToggle: (Boolean) -> Unit = {},
     fingersVoiceEnabled: Boolean = true,
@@ -145,7 +149,6 @@ fun AppNavigation(
     val currentHistoryProtectionChange by rememberUpdatedState(onHistoryProtectionChange)
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
-    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry = navController.currentBackStackEntryAsState().value
     val destination = navBackStackEntry?.destination
     val slots = navigationPreferences.shortcuts
@@ -351,7 +354,7 @@ fun AppNavigation(
             val frame = rememberUpdatedState<DestinationFrame>({ entry, animationScope, content ->
                 val entryDockSelection = entry.dockSelection(slots)
                 animationScope.TrackDockTransition(entry.id, entryDockSelection, dockTransitions)
-                if (entry.destination.hasRoute<Routes.TarotHistory>()) {
+                if (entry.destination.hasRoute<Routes.TarotHistory>() || entry.destination.hasRoute<Routes.OracleHistory>()) {
                     // This destination owns its own scaffold and contextual top bar.
                     content(dockPadding)
                 } else {
@@ -359,8 +362,6 @@ fun AppNavigation(
                         entry = entry,
                         navController = navController,
                         factory = factory,
-                        historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
-                        onClearHistory = { showClearHistoryConfirm = true },
                         isSurpriseActive = { currentSurpriseActive() }
                     )
                     val entryHasDock = entryDockSelection != null
@@ -513,6 +514,9 @@ fun AppNavigation(
                                 onOpenAiSettings = {
                                     if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.AiSettings)
                                 },
+                                onOpenVisibility = {
+                                    if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsVisibility)
+                                },
                                 onOpenAppearance = {
                                     if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsAppearance)
                                 },
@@ -529,6 +533,11 @@ fun AppNavigation(
                                 onSetStartupScreen = onSetStartupScreen,
                                 modifier = Modifier.padding(paddingValues)
                             )
+                        }
+                        screen<Routes.SettingsVisibility>(frame) { _, paddingValues ->
+                            val viewModel: SettingsHubViewModel = viewModel(factory = factory)
+                            VisibilitySettingsRoute(viewModel, onEdit = { navController.navigate(Routes.ListEdit(it)) },
+                                modifier = Modifier.padding(paddingValues))
                         }
                         screen<Routes.SettingsNavigation>(frame) { entry, paddingValues ->
                             NavigationSettingsScreen(
@@ -557,6 +566,8 @@ fun AppNavigation(
                             AppearanceSettingsScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
+                                palette = themePalette,
+                                onPaletteChange = onThemePaletteChange,
                                 modifier = Modifier.padding(paddingValues)
                             )
                         }
@@ -588,18 +599,16 @@ fun AppNavigation(
                                 bottomContentPadding = paddingValues.calculateBottomPadding()
                             )
                         }
-                        screen<Routes.OracleHistory>(frame) { entry, paddingValues ->
+                        screen<Routes.OracleHistory>(frame) { entry, _ ->
                             val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
                             OracleHistoryRoute(
                                 viewModel = viewModel,
-                                showClearConfirm = showClearHistoryConfirm,
                                 historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
                                 onHistoryRevealed = { revealedHistoryEntryId = entry.id },
                                 onHistorySessionEnded = {
                                     if (revealedHistoryEntryId == entry.id) revealedHistoryEntryId = null
                                 },
-                                onDismissClearConfirm = { showClearHistoryConfirm = false },
-                                modifier = Modifier.padding(paddingValues)
+                                onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
                             )
                         }
                         screen<Routes.TarotHistory>(frame) { entry, _ ->
@@ -731,8 +740,6 @@ private fun destinationTopBarState(
     entry: NavBackStackEntry,
     navController: NavHostController,
     factory: ViewModelProvider.Factory,
-    historyLocked: Boolean,
-    onClearHistory: () -> Unit,
     isSurpriseActive: () -> Boolean
 ): TopBarState {
     val destination = entry.destination
@@ -755,7 +762,7 @@ private fun destinationTopBarState(
             enabled = editorState?.let { !it.isLoading && !it.isSaving && !it.notFound && it.aiSheet == null } == true,
             onClick = vm::openAiSheet)
     }
-    return remember(destination, randomizeList, navController, backDispatcher, historyLocked, isTab, entry.id, onClearHistory, editorAiAction, isSurpriseActive) {
+    return remember(destination, randomizeList, navController, backDispatcher, isTab, entry.id, editorAiAction, isSurpriseActive) {
         val state = when {
             destination.hasRoute<Routes.HomeRandomize>() -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
@@ -797,6 +804,12 @@ private fun destinationTopBarState(
                 onBackClick = { navController.popBackStack() }
             )
 
+            destination.hasRoute<Routes.SettingsVisibility>() -> TopBarState(
+                titleRes = R.string.settings_visibility_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
             destination.hasRoute<Routes.SettingsAppearance>() -> TopBarState(
                 titleRes = R.string.settings_appearance_title,
                 showBackButton = true,
@@ -834,21 +847,6 @@ private fun destinationTopBarState(
                 actions = listOf(
                     TopBarAction(Icons.Filled.History, R.string.oracle_history_action) {
                         navController.navigate(Routes.OracleHistory)
-                    }
-                )
-            )
-
-            destination.hasRoute<Routes.OracleHistory>() -> TopBarState(
-                titleRes = R.string.oracle_history_title,
-                showBackButton = true,
-                onBackClick = { navController.popBackStack() },
-                actions = listOf(
-                    TopBarAction(
-                        Icons.Filled.DeleteSweep,
-                        R.string.oracle_history_clear_all,
-                        enabled = !historyLocked
-                    ) {
-                        onClearHistory()
                     }
                 )
             )

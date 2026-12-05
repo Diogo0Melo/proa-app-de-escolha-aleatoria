@@ -1,5 +1,10 @@
 package com.ogos.apprandomizador.features.settings.ui
 
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +28,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
+import com.ogos.apprandomizador.core.ui.theme.ThemePalette
+import com.ogos.apprandomizador.core.ui.theme.resolvePalette
 
 @Composable
 fun AppearanceSettingsScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    palette: ThemePalette = ThemePalette.PRISMA_NEON,
+    onPaletteChange: (ThemePalette) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -44,6 +53,7 @@ fun AppearanceSettingsScreen(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
+        SettingsSectionHeader(stringResource(R.string.settings_theme_title))
         SettingsGroupCard(modifier = Modifier.selectableGroup()) {
             ThemeMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) {
@@ -83,6 +93,32 @@ fun AppearanceSettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+        SettingsSectionHeader(stringResource(R.string.settings_palette_title))
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemePalette.entries.forEach { option ->
+                val scheme = resolvePalette(option, themeMode)
+                val selected = option == palette
+                val available = option != ThemePalette.DEVICE || Build.VERSION.SDK_INT >= 31
+                SettingsGroupCard {
+                    Row(Modifier.fillMaxWidth().selectable(selected = selected, enabled = available,
+                        role = Role.RadioButton, onClick = { onPaletteChange(option) }).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RadioButton(selected = selected, onClick = null, enabled = available)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(option.labelRes), style = MaterialTheme.typography.titleSmall)
+                            if (!available) Text(stringResource(R.string.palette_device_unavailable),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(Modifier.padding(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach { color ->
+                                Box(Modifier.size(18.dp).background(color, CircleShape))
+                            }
+                        }
                     }
                 }
             }

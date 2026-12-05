@@ -1,6 +1,5 @@
 package com.ogos.apprandomizador.features.tarot.history.data
 
-import androidx.room.withTransaction
 import com.ogos.apprandomizador.core.ai.domain.SecretStore
 import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.outcome.StoredOutcome
@@ -16,7 +15,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 class TarotHistoryRepositoryImpl(
-    private val database: AppDatabase,
+    database: AppDatabase,
     private val store: SecretStore,
     private val dispatcher: CoroutineDispatcher
 ) : TarotHistoryRepository {
@@ -34,12 +33,7 @@ class TarotHistoryRepositoryImpl(
             TarotHistory(items, items.size != rows.size)
         }.flowOn(dispatcher)
 
-    override suspend fun delete(ids: Set<Long>) {
-        if (ids.isEmpty()) return
-        database.withTransaction {
-            ids.chunked(900).forEach { dao.deleteManyByMode(TAROT_MODE_ID, it) }
-        }
-    }
+    override suspend fun delete(ids: Set<Long>) = dao.deleteByMode(TAROT_MODE_ID, ids)
 
     override suspend fun clear() = dao.deleteByMode(TAROT_MODE_ID)
 }

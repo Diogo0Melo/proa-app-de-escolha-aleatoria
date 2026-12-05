@@ -10,7 +10,8 @@ data class OracleReadingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val modeId: String,
     val outcomeJson: String,
-    val drawnAt: Instant
+    val drawnAt: Instant,
+    val snapshotId: String? = null
 )
 
 data class OracleModeStats(val modeId: String, val uses: Int, val lastUsedAt: Instant?)

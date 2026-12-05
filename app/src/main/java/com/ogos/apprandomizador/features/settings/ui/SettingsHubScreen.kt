@@ -57,6 +57,7 @@ fun SettingsHubRoute(
     onRouletteResetOnEnterToggle: (Boolean) -> Unit,
     onOpenAiSettings: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenVisibility: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenVoice: () -> Unit,
     onOpenNavigation: () -> Unit,
@@ -75,6 +76,7 @@ fun SettingsHubRoute(
         onRouletteResetOnEnterToggle = onRouletteResetOnEnterToggle,
         onOpenAiSettings = onOpenAiSettings,
         onOpenAppearance = onOpenAppearance,
+        onOpenVisibility = onOpenVisibility,
         onOpenPrivacy = onOpenPrivacy,
         onOpenVoice = onOpenVoice,
         onOpenNavigation = onOpenNavigation,
@@ -95,6 +97,7 @@ fun SettingsHubScreen(
     onRouletteResetOnEnterToggle: (Boolean) -> Unit,
     onOpenAiSettings: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenVisibility: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenVoice: () -> Unit,
     onOpenNavigation: () -> Unit,
@@ -108,7 +111,7 @@ fun SettingsHubScreen(
         ItemColorStrategySheet(state.colorStrategy, onSetColorStrategy) { showColorPicker = false }
     }
     if (showOraclePicker && state.preferencesReady) {
-        OracleInitialSourceSheet(state.oraclePreference, state.lists, onSetOracleSource) { showOraclePicker = false }
+        OracleInitialSourceSheet(state.oraclePreference, state.lists.filter { com.ogos.apprandomizador.core.model.ListVisibility.ORACLE.isVisible(it) || it.id == state.oraclePreference.customId }, onSetOracleSource) { showOraclePicker = false }
     }
     var showStartupPicker by rememberSaveable { mutableStateOf(false) }
     if (showStartupPicker) {
@@ -166,6 +169,15 @@ fun SettingsHubScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsSectionHeader(title = stringResource(R.string.settings_group_experience))
             SettingsGroupCard {
+                SettingsRow(
+                    icon = Icons.Filled.Palette,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    title = stringResource(R.string.settings_visibility_title),
+                    subtitle = stringResource(R.string.settings_visibility_hint),
+                    onClick = onOpenVisibility
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
                 SettingsRow(
                     icon = Icons.Filled.SpaceBar,
                     iconTint = MaterialTheme.colorScheme.onSurface,

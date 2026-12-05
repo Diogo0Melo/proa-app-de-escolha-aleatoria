@@ -1,6 +1,11 @@
 package com.ogos.apprandomizador.core.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -85,20 +90,16 @@ val LocalRouletteBackground = staticCompositionLocalOf { RouletteLightBackground
 @Composable
 fun AppRandomizadorTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    palette: ThemePalette = ThemePalette.PRISMA_NEON,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val colorScheme = when (themeMode) {
-        ThemeMode.SYSTEM -> if (systemDark) DarkColors else LightColors
-        ThemeMode.LIGHT -> LightColors
-        ThemeMode.DARK -> DarkColors
-        ThemeMode.AMOLED -> AmoledColors
-    }
-    val rouletteBackground = when (themeMode) {
-        ThemeMode.AMOLED -> RouletteAmoledBackground
-        ThemeMode.DARK -> RouletteDarkBackground
-        ThemeMode.LIGHT -> RouletteLightBackground
-        ThemeMode.SYSTEM -> if (systemDark) RouletteDarkBackground else RouletteLightBackground
+    val colorScheme = resolvePalette(palette, themeMode, systemDark)
+    val rouletteBackground = when {
+        themeMode == ThemeMode.AMOLED -> RouletteAmoledBackground
+        palette != ThemePalette.PRISMA_NEON && (palette != ThemePalette.DEVICE || Build.VERSION.SDK_INT >= 31) -> colorScheme.surfaceContainerLow
+        themeMode == ThemeMode.DARK || (themeMode == ThemeMode.SYSTEM && systemDark) -> RouletteDarkBackground
+        else -> RouletteLightBackground
     }
 
     CompositionLocalProvider(LocalRouletteBackground provides rouletteBackground) {
@@ -108,4 +109,22 @@ fun AppRandomizadorTheme(
             content = content
         )
     }
+}
+
+@Composable
+fun resolvePalette(palette: ThemePalette, mode: ThemeMode, systemDark: Boolean = isSystemInDarkTheme()): ColorScheme {
+    val dark = mode == ThemeMode.DARK || mode == ThemeMode.AMOLED || (mode == ThemeMode.SYSTEM && systemDark)
+    val context = LocalContext.current
+    val custom = when {
+        palette == ThemePalette.DEVICE && Build.VERSION.SDK_INT >= 31 ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        else -> palette.referenceDark()?.let { if (dark) it.withReadableAccents() else it.asLightPalette() }
+    }
+    if (custom == null) return if (mode == ThemeMode.AMOLED) AmoledColors else if (dark) DarkColors else LightColors
+    return if (mode == ThemeMode.AMOLED) custom.copy(
+        background = AmoledBackground, surface = AmoledSurface, surfaceVariant = AmoledSurfaceVariant,
+        surfaceContainerLowest = AmoledSurfaceContainerLowest, surfaceContainerLow = AmoledSurfaceContainerLow,
+        surfaceContainer = AmoledSurfaceContainer, surfaceContainerHigh = AmoledSurfaceContainerHigh,
+        surfaceContainerHighest = AmoledSurfaceContainerHighest
+    ) else custom
 }

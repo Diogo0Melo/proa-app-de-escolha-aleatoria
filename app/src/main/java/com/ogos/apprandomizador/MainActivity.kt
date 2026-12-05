@@ -50,6 +50,7 @@ class MainActivity : FragmentActivity() {
             }
             val mainViewModel: MainViewModel = viewModel(factory = factory)
             val isReady by mainViewModel.isReady.collectAsStateWithLifecycle()
+            val themePalette by mainViewModel.themePalette.collectAsStateWithLifecycle()
             val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
             val soundEnabled by mainViewModel.soundEnabled.collectAsStateWithLifecycle()
             val fingersVoiceEnabled by mainViewModel.fingersVoiceEnabled.collectAsStateWithLifecycle()
@@ -65,7 +66,7 @@ class MainActivity : FragmentActivity() {
             }
             val resolvedThemeMode = themeMode ?: ThemeMode.SYSTEM
 
-            AppRandomizadorTheme(themeMode = resolvedThemeMode) {
+            AppRandomizadorTheme(themeMode = resolvedThemeMode, palette = themePalette) {
                 if (isReady && themeMode != null && protectHistory != null && navigationPreferences != null) {
                     AppNavigation(
                         factory = factory,
@@ -75,6 +76,8 @@ class MainActivity : FragmentActivity() {
                         onSetStartupScreen = mainViewModel::setStartupScreen,
                         themeMode = resolvedThemeMode,
                         onThemeModeChange = mainViewModel::setThemeMode,
+                        themePalette = themePalette,
+                        onThemePaletteChange = mainViewModel::setThemePalette,
                         soundEnabled = soundEnabled,
                         onSoundToggle = mainViewModel::setSoundEnabled,
                         fingersVoiceEnabled = fingersVoiceEnabled,

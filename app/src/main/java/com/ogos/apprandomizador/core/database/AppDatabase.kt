@@ -5,17 +5,19 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ogos.apprandomizador.core.database.dao.DrawHistoryDao
 import com.ogos.apprandomizador.core.database.dao.ItemDao
 import com.ogos.apprandomizador.core.database.dao.OracleDao
 import com.ogos.apprandomizador.core.model.DrawHistoryEntry
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.model.ListSnapshot
+import com.ogos.apprandomizador.core.model.ShuffleHistoryEntry
+import com.ogos.apprandomizador.core.database.dao.ListSnapshotDao
 
 @Database(
-    entities = [ItemList::class, DrawHistoryEntry::class, OracleReadingEntity::class],
-    version = 2,
+    entities = [ItemList::class, DrawHistoryEntry::class, OracleReadingEntity::class, ListSnapshot::class, ShuffleHistoryEntry::class],
+    version = 1,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -23,12 +25,26 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun itemDao(): ItemDao
     abstract fun drawHistoryDao(): DrawHistoryDao
     abstract fun oracleDao(): OracleDao
+    abstract fun listSnapshotDao(): ListSnapshotDao
 
     companion object {
-        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("""CREATE TABLE IF NOT EXISTS `oracle_readings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `modeId` TEXT NOT NULL, `outcomeJson` TEXT NOT NULL, `drawnAt` INTEGER NOT NULL)""")
-                db.execSQL("CREATE INDEX IF NOT EXISTS `index_oracle_readings_modeId_drawnAt` ON `oracle_readings` (`modeId`, `drawnAt`)")
+        // Cleanup only after the last reference disappears, including cascades on list deletion.
+        private fun installSnapshotCleanup(db: SupportSQLiteDatabase) {
+            for (table in listOf("draw_history", "shuffle_history", "oracle_readings")) {
+                db.execSQL("""CREATE TRIGGER IF NOT EXISTS cleanup_snapshot_$table AFTER DELETE ON $table
+                    WHEN OLD.snapshotId IS NOT NULL BEGIN
+                    DELETE FROM list_snapshots WHERE id = OLD.snapshotId
+                    AND NOT EXISTS (SELECT 1 FROM draw_history WHERE snapshotId = OLD.snapshotId)
+                    AND NOT EXISTS (SELECT 1 FROM shuffle_history WHERE snapshotId = OLD.snapshotId)
+                    AND NOT EXISTS (SELECT 1 FROM oracle_readings WHERE snapshotId = OLD.snapshotId);
+                    END""")
+            }
+        }
+
+        val snapshotCleanupCallback = object : RoomDatabase.Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                installSnapshotCleanup(db)
             }
         }
 
@@ -36,7 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "app_database")
-                .addMigrations(MIGRATION_1_2)
+                .addCallback(snapshotCleanupCallback)
                 .build()
                 .also { INSTANCE = it }
         }

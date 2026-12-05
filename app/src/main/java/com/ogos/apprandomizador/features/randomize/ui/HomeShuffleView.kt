@@ -17,9 +17,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
+import com.ogos.apprandomizador.core.model.ListVisibility
 import com.ogos.apprandomizador.core.ui.voice.TickPlayer
 import com.ogos.apprandomizador.features.randomize.ui.component.ListCollection
 import com.ogos.apprandomizador.features.randomize.ui.component.ShuffledListDialog
+import com.ogos.apprandomizador.features.randomize.ui.component.UsageWriteFailure
 
 @Composable
 fun HomeShuffleViewRoute(
@@ -29,6 +31,7 @@ fun HomeShuffleViewRoute(
     onEditList: (Long) -> Unit = {},
     bottomContentPadding: Dp = 0.dp,
 ) {
+    UsageWriteFailure(viewModel)
     val context = LocalContext.current
     val tickPlayer = remember(context.applicationContext) {
         TickPlayer(context.applicationContext, R.raw.roleta_audio)
@@ -64,7 +67,7 @@ fun HomeShuffleViewRoute(
     }
     val currentSoundEnabled by rememberUpdatedState(soundEnabled)
 
-    val allItemsList = viewModel.getAllItems().collectAsStateWithLifecycle(initialValue = emptyList()).value
+    val allItemsList = viewModel.getAllItems(ListVisibility.SHUFFLE).collectAsStateWithLifecycle(initialValue = emptyList()).value
 
     var openedListId by rememberSaveable { mutableStateOf<Long?>(null) }
     var shuffleSeed by rememberSaveable { mutableStateOf<ByteArray?>(null) }
@@ -80,6 +83,7 @@ fun HomeShuffleViewRoute(
         },
         onEdit = onEditList,
         bottomContentPadding = bottomContentPadding,
+        mode = ListVisibility.SHUFFLE,
     )
 
     if (openedList != null && seed != null) {
@@ -87,6 +91,7 @@ fun HomeShuffleViewRoute(
             list = openedList,
             shuffleSeed = seed,
             onShuffleAgain = { shuffleSeed = viewModel.nextShuffleSeed() },
+            onCompleted = viewModel::finishShuffle,
             onDismiss = { openedListId = null },
             onPlayTick = { pitch ->
                 if (currentSoundEnabled) tickPlayer.play(volume = 0.55f, pitch = pitch)

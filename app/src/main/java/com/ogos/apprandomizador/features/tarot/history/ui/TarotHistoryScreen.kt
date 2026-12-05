@@ -14,8 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -32,7 +30,6 @@ import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.ui.component.HistoryRevealFab
 import com.ogos.apprandomizador.core.ui.rememberDeviceAuthentication
 import com.ogos.apprandomizador.features.tarot.history.domain.TarotHistoryItem
-import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -50,17 +47,12 @@ internal data class TarotFilters(
     val period: Period = Period.ALL
 )
 
-private val marks = Regex("\\p{M}+")
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 private val dateTimeFormat = DateTimeFormatter.ofPattern("dd MMM · HH:mm", Locale.forLanguageTag("pt-BR"))
 
-private fun String.searchKey() = Normalizer.normalize(trim(), Normalizer.Form.NFD)
-    .replace(marks, "").lowercase(Locale.ROOT)
-
 private fun visibleGroups(
-    items: List<TarotHistoryItem>, filters: TarotFilters, query: String, today: LocalDate, zone: ZoneId
+    items: List<TarotHistoryItem>, filters: TarotFilters, today: LocalDate, zone: ZoneId
 ): Map<Int, List<TarotHistoryItem>> {
-    val needle = query.searchKey()
     val yesterday = today.minusDays(1)
     val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
     return items.filter { item ->
@@ -78,8 +70,7 @@ private fun visibleGroups(
         }
         val periodMatches = filters.period == Period.ALL ||
             date in today.minusDays(filters.period.days - 1)..today
-        typeMatches && aiMatches && periodMatches &&
-            (needle.isEmpty() || outcome.question?.searchKey()?.contains(needle) == true)
+        typeMatches && aiMatches && periodMatches
     }.groupBy {
         val date = it.drawnAt.atZone(zone).toLocalDate()
         when {
@@ -110,28 +101,24 @@ fun TarotHistoryRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val authenticate = rememberDeviceAuthentication()
-    val focus = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
     var revealed by remember(lifecycle, protectHistory) { mutableStateOf(false) }
     var active by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     val locked = protectHistory && (!revealed || !active)
     val currentProtection by rememberUpdatedState(protectHistory)
     val currentLocked by rememberUpdatedState(locked)
-    var query by remember { mutableStateOf("") }
     var filters by remember { mutableStateOf(TarotFilters()) }
     var draft by remember { mutableStateOf<TarotFilters?>(null) }
     var detailId by remember { mutableStateOf<Long?>(null) }
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     var confirmation by remember { mutableStateOf<DeleteAction?>(null) }
+    var confirmedIds by remember { mutableStateOf<Set<Long>?>(null) }
     fun clearSensitiveState() {
-        query = ""
         filters = filters.copy(ai = AiFilter.ALL)
         draft = null
         detailId = null
         selected = emptySet()
         confirmation = null
-        focus.clearFocus()
-        keyboard?.hide()
+        confirmedIds = null
     }
     var now by remember { mutableStateOf(SystemWallClock.now()) }
     var zone by remember { mutableStateOf(ZoneId.systemDefault()) }
@@ -176,10 +163,9 @@ fun TarotHistoryRoute(
     val selectedIds = if (locked) emptySet() else selected.intersect(ids)
     val selecting = selectedIds.isNotEmpty()
     val applied = if (locked) filters.copy(ai = AiFilter.ALL) else filters
-    val currentQuery = if (locked) "" else query
     val today = now.atZone(zone).toLocalDate()
-    val groups = remember(publicItems, applied, currentQuery, today, zone) {
-        visibleGroups(publicItems, applied, currentQuery, today, zone)
+    val groups = remember(publicItems, applied, today, zone) {
+        visibleGroups(publicItems, applied, today, zone)
     }
     val detail = publicItems.firstOrNull { it.id == detailId }
     LaunchedEffect(ids) {
@@ -197,7 +183,7 @@ fun TarotHistoryRoute(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
                     title = {
-                        Text(if (selecting) pluralStringResource(R.plurals.tarot_history_selected, selectedIds.size, selectedIds.size)
+                        Text(if (selecting) pluralStringResource(R.plurals.history_selected, selectedIds.size, selectedIds.size)
                             else stringResource(R.string.tarot_history_title), fontWeight = FontWeight.SemiBold)
                     },
                     navigationIcon = {
@@ -213,11 +199,18 @@ fun TarotHistoryRoute(
                                     else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(
-                            enabled = !locked && hasRecords && !state.deleting,
-                            onClick = { confirmation = if (selecting) DeleteAction.SELECTED else DeleteAction.ALL }
+                            enabled = !locked && hasRecords && !state.deleting && (selecting || applied == TarotFilters() || groups.isNotEmpty()),
+                            onClick = {
+                                confirmedIds = when {
+                                    selecting -> selectedIds
+                                    applied != TarotFilters() -> groups.values.flatten().map { it.id }.toSet()
+                                    else -> null
+                                }
+                                confirmation = if (selecting) DeleteAction.SELECTED else DeleteAction.ALL
+                            }
                         ) {
                             Icon(Icons.Filled.DeleteSweep, stringResource(
-                                if (selecting) R.string.delete else R.string.oracle_history_clear_all
+                                if (selecting) R.string.delete else if (applied != TarotFilters()) R.string.history_clear_filtered else R.string.oracle_history_clear_all
                             ))
                         }
                     }
@@ -228,31 +221,7 @@ fun TarotHistoryRoute(
             if (locked && hasRecords) HistoryRevealFab(onClick = onReveal)
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp)) {
-            if (!selecting) OutlinedTextField(
-                value = currentQuery,
-                onValueChange = { if (!locked) query = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surfaceContainerHigh,
-                    unfocusedContainerColor = colors.surfaceContainerHigh,
-                    disabledContainerColor = colors.surfaceContainerHigh,
-                    unfocusedBorderColor = colors.outlineVariant,
-                    disabledBorderColor = colors.outlineVariant,
-                    disabledPlaceholderColor = colors.onSurfaceVariant,
-                    disabledLeadingIconColor = colors.onSurfaceVariant
-                ),
-                enabled = !locked,
-                singleLine = true,
-                placeholder = { Text(stringResource(if (locked) R.string.tarot_history_locked_search else R.string.tarot_history_search)) },
-                leadingIcon = { Icon(if (locked) Icons.Filled.Lock else Icons.Filled.Search, null) },
-                trailingIcon = if (currentQuery.isNotEmpty()) ({
-                    IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Filled.Close, stringResource(R.string.tarot_history_clear_search))
-                    }
-                }) else null
-            )
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             if (state.deleteFailed) Text(stringResource(R.string.tarot_history_write_error), color = MaterialTheme.colorScheme.error)
             val readError = state.loadFailed || state.history?.unreadable == true
             if (readError) {
@@ -266,7 +235,7 @@ fun TarotHistoryRoute(
                 groups.isEmpty() && (!readError || rawItems.isNotEmpty()) -> {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(if (hasRecords) Icons.Filled.Search else Icons.Filled.History, null,
+                        Icon(if (hasRecords) Icons.Filled.FilterList else Icons.Filled.History, null,
                             Modifier.size(40.dp), tint = colors.primary)
                         Text(stringResource(if (hasRecords) R.string.tarot_history_no_match else R.string.tarot_history_empty),
                             Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium,
@@ -275,8 +244,8 @@ fun TarotHistoryRoute(
                             Modifier.padding(top = 8.dp, bottom = 8.dp),
                             color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center)
-                        if (hasRecords) TextButton(onClick = { filters = TarotFilters(); query = "" }) {
-                            Text(stringResource(R.string.tarot_history_reset_search))
+                        if (hasRecords) TextButton(onClick = { filters = TarotFilters() }) {
+                            Text(stringResource(R.string.tarot_history_reset_filters))
                         }
                     }
                 }
@@ -298,7 +267,7 @@ fun TarotHistoryRoute(
                             val local = item.drawnAt.atZone(zone)
                             val time = (if (local.toLocalDate() == today) timeFormat else dateTimeFormat).format(local)
                             val isSelected = item.id in selectedIds
-                            val selectLabel = stringResource(R.string.tarot_history_select)
+                            val selectLabel = stringResource(R.string.history_select)
                             Card(
                                 modifier = Modifier.fillMaxWidth()
                                     .semantics { if (selecting) this.selected = isSelected }
@@ -343,24 +312,26 @@ fun TarotHistoryRoute(
         val singleId = detail?.id
         val title = when (action) {
             DeleteAction.SINGLE -> stringResource(R.string.history_delete_title)
-            DeleteAction.SELECTED -> pluralStringResource(R.plurals.tarot_history_confirm_selected, selectedIds.size, selectedIds.size)
-            DeleteAction.ALL -> stringResource(R.string.oracle_history_clear_title)
+            DeleteAction.SELECTED -> pluralStringResource(R.plurals.history_confirm_selected, confirmedIds.orEmpty().size, confirmedIds.orEmpty().size)
+            DeleteAction.ALL -> stringResource(if (confirmedIds != null) R.string.history_clear_filtered_title else R.string.oracle_history_clear_title)
         }
         AlertDialog(
             onDismissRequest = { confirmation = null },
             title = { Text(title) },
-            text = { Text(stringResource(if (action == DeleteAction.ALL) R.string.tarot_history_clear_body else R.string.tarot_history_delete_body)) },
+            text = { Text(if (action == DeleteAction.ALL && confirmedIds != null)
+                stringResource(R.string.history_clear_filtered_body, confirmedIds.orEmpty().size)
+                else stringResource(if (action == DeleteAction.ALL) R.string.tarot_history_clear_body else R.string.tarot_history_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     if (!currentLocked && lifecycle.currentState == Lifecycle.State.RESUMED) {
                         when (action) {
                             DeleteAction.SINGLE -> if (singleId != null) viewModel.delete(setOf(singleId))
-                            DeleteAction.SELECTED -> if (selectedIds.isNotEmpty()) viewModel.delete(selectedIds)
-                            DeleteAction.ALL -> viewModel.delete(null)
+                            DeleteAction.SELECTED -> confirmedIds?.takeIf { it.isNotEmpty() }?.let(viewModel::delete)
+                            DeleteAction.ALL -> viewModel.delete(confirmedIds)
                         }
                     }
                     confirmation = null
-                }) { Text(stringResource(if (action == DeleteAction.ALL) R.string.oracle_history_clear_confirm else R.string.delete)) }
+                }) { Text(stringResource(if (action == DeleteAction.ALL && confirmedIds == null) R.string.oracle_history_clear_confirm else R.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text(stringResource(R.string.cancel)) } }
         )
