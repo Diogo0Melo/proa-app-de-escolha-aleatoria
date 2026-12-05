@@ -5,10 +5,9 @@ import java.security.MessageDigest
 /**
  * Fonte única de aleatoriedade de um sorteio.
  *
- * O vencedor, a encenação visual (percurso, excesso, vacilo, ritmo, duração) e o
- * embaralhamento da sequência de exibição saem do MESMO fluxo criptográfico,
- * derivado de um coquetel de entropia. Assim o giro não parece calculado: cada
- * rodada percorre um caminho diferente e nenhum padrão se repete.
+ * O vencedor e a encenação visual (percurso, excesso, vacilo, ritmo, duração)
+ * saem do mesmo fluxo criptográfico. O embaralhamento manual usa outro seed
+ * efêmero e nunca modifica a seleção do vencedor.
  *
  * O fluxo é uma cadeia de hashes SHA-256 lida em blocos: 4 bytes para índices,
  * 8 bytes para duplas precisas. Quando o bloco atual seca, a chave avança para
@@ -142,18 +141,6 @@ internal fun spinSeedMaterial(
  */
 internal fun deriveSpinStream(seed: ByteArray, requestId: Long): EntropyStream =
     EntropyStream(sha256(tagged(seed, SPIN_STREAM_TAG, requestId)))
-
-/**
- * Reconstrói o fluxo de embaralhamento a partir apenas da semente de 64 bits que
- * viaja no alvo do giro. Oito bytes de origem criptográfica abastecem a cadeia de
- * hashes, então o fluxo se estende indefinidamente sem carregar o digest inteiro
- * até a View.
- */
-internal fun shuffleStreamFrom(seedLong: Long): EntropyStream {
-    val bytes = ByteArray(8)
-    putLong(bytes, 0, seedLong)
-    return EntropyStream(bytes)
-}
 
 /**
  * Fisher-Yates dirigido por um gerador de inteiros uniformes em `[0, n)`.

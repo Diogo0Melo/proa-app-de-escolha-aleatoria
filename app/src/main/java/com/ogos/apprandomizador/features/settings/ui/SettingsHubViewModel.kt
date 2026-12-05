@@ -20,6 +20,7 @@ import com.ogos.apprandomizador.core.model.ItemList
 enum class AiHubStatus {
     NOT_CONFIGURED,
     DISABLED,
+    KEY_UNAVAILABLE,
     READY
 }
 
@@ -44,6 +45,7 @@ class SettingsHubViewModel(
             val status = when {
                 settings.isAiReady() -> AiHubStatus.READY
                 settings.config != null && !settings.config.enabled -> AiHubStatus.DISABLED
+                settings.hasSavedKey && !settings.canReadKey -> AiHubStatus.KEY_UNAVAILABLE
                 else -> AiHubStatus.NOT_CONFIGURED
             }
             SettingsHubUiState(status, strategy, preference, lists, preferencesReady = true)

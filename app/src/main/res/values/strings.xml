@@ -181,6 +181,7 @@
     <string name="settings_ai_subtitle">Gemini, OpenAI, Groq, OpenRouter e chaves</string>
     <string name="settings_ai_status_ready">Ativo</string>
     <string name="settings_ai_status_disabled">Desativada</string>
+    <string name="settings_ai_status_key_unavailable">Chave indisponível</string>
     <string name="settings_ai_status_not_configured">Não configurada</string>
     <string name="settings_sound_title">Som</string>
     <string name="settings_sound_subtitle">Sons e efeitos dos modos de sorteio.</string>
@@ -276,6 +277,7 @@
     <string name="ai_privacy_body">Somente HTTPS. Testar a conexão envia a chave e o model ID; aprofundar envia também a pergunta (se houver) e os nomes, posições e orientações das cartas. A geração de roletas envia a descrição e os dados do editor, com cores quando solicitado. O app não inclui ID de instalação ou telemetria no payload. Consulte a política de retenção do provedor. A chave fica criptografada com AES-GCM no Android Keystore e o arquivo de configurações é excluído de backup. Sem configuração e consentimento para o host atual, o app permanece offline. O histórico do Oráculo (pergunta e leitura da IA) fica somente neste aparelho e não entra no backup automático do Android.</string>
     <string name="ai_msg_consent_required">Aceite o envio de dados para testar a conexão.</string>
     <string name="ai_msg_api_key_required">Informe a chave da API.</string>
+    <string name="ai_msg_saved_key_unavailable">A chave salva não pôde ser lida. Tente novamente ou informe uma nova chave.</string>
     <string name="ai_msg_model_id_required">Informe o model ID para testar este provedor.</string>
     <string name="ai_msg_connected_no_models">Conectado; o provedor não disponibilizou a lista de modelos.</string>
     <string name="ai_msg_saved">Configurações salvas com segurança.</string>
@@ -429,4 +431,7 @@
     <string name="list_ai_edit_description">Editar descrição</string>
     <string name="list_ai_discard">Descartar proposta</string>
     <string name="oracle_source_loading">Carregando fonte…</string>
+    <string name="roulette_shuffle">Embaralhar roleta</string>
+    <string name="oracle_history_unavailable_title">Histórico indisponível</string>
+    <string name="oracle_history_read_error">Algumas leituras não puderam ser abertas. Os registros continuam armazenados.</string>
 </resources>

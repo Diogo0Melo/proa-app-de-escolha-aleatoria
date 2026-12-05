@@ -304,6 +304,7 @@ private fun AiStatusBadge(status: AiHubStatus) {
     val labelRes = when (status) {
         AiHubStatus.READY -> R.string.settings_ai_status_ready
         AiHubStatus.DISABLED -> R.string.settings_ai_status_disabled
+        AiHubStatus.KEY_UNAVAILABLE -> R.string.settings_ai_status_key_unavailable
         AiHubStatus.NOT_CONFIGURED -> R.string.settings_ai_status_not_configured
     }
     val dotColor = if (status == AiHubStatus.READY) {
