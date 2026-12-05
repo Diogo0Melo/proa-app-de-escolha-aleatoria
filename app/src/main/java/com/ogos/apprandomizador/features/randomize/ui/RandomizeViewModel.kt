@@ -7,6 +7,8 @@ import com.ogos.apprandomizador.core.data.IRouletteSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.model.ItemList
 import com.ogos.apprandomizador.core.model.ListConfiguration
+import com.ogos.apprandomizador.core.model.ListVisibility
+import kotlinx.coroutines.flow.map
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import com.ogos.apprandomizador.features.randomize.domain.planSpin
@@ -143,7 +145,11 @@ class RandomizeViewModel(
         }
     }
 
-    fun getAllItems(): Flow<List<ItemList>> = repository.allItems
+    private val listsByMode = ListVisibility.entries.associateWith { mode ->
+        repository.allItems.map { lists -> lists.filter(mode::isVisible) }
+    }
+
+    fun getAllItems(mode: ListVisibility = ListVisibility.DRAW): Flow<List<ItemList>> = listsByMode.getValue(mode)
 
     fun finishShuffle(configuration: ListConfiguration, seed: ByteArray, resultIds: List<String>) {
         val executionId = "${configuration.listId}:" + java.security.MessageDigest.getInstance("SHA-256")

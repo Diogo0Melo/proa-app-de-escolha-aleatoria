@@ -67,7 +67,7 @@ fun HomeShuffleViewRoute(
     }
     val currentSoundEnabled by rememberUpdatedState(soundEnabled)
 
-    val allItemsList = viewModel.getAllItems().collectAsStateWithLifecycle(initialValue = emptyList()).value
+    val allItemsList = viewModel.getAllItems(ListVisibility.SHUFFLE).collectAsStateWithLifecycle(initialValue = emptyList()).value
 
     var openedListId by rememberSaveable { mutableStateOf<Long?>(null) }
     var shuffleSeed by rememberSaveable { mutableStateOf<ByteArray?>(null) }

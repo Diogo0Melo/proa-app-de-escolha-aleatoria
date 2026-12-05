@@ -106,7 +106,7 @@ class OracleViewModel(
         rouletteSource?.let { source ->
             viewModelScope.launch {
                 source.allItems.collect { lists ->
-                    _uiState.value = _uiState.value.copy(availableSources = lists)
+                    _uiState.value = _uiState.value.copy(availableSources = lists.filter(com.ogos.apprandomizador.core.model.ListVisibility.ORACLE::isVisible))
                 }
             }
         }

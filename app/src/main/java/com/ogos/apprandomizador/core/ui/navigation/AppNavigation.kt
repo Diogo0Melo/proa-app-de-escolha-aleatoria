@@ -107,6 +107,7 @@ import com.ogos.apprandomizador.features.settings.ui.AppearanceSettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.NavigationSettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.PrivacySettingsScreen
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubRoute
+import com.ogos.apprandomizador.features.settings.ui.VisibilitySettingsRoute
 import com.ogos.apprandomizador.features.settings.ui.SettingsHubViewModel
 import com.ogos.apprandomizador.features.settings.ui.VoiceSettingsScreen
 import com.ogos.apprandomizador.features.tarot.history.ui.TarotHistoryRoute
@@ -510,6 +511,9 @@ fun AppNavigation(
                                 onOpenAiSettings = {
                                     if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.AiSettings)
                                 },
+                                onOpenVisibility = {
+                                    if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsVisibility)
+                                },
                                 onOpenAppearance = {
                                     if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(Routes.SettingsAppearance)
                                 },
@@ -526,6 +530,11 @@ fun AppNavigation(
                                 onSetStartupScreen = onSetStartupScreen,
                                 modifier = Modifier.padding(paddingValues)
                             )
+                        }
+                        screen<Routes.SettingsVisibility>(frame) { _, paddingValues ->
+                            val viewModel: SettingsHubViewModel = viewModel(factory = factory)
+                            VisibilitySettingsRoute(viewModel, onEdit = { navController.navigate(Routes.ListEdit(it)) },
+                                modifier = Modifier.padding(paddingValues))
                         }
                         screen<Routes.SettingsNavigation>(frame) { entry, paddingValues ->
                             NavigationSettingsScreen(
@@ -786,6 +795,12 @@ private fun destinationTopBarState(
 
             destination.hasRoute<Routes.SettingsHub>() -> TopBarState(
                 titleRes = R.string.settings_title,
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() }
+            )
+
+            destination.hasRoute<Routes.SettingsVisibility>() -> TopBarState(
+                titleRes = R.string.settings_visibility_title,
                 showBackButton = true,
                 onBackClick = { navController.popBackStack() }
             )

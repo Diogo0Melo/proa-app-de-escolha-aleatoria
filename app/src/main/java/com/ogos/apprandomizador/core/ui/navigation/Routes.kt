@@ -54,6 +54,10 @@ object Routes {
     data object SettingsHub
 
     @Serializable
+    @SerialName("settings_visibility")
+    data object SettingsVisibility
+
+    @Serializable
     @SerialName("settings_appearance")
     data object SettingsAppearance
 

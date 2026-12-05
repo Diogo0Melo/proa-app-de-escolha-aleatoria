@@ -430,6 +430,13 @@
     <string name="roulette_shuffle">Embaralhar roleta</string>
     <string name="oracle_history_unavailable_title">Histórico indisponível</string>
     <string name="oracle_history_read_error">Algumas leituras não puderam ser abertas. Os registros continuam armazenados.</string>
+    <string name="settings_visibility_title">Visibilidade de roletas</string>
+    <string name="settings_visibility_hint">Escolha onde cada roleta aparece</string>
+    <string name="settings_visibility_description">Controle a exibição de cada roleta por modo. Roletas ocultas continuam disponíveis para edição aqui; fontes já selecionadas no Oráculo permanecem ativas.</string>
+    <string name="settings_visibility_empty">Nenhuma roleta criada.</string>
+    <string name="visibility_draw">Sortear</string>
+    <string name="visibility_shuffle">Embaralhar</string>
+    <string name="visibility_oracle">Oráculo</string>
     <string name="history_clear_filtered">Limpar resultados filtrados</string>
     <string name="history_clear_filtered_title">Limpar resultados filtrados?</string>
     <string name="history_clear_filtered_body">%1$d registros correspondentes aos filtros atuais serão removidos permanentemente. Os demais serão mantidos.</string>

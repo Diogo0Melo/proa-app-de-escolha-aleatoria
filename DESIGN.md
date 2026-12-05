@@ -83,6 +83,7 @@ Os históricos de Oráculo e Tarô têm conteúdo e fluxos próprios. Não crie 
 - Nas configurações, use `SettingsSectionHeader`, `SettingsGroupCard`, `SettingsRow` e `SettingsSwitchRow` quando adequados. Mantenha controles, descrições e estado selecionado previsíveis.
 
 - A geração com IA no editor de roletas usa uma ação de brilho (`AutoAwesome`) na Top App Bar e uma Modal Bottom Sheet com descrição, seleção opcional de cores, progresso/cancelamento e proposta completa para revisão. Aplicar modifica apenas o rascunho; o salvamento permanece explícito.
+- A opção Visibilidade de roletas nas Configurações lista todas as roletas com interruptores independentes por modo e acesso à edição, inclusive quando todas as opções estão ocultas. Ocultar não apaga ou desativa itens, e não invalida a fonte já configurada do Oráculo.
 - Em Configurações, o grupo Modos e roletas concentra as estratégias de cores (com amostras das paletas fixas) e a fonte inicial do Oráculo; as escolhas são apresentadas em painéis inferiores com seleção única.
 
 ## 8. Acessibilidade e validação visual
