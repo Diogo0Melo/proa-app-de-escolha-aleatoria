@@ -55,6 +55,7 @@ import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.entropy.SystemWallClock
 import com.ogos.apprandomizador.core.entropy.WallClock
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.model.ListVisibility
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.core.ui.format.TimeAgoFormatter
 import com.ogos.apprandomizador.core.ui.navigation.NavigationSharedKey
@@ -70,7 +71,8 @@ fun ListCollection(
     allItemsList: List<ItemList>,
     onEdit: (Long) -> Unit = {},
     wallClock: WallClock = SystemWallClock,
-    bottomContentPadding: Dp = 0.dp
+    bottomContentPadding: Dp = 0.dp,
+    mode: ListVisibility = ListVisibility.DRAW
 ) {
     val now = remember(allItemsList) { wallClock.now() }
     LazyColumn(
@@ -84,7 +86,9 @@ fun ListCollection(
         ) { item ->
             val scrollState = rememberScrollState()
             var expanded by remember(item.id) { mutableStateOf(false) }
-            val lastUse = TimeAgoFormatter.formatLastUse(item.lastUsedAt, now)
+            val uses = if (mode == ListVisibility.SHUFFLE) item.shuffleUses else item.uses
+            val lastUsedAt = if (mode == ListVisibility.SHUFFLE) item.shuffleLastUsedAt else item.lastUsedAt
+            val lastUse = TimeAgoFormatter.formatLastUse(lastUsedAt, now)
             val createdAt = TimeAgoFormatter.formatCreatedAt(item.createdAt)
             val hasMore = item.items.size > MAX_STACK_SLICES
             val visibleSlices = when {
@@ -251,7 +255,7 @@ fun ListCollection(
                                 )
                             }
 
-                            val hasUses = item.uses > 0
+                            val hasUses = uses > 0
                             Surface(
                                 shape = CircleShape,
                                 color = if (hasUses) {
@@ -263,8 +267,8 @@ fun ListCollection(
                                 Text(
                                     text = pluralStringResource(
                                         R.plurals.list_card_uses_count,
-                                        item.uses,
-                                        item.uses,
+                                        uses,
+                                        uses,
                                     ),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFeatureSettings = "tnum",
@@ -282,7 +286,7 @@ fun ListCollection(
                         Column(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            val lastUseColor = if (item.lastUsedAt != null) {
+                            val lastUseColor = if (lastUsedAt != null) {
                                 MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant

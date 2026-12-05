@@ -126,6 +126,7 @@ class ListEditorViewModel(
                         ListValidator.MAX_QUANTITY,
                     ),
                     enabled = item.enabled,
+                    itemId = item.itemId,
                 )
             }
             val normalized = ListValidator.normalizeRows(mappedRows) { createEmptyRow(mappedRows) }
@@ -302,6 +303,7 @@ class ListEditorViewModel(
                     color = row.color,
                     enabled = row.enabled,
                     quantity = row.quantity,
+                    itemId = row.itemId,
                 )
             }
         // A roleta exige pelo menos um item ativo.

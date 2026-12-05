@@ -33,6 +33,7 @@ fun ListAiProposal.resolve(
         rows += EditorRow(
             key = item.key ?: -(index.toLong() + 1), name = item.name, quantity = item.quantity, color = color,
             enabled = matches[index]?.enabled ?: true,
+            itemId = matches[index]?.itemId.orEmpty(),
         )
     }
     if (!ListValidator.validate(topic, rows).isValid) return null

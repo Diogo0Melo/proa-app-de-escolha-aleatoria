@@ -19,7 +19,9 @@ sealed interface StoredOutcome {
         val sourceTopic: String? = null,
         val question: String? = null,
         val answerColor: Long? = null,
-        val aiReading: StoredAiReading? = null
+        val aiReading: StoredAiReading? = null,
+        val sourceListId: Long? = null,
+        val resultItemId: String? = null
     ) : StoredOutcome
 
     @Serializable @SerialName("tarot")

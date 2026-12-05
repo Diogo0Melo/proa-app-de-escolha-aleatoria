@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ogos.apprandomizador.R
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.model.ListConfiguration
 import com.ogos.apprandomizador.core.ui.format.ColorUtils
 import com.ogos.apprandomizador.features.randomize.ui.DisplaySlot
 import com.ogos.apprandomizador.features.randomize.ui.buildShuffledList
@@ -62,6 +63,7 @@ fun ShuffledListDialog(
     modifier: Modifier = Modifier,
     onPlayTick: ((pitch: Float) -> Unit)? = null,
     onPlayLanded: (() -> Unit)? = null,
+    onCompleted: (ListConfiguration, ByteArray, List<String>) -> Unit = { _, _, _ -> },
 ) {
     val targetEntries = remember(list.items, shuffleSeed) {
         buildShuffledList(list.items, shuffleSeed)
@@ -87,10 +89,14 @@ fun ShuffledListDialog(
         )
     }
 
-    LaunchedEffect(targetEntries) {
+    LaunchedEffect(shuffleSeed) {
+        val configuration = ListConfiguration.from(list)
         if (!hasOpened) {
             delay(INITIAL_SHUFFLE_DELAY_MS)
             hasOpened = true
+        }
+        if (targetEntries.isNotEmpty()) {
+            onCompleted(configuration, shuffleSeed, targetEntries.map { it.item.itemId })
         }
         displayedEntries = targetEntries
 

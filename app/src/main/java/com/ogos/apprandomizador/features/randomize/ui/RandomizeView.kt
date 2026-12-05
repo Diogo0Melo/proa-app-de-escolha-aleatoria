@@ -93,6 +93,7 @@ fun RandomizeViewRoute(
     val currentSoundEnabled by rememberUpdatedState(soundEnabled)
     val isSpinning by viewModel.isSpinning.collectAsState()
     val isDragging by viewModel.isInteracting.collectAsState()
+    com.ogos.apprandomizador.features.randomize.ui.component.UsageWriteFailure(viewModel)
     val itemList by viewModel.currentItemList.collectAsState()
     val spinTarget by viewModel.spinTarget.collectAsState()
     val onPerformRoll = { viewModel.performRoll() }

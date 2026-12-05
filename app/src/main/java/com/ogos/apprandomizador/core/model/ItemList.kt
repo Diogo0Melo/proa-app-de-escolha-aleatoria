@@ -1,5 +1,6 @@
 package com.ogos.apprandomizador.core.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.Instant
@@ -12,6 +13,9 @@ data class ItemList(
     val uses: Int = 0,
     val lastUsedAt: Instant? = null,
     val createdAt: Instant,
+    @ColumnInfo(defaultValue = "0") val hiddenModes: Int = 0,
+    @ColumnInfo(defaultValue = "0") val shuffleUses: Int = 0,
+    val shuffleLastUsedAt: Instant? = null,
 ) {
     val enabledItems: List<RaffleItem>
         get() = items.filter { it.enabled }

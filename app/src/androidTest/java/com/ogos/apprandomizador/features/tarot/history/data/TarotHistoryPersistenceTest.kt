@@ -23,7 +23,7 @@ class TarotHistoryPersistenceTest {
         try {
             val dao = database.oracleDao()
             val store = KeystoreSecretStore("aleastra_history_instrumentation_v1")
-            val repository = OracleRepository(dao, store, WallClock { Instant.EPOCH }, Dispatchers.IO)
+            val repository = OracleRepository(database, store, WallClock { Instant.EPOCH }, Dispatchers.IO)
             val history = TarotHistoryRepositoryImpl(database, store, Dispatchers.IO)
             val snapshot = StoredTarotReading("Resumo offline", emptyList())
             val outcome = StoredOutcome.Tarot("SINGLE", listOf(StoredTarotCard("16", true)), snapshot, "Pergunta")
@@ -41,12 +41,16 @@ class TarotHistoryPersistenceTest {
             assertEquals(outcome, records[0].outcome)
             assertEquals(outcome.copy(aiReading = ai), records[1].outcome)
             assertEquals(Instant.EPOCH, records[1].drawnAt)
-            assertEquals(2, repository.stats.first().single { it.modeId == TAROT_MODE_ID }.uses)
+            val usage = repository.stats.first().single { it.modeId == TAROT_MODE_ID }
+            assertEquals(2, usage.uses)
             history.delete(setOf(id, oracle, fingers))
             assertNull(dao.getById(id))
             assertFalse(repository.attachTarotAiReading(id, ai))
             history.clear()
             assertTrue(history.observe().first().items.isEmpty())
+            assertEquals(usage, repository.stats.first().single { it.modeId == TAROT_MODE_ID })
+            repository.record(TAROT_MODE_ID, outcome)
+            assertEquals(3, repository.stats.first().single { it.modeId == TAROT_MODE_ID }.uses)
             assertNotNull(dao.getById(oracle))
             assertNotNull(dao.getById(fingers))
         } finally {

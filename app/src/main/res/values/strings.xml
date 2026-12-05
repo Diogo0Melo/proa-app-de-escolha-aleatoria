@@ -167,7 +167,7 @@
     <string name="oracle_history_quick_reading">Resposta rápida sem leitura complementar de IA.</string>
     <string name="delete">Excluir</string>
     <string name="oracle_history_clear_title">Limpar histórico?</string>
-    <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente. A contagem de usos do Oráculo no hub também será zerada.</string>
+    <string name="oracle_history_clear_body">Todas as perguntas e leituras salvas do Oráculo serão removidas permanentemente.</string>
     <string name="oracle_history_clear_confirm">Limpar tudo</string>
 
     <!-- Configurações -->
@@ -355,8 +355,8 @@
         <item quantity="one">Excluir %d tiragem selecionada?</item>
         <item quantity="other">Excluir %d tiragens selecionadas?</item>
     </plurals>
-    <string name="tarot_history_delete_body">A remoção é permanente e altera a contagem de usos do Tarô no hub.</string>
-    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente, inclusive fora dos filtros. A contagem de usos no hub será zerada.</string>
+    <string name="tarot_history_delete_body">A remoção é permanente.</string>
+    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente, inclusive fora dos filtros.</string>
     <string name="tarot_history_empty">Nenhuma tiragem ainda</string>
     <string name="tarot_history_empty_body">Suas tiragens concluídas aparecerão aqui.</string>
     <string name="tarot_history_no_match">Nenhuma tiragem encontrada</string>
@@ -434,4 +434,6 @@
     <string name="roulette_shuffle">Embaralhar roleta</string>
     <string name="oracle_history_unavailable_title">Histórico indisponível</string>
     <string name="oracle_history_read_error">Algumas leituras não puderam ser abertas. Os registros continuam armazenados.</string>
+    <string name="usage_write_failed_title">Não foi possível registrar o resultado</string>
+    <string name="usage_write_failed_body">O resultado não foi salvo no histórico de utilização. Seus registros anteriores foram preservados.</string>
 </resources>

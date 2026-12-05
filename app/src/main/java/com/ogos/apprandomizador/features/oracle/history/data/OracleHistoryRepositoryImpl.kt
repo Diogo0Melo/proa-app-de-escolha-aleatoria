@@ -1,7 +1,7 @@
 package com.ogos.apprandomizador.features.oracle.history.data
 
 import com.ogos.apprandomizador.core.ai.domain.SecretStore
-import com.ogos.apprandomizador.core.database.dao.OracleDao
+import com.ogos.apprandomizador.core.database.AppDatabase
 import com.ogos.apprandomizador.core.outcome.ORACLE_MODE_ID
 import com.ogos.apprandomizador.features.oracle.history.domain.IOracleHistoryRepository
 import com.ogos.apprandomizador.features.oracle.history.domain.OracleHistory
@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 class OracleHistoryRepositoryImpl(
-    private val dao: OracleDao,
+    database: AppDatabase,
     private val historyStore: SecretStore,
     private val dispatcher: CoroutineDispatcher
 ) : IOracleHistoryRepository {
+    private val dao = database.oracleDao()
+
     override fun observeHistory(): Flow<OracleHistory> =
         dao.observeByMode(ORACLE_MODE_ID).map { rows ->
             val items = rows.mapNotNull { row ->
@@ -23,11 +25,9 @@ class OracleHistoryRepositoryImpl(
             OracleHistory(items, unreadable = items.size != rows.size)
         }.flowOn(dispatcher)
 
-    override suspend fun delete(id: Long) {
-        dao.deleteByIdAndMode(id, ORACLE_MODE_ID)
-    }
+    override suspend fun delete(id: Long) = dao.deleteByMode(ORACLE_MODE_ID, setOf(id))
 
-    override suspend fun clearAll() {
-        dao.deleteByMode(ORACLE_MODE_ID)
-    }
+    override suspend fun deleteMany(ids: Set<Long>) = dao.deleteByMode(ORACLE_MODE_ID, ids)
+
+    override suspend fun clearAll() = dao.deleteByMode(ORACLE_MODE_ID)
 }

@@ -6,11 +6,13 @@ import com.ogos.apprandomizador.core.data.IRepository
 import com.ogos.apprandomizador.core.data.IRouletteSettings
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.model.ItemList
+import com.ogos.apprandomizador.core.model.ListConfiguration
 import com.ogos.apprandomizador.core.model.RaffleItem
 import com.ogos.apprandomizador.features.randomize.domain.SpinTarget
 import com.ogos.apprandomizador.features.randomize.domain.planSpin
 import java.time.Instant
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,7 @@ class RandomizeViewModel(
 ) : ViewModel() {
 
     private var spinRequestId = 0L
+    private var spinConfiguration: ListConfiguration? = null
     private val openedListIds = mutableSetOf<Long>()
 
     /** Coleta reativa da lista atual - cancelada ao trocar de lista. */
@@ -31,6 +34,10 @@ class RandomizeViewModel(
 
     private val _currentItemList = MutableStateFlow(ItemList(createdAt = Instant.EPOCH))
     val currentItemList: StateFlow<ItemList> = _currentItemList.asStateFlow()
+    private val _writeFailed = MutableStateFlow(false)
+    val writeFailed = _writeFailed.asStateFlow()
+    fun dismissWriteFailure() { _writeFailed.value = false }
+
     private val _isSpinning = MutableStateFlow(false)
     val isSpinning: StateFlow<Boolean> = _isSpinning.asStateFlow()
     private val _isInteracting = MutableStateFlow(false)
@@ -56,6 +63,7 @@ class RandomizeViewModel(
             fallback = entropySource::fallbackNextInt
         )
 
+        spinConfiguration = ListConfiguration.from(list)
         spinRequestId = nextRequestId
         _spinTarget.value = target
         _isSpinning.value = true
@@ -72,16 +80,23 @@ class RandomizeViewModel(
         val target = _spinTarget.value ?: return
         // Clear the target synchronously to guard against double completion.
         _spinTarget.value = null
-        val list = currentItemList.value
-        // Validate the item is still enabled in the current list (guards against list change during spin)
-        if (target.targetItem in list.enabledItems && list.id == target.listId) {
+        val configuration = spinConfiguration
+        spinConfiguration = null
+        if (configuration != null && configuration.listId == target.listId) {
             // Persist-before-publish: the draw is recorded FIRST; the result is
             // only surfaced (and the button re-enabled) after the Room write
             // commits, so a process death between landing and commit can never
             // show an unpersisted result.
             viewModelScope.launch {
-                repository.recordDraw(listId = target.listId, itemName = target.targetItem.name)
-                _isSpinning.value = false
+                try {
+                    repository.recordDraw(configuration, target.targetItem)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    _writeFailed.value = true
+                } finally {
+                    _isSpinning.value = false
+                }
             }
         } else {
             _isSpinning.value = false
@@ -111,6 +126,7 @@ class RandomizeViewModel(
     }
 
     fun setCurrentItem(id: Long) {
+        spinConfiguration = null
         _spinTarget.value = null
         _isSpinning.value = false
         _isInteracting.value = false
@@ -128,6 +144,20 @@ class RandomizeViewModel(
     }
 
     fun getAllItems(): Flow<List<ItemList>> = repository.allItems
+
+    fun finishShuffle(configuration: ListConfiguration, seed: ByteArray, resultIds: List<String>) {
+        val executionId = "${configuration.listId}:" + java.security.MessageDigest.getInstance("SHA-256")
+            .digest(seed).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        viewModelScope.launch {
+            try {
+                repository.recordShuffle(configuration, executionId, resultIds)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _writeFailed.value = true
+            }
+        }
+    }
 
     /** Semente efêmera para embaralhamento visual, sem alterar o sorteio ou gravar dados. */
     fun nextShuffleSeed(): ByteArray = entropySource.nextSeed()

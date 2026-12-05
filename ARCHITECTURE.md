@@ -142,6 +142,13 @@ Alterações nesses contratos exigem aprovação explícita do dono do projeto. 
 
 A integridade dos dados da versão atual continua obrigatória. Ao excluir uma roleta, excluir também suas configurações, histórico e dados estatísticos associados. Resultados independentes de outros modos seguem seus próprios ciclos de vida; não criar novas dependências entre históricos sem aprovação.
 
+### Configurações históricas, visibilidade e utilização por modo
+
+- O esquema Room atual começa na versão 1 com `item_list`, `draw_history`, `oracle_readings`, `list_snapshots` e `shuffle_history`. Instalações com o banco anterior precisam iniciar com os dados locais do app limpos.
+- `RaffleItem.itemId` é independente da posição e dos campos editáveis. O editor e a proposta de IA conservam a identidade de linhas existentes; IDs de novas linhas são atribuídos pelo repositório usando a fonte de entropia do core.
+- `ListConfiguration` captura a definição efetivamente usada na execução; `ListSnapshot` deduplica pelo conteúdo, incluindo ID da lista. Sortear e Embaralhar gravam referências e resultado em transação; Oráculo grava configuração em domínio separado e cifrada com a chave do histórico. As referências do Oráculo sobrevivem à exclusão da lista; a remoção do último registro referente elimina o snapshot. Configurações legadas desconhecidas permanecem nulas.
+- `ItemList.uses/lastUsedAt` pertencem ao Sortear; `shuffleUses/shuffleLastUsedAt` pertencem ao Embaralhar. Os modos que gravam em `OracleRepository` mantêm um total e a data do último uso por modo em registros internos `usage:<modo>`, excluídos das consultas de histórico. O primeiro registro ou exclusão inicializa o total com o histórico disponível. As exclusões preservam os indicadores.
+
 **Mover código é permitido; mudar nome gravado exige aprovação.** Antes de mover um pacote, confira dois casos: o Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo, e classe polimórfica sem `@SerialName` serializa com o nome do pacote.
 
 Falhas de leitura não autorizam apagar dados ou credenciais automaticamente. A descriptografia apenas consulta a chave existente; a geração é reservada à criptografia de novas gravações.
