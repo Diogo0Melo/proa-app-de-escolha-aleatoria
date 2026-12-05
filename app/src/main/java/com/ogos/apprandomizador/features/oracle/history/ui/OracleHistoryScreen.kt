@@ -91,10 +91,11 @@ fun OracleHistoryScreen(
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isEmpty = state.items.isEmpty()
+    val hasRecords = !isEmpty || state.unreadable
 
     val canDelete = onReveal == null
-    LaunchedEffect(showClearConfirm, isEmpty, canDelete) {
-        if (showClearConfirm && (isEmpty || !canDelete)) onDismissClearConfirm()
+    LaunchedEffect(showClearConfirm, hasRecords, canDelete) {
+        if (showClearConfirm && (!hasRecords || !canDelete)) onDismissClearConfirm()
         if (!canDelete) pendingDeleteId = null
     }
 
@@ -110,8 +111,8 @@ fun OracleHistoryScreen(
                 state.isLoading -> Unit
                 isEmpty -> HistoryEmptyState(
                     icon = Icons.Filled.History,
-                    title = stringResource(R.string.oracle_history_empty_title),
-                    body = stringResource(R.string.oracle_history_empty_body),
+                    title = stringResource(if (state.unreadable) R.string.oracle_history_unavailable_title else R.string.oracle_history_empty_title),
+                    body = stringResource(if (state.unreadable) R.string.oracle_history_read_error else R.string.oracle_history_empty_body),
                     modifier = Modifier.align(Alignment.Center)
                 )
                 else -> LazyColumn(
@@ -119,6 +120,16 @@ fun OracleHistoryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    if (state.unreadable) {
+                        item(key = "read-error") {
+                            Text(
+                                stringResource(R.string.oracle_history_read_error),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
                     groups.forEach { group ->
                         item(key = "section-${group.section.name}") {
                             Text(
@@ -144,7 +155,7 @@ fun OracleHistoryScreen(
             }
         }
 
-        if (onReveal != null && !isEmpty) {
+        if (onReveal != null && hasRecords) {
             HistoryRevealFab(
                 onClick = onReveal,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
@@ -177,7 +188,7 @@ fun OracleHistoryScreen(
         )
     }
 
-    if (showClearConfirm && !isEmpty && canDelete) {
+    if (showClearConfirm && hasRecords && canDelete) {
         ClearConfirmDialog(
             onConfirm = {
                 onClearAll()

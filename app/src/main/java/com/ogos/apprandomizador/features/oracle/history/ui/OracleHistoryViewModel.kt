@@ -16,14 +16,15 @@ import kotlinx.coroutines.launch
 @Immutable
 data class OracleHistoryUiState(
     val items: List<OracleHistoryItem> = emptyList(),
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val unreadable: Boolean = false
 )
 
 class OracleHistoryViewModel(
     private val repository: IOracleHistoryRepository
 ) : ViewModel() {
     val uiState: StateFlow<OracleHistoryUiState> = repository.observeHistory()
-        .map { OracleHistoryUiState(items = it, isLoading = false) }
+        .map { OracleHistoryUiState(items = it.items, isLoading = false, unreadable = it.unreadable) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), OracleHistoryUiState())
 
     fun delete(id: Long) = runWriteSafely { repository.delete(id) }

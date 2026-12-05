@@ -49,7 +49,7 @@ class AppContainer(context: Context) {
         TarotHistoryRepositoryImpl(database, historyStore, Dispatchers.IO)
     }
     val aiSettingsRepository by lazy {
-        AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore())
+        AiSettingsRepositoryImpl(AiSettingsDataStore(appContext), KeystoreSecretStore(), Dispatchers.IO)
     }
     val llmClient by lazy { OpenAiCompatibleClient() }
     val aiReadingService by lazy { AiReadingService(llmClient, aiSettingsRepository) }

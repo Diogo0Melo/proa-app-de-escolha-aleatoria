@@ -80,10 +80,10 @@ Toda feature segue o mesmo corte. Só crie a pasta de que precisa.
 
 ## Regras de ouro
 
-1. **O ViewModel não guarda estado de apresentação.** Ordem de exibição, seleção visual, animação e ciclo de revelação pertencem à View. A sequência da roleta, por exemplo, é construída por `buildDisplaySequence` em `features/randomize/ui/DisplaySequence.kt`: o ViewModel entrega o vencedor, a UI decide como exibir. *Por quê:* o resultado do sorteio é decidido uma vez e não pode mudar por recomposição ou rotação de tela.
+1. **O ViewModel não guarda estado de apresentação.** Ordem de exibição, seleção visual, animação e ciclo de revelação pertencem à View. A sequência da roleta, por exemplo, é construída por `buildDisplaySequence` em `features/randomize/ui/DisplaySequence.kt`: o ViewModel entrega o vencedor, a UI decide como exibir. A ordem inicial segue a lista e o embaralhamento manual usa uma semente efêmera independente do giro, sem alterar a lista persistida. *Por quê:* o resultado do sorteio é decidido uma vez e não pode mudar por recomposição ou rotação de tela.
 2. **`domain/` é Kotlin puro.** Zero Android/Compose. Se precisa de `Context`, `Uri` ou `Log`, não é domínio. *Por quê:* roda na JVM, sem emulador.
 3. **Injeção de dependência explícita.** Serviços nascem em `AppContainer`; ViewModels em `ViewModelFactory`. ViewModel recebe **interfaces** (`IRepository`, `EntropySource`, `IOracleRepository`, `LlmClient`), nunca classes concretas. *Por quê:* troca de implementação e teste com fakes.
-4. **Aleatoriedade é criptográfica.** Proibido `kotlin.random.Random`. A entropia vem de `EntropySource` (`SecureEntropySource`) e o sorteio é derivado por `EntropyStream` (SHA-256, `uniformInt`, `pickWinnerIndex`, `deriveSpinStream`, `deriveShuffleStream`, `cryptoShuffled`). *Por quê:* o resultado não pode ser previsível nem enviesado, e a fonte única mantém isso verificável.
+4. **Aleatoriedade é criptográfica.** Proibido `kotlin.random.Random`. A entropia vem de `EntropySource` (`SecureEntropySource`) e o sorteio é derivado por `EntropyStream` (SHA-256, `uniformInt`, `pickWinnerIndex`, `deriveSpinStream`, `cryptoShuffled`). *Por quê:* o resultado não pode ser previsível nem enviesado, e a fonte única mantém isso verificável.
 
 ## Como adicionar um modo
 
@@ -129,13 +129,13 @@ A UI nunca chama repositório direto. O ViewModel nunca importa `androidx.compos
 
 ## Compatibilidade e persistência
 
-O Aleastra é um projeto pessoal em desenvolvimento ativo, sem compromisso atual de preservar dados de versões anteriores. Nomes persistidos continuam estáveis por padrão, para evitar mudanças gratuitas e inconsistências dentro da versão atual.
+O Aleastra é um projeto pessoal em desenvolvimento ativo. Atualizações comuns devem preservar os dados atuais legíveis; não há obrigação de recuperar formatos legados. Contratos persistidos continuam estáveis por padrão.
 
 - `Routes.*`: destinos tipados com `@SerialName` estável (`home_randomize`, `mode_oracle`, `mode_tarot`, `mode_ai_settings`, etc.).
-- `ORACLE_MODE_ID` (`"oracle"`) é usado pelo catálogo, pelas estatísticas e pelo histórico.
-- `StoredOutcome`: chaves `@SerialName("oracle")`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
+- IDs persistidos de modos e listas: `ORACLE_MODE_ID` (`"oracle"`) é usado pelo catálogo, pelas estatísticas e pelo histórico.
+- `StoredOutcome`: formatos JSON, campos obrigatórios, enums serializados e chaves `@SerialName("oracle")`, `"tarot"`, `"fingers"`. Os campos opcionais existentes podem ser mantidos; não criar compatibilidade legada nova sem necessidade aprovada.
 - `DataStoreManager`: nomes de arquivo e chaves de preferência.
-- `KEY_ALIAS` do Keystore. Os novos resultados do Oráculo têm o conteúdo cifrado com AES-GCM sob uma chave do Android Keystore exclusiva do histórico. O identificador do modo e a data ficam disponíveis para consulta e estatísticas.
+- Aliases e formatos criptográficos do Keystore. Os novos resultados do Oráculo têm o conteúdo cifrado com AES-GCM sob uma chave do Android Keystore exclusiva do histórico. O identificador do modo e a data ficam disponíveis para consulta e estatísticas.
 - Room: nomes de tabela e coluna; modelos e relacionamentos coerentes com a versão atual.
 
 Alterações nesses contratos exigem aprovação explícita do dono do projeto. Alterações estruturais aprovadas podem descartar os dados anteriores; não há obrigação de criar migrações Room, copiar chaves antigas ou manter leitores de formatos legados. Se o banco for reformulado, pode-se começar com um esquema Room na versão 1, removendo ou substituindo intencionalmente o banco anterior. O descarte aprovado não implica um mecanismo permanente de reset destrutivo em caso de erro ou incompatibilidade.
@@ -144,7 +144,7 @@ A integridade dos dados da versão atual continua obrigatória. Ao excluir uma r
 
 **Mover código é permitido; mudar nome gravado exige aprovação.** Antes de mover um pacote, confira dois casos: o Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo, e classe polimórfica sem `@SerialName` serializa com o nome do pacote.
 
-Esta política pode ser revista futuramente caso a preservação entre versões se torne um requisito.
+Falhas de leitura não autorizam apagar dados ou credenciais automaticamente. A descriptografia apenas consulta a chave existente; a geração é reservada à criptografia de novas gravações.
 
 ## Isolamento entre features
 

@@ -201,7 +201,10 @@ internal fun RouletteWheel(
     items: List<DisplaySlot>,
     spinTarget: SpinTarget?,
     centerHighlighted: Boolean,
-    canDrag: Boolean,
+    canDrag: () -> Boolean,
+    isShuffling: Boolean,
+    shuffleOffsets: List<Int>,
+    shuffleFraction: () -> Float,
     onSpinFinished: () -> Unit,
     onSlotCrossed: ((pitch: Float) -> Unit)? = null,
     onLanded: (() -> Unit)? = null,
@@ -289,6 +292,9 @@ internal fun RouletteWheel(
 
     // Sinal de pouso: true somente após animateTo completar (assentamento usa isso)
     var justLanded by remember { mutableStateOf(false) }
+    LaunchedEffect(isShuffling) {
+        if (isShuffling) justLanded = false
+    }
 
     // Driver do giro: roteiro sorteado por rodada (percurso escalado pelo
     // tamanho da lista, excesso probabilístico, vacilo, duração 2,5–3,5 s) a
@@ -390,7 +396,7 @@ internal fun RouletteWheel(
                         var dragAccepted = false
                         detectVerticalDragGestures(
                             onDragStart = {
-                                dragAccepted = currentCanDrag
+                                dragAccepted = currentCanDrag()
                                 if (!dragAccepted) return@detectVerticalDragGestures
                                 gestureToken++
                                 snapJob?.cancel()
@@ -464,6 +470,8 @@ internal fun RouletteWheel(
                             isCenterShell = off == CENTER_SHELL_OFFSET,
                             centerHighlighted = centerHighlighted,
                             justLanded = justLanded,
+                            shuffleOffset = shuffleOffsets.getOrElse(itemIndex) { 0 },
+                            shuffleFraction = shuffleFraction,
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }
@@ -485,6 +493,8 @@ private fun RouletteShell(
     isCenterShell: Boolean,
     centerHighlighted: Boolean,
     justLanded: Boolean,
+    shuffleOffset: Int,
+    shuffleFraction: () -> Float,
     modifier: Modifier = Modifier
 ) {
     // Destaque do centro: derivado da shell discreta (off == CENTER_SHELL_OFFSET),
@@ -536,9 +546,16 @@ private fun RouletteShell(
             .graphicsLayer {
                 // Leitura de position SOMENTE na draw phase: transforms e cull
                 // acompanham position a cada frame sem recomposição.
-                val d = absoluteSlot.toFloat() - position.value
+                val remaining = 1f - shuffleFraction()
+                val shift = shuffleOffset.toFloat().coerceIn(-VISIBLE_WINDOW_HALF, VISIBLE_WINDOW_HALF)
+                val d = absoluteSlot.toFloat() - position.value + shift * remaining
                 val ad = abs(d)
-                alpha = if (ad <= VISIBLE_WINDOW_HALF) 1f else 0f
+                alpha = if (ad <= VISIBLE_WINDOW_HALF) {
+                    if (abs(shuffleOffset) > VISIBLE_WINDOW_HALF) 1f - remaining else 1f
+                } else 0f
+                // A slight lateral separation keeps crossing cards distinguishable.
+                translationX = if (shuffleOffset == 0) 0f else
+                    pitchPx * 0.18f * kotlin.math.sign(shift) * kotlin.math.sin(Math.PI.toFloat() * remaining)
                 // Cartões planos: a distância controla apenas deslocamento,
                 // escala e escurecimento; a física continua operando em slots.
                 // Pilha vertical uniforme (window picker); sem soft-cap dentro de ±4.5
@@ -590,7 +607,8 @@ private fun RouletteShell(
             Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    val ad = abs(absoluteSlot.toFloat() - position.value)
+                    val shift = shuffleOffset.toFloat().coerceIn(-VISIBLE_WINDOW_HALF, VISIBLE_WINDOW_HALF)
+                    val ad = abs(absoluteSlot.toFloat() - position.value + shift * (1f - shuffleFraction()))
                     val depthAlpha = rampBeyond(
                         DARKNESS_KEYS, DARKNESS_VALUES, DARKNESS_BEYOND_WINDOW, ad
                     )

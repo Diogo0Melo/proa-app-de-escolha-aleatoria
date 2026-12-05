@@ -70,8 +70,7 @@ class RandomizeViewModel(
      */
     fun finishSpin() {
         val target = _spinTarget.value ?: return
-        // Clear the target synchronously: guards against double completion and
-        // lets the View lock the landed sequence immediately.
+        // Clear the target synchronously to guard against double completion.
         _spinTarget.value = null
         val list = currentItemList.value
         // Validate the item is still enabled in the current list (guards against list change during spin)
@@ -130,6 +129,6 @@ class RandomizeViewModel(
 
     fun getAllItems(): Flow<List<ItemList>> = repository.allItems
 
-    /** Semente efêmera do pop-up de lista embaralhada: ordena só a exibição, nada é gravado. */
+    /** Semente efêmera para embaralhamento visual, sem alterar o sorteio ou gravar dados. */
     fun nextShuffleSeed(): ByteArray = entropySource.nextSeed()
 }

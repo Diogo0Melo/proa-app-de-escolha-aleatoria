@@ -71,12 +71,13 @@ Feature nova que é modo de jogo: registre no `ModeCatalog` (`core/ui/navigation
 
 ## Compatibilidade e persistência
 
-Projeto pessoal, sem compromisso atual de compatibilidade retroativa. Por padrão, mantenha nomes persistidos estáveis; se precisar renomear ou alterar estruturas, peça aprovação explícita do dono do projeto.
+Projeto pessoal, sem obrigação de recuperar formatos legados. Atualizações comuns (correções, UI, refatorações e novas funcionalidades) devem preservar os dados atuais legíveis. Se precisar alterar um contrato persistido de forma incompatível, peça aprovação explícita do dono do projeto.
 
-Rotas de `Routes.kt`, `@SerialName` de `StoredOutcome`, chaves do DataStore, `KEY_ALIAS`, id `"oracle"` do `ModeCatalog`, nomes de tabela/coluna Room.
+Contratos: rotas e IDs persistidos de modos/listas, `@SerialName`, campos obrigatórios e enums serializados, formatos JSON, arquivos/chaves do DataStore, aliases e formatos criptográficos, tabelas/colunas Room.
 
 - Alterações estruturais aprovadas podem descartar dados anteriores. Não implemente migrações, leitores legados ou recuperação de dados antigos sem solicitação explícita.
 - Quando o descarte for aprovado, prefira recriar o banco limpo. É permitido reiniciar o esquema Room na versão 1, com banco anterior removido ou substituído intencionalmente. Não introduza um reset destrutivo silencioso e permanente como comportamento normal.
+- Falhas de leitura não autorizam apagar dados/credenciais nem criar ou substituir chaves durante a descriptografia.
 - Mantenha a integridade dos dados da versão atual: operações relacionadas devem permanecer consistentes; não apague dados fora do escopo aprovado.
 - Ao excluir uma roleta, exclua suas configurações, histórico de sorteios e dados estatísticos associados. Resultados independentes de outros modos não devem ganhar dependências novas por causa desta regra; alterações nesses históricos exigem decisão explícita.
 - Mover pacote/arquivo é permitido; antes de mover, confira: Room usa o nome da classe como tabela se `@Entity(tableName)` não estiver fixo; classe polimórfica sem `@SerialName` serializa com o nome do pacote.

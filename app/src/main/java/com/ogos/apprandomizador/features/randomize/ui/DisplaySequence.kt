@@ -19,24 +19,16 @@ internal data class DisplaySlot(
  * toggled; lists smaller than MIN_SEQUENCE_SLOTS are cycled up to avoid
  * degenerate cylinder math.
  *
- * Ordering comes from [randomBound] when supplied — a uniform integer generator
- * backed by the spin's cryptographic stream, so the card order is part of the
- * same chance as the winner. With no generator (idle state) it preserves the
- * list order deterministically.
+ * The initial order is deterministic. Manual shuffling permutes these slots
+ * without changing the source list or the draw pool.
  */
 internal fun buildDisplaySequence(
-    items: List<RaffleItem>,
-    randomBound: ((Int) -> Int)? = null
+    items: List<RaffleItem>
 ): List<DisplaySlot> {
     if (items.isEmpty()) return emptyList()
 
-    val expandedSlots = items.flatMapIndexed { index, item ->
+    val base = items.flatMapIndexed { index, item ->
         List(item.quantity.coerceAtLeast(1)) { DisplaySlot(index, item) }
-    }
-    val base = if (randomBound != null) {
-        cryptoShuffled(expandedSlots, randomBound)
-    } else {
-        expandedSlots
     }
     if (base.size >= MIN_SEQUENCE_SLOTS) return base
     return buildList {
@@ -59,5 +51,29 @@ internal fun buildShuffledList(
     val stream = EntropyStream(seed)
     return cryptoShuffled(items.mapIndexed { index, item -> DisplaySlot(index, item) }) { bound ->
         stream.uniformInt(bound)
+    }
+}
+
+/** Permuta apenas os slots ativos, mantendo os índices da lista original. */
+internal fun shuffleDisplayOrder(
+    order: List<Int>,
+    slots: List<DisplaySlot>,
+    seed: ByteArray
+): List<Int> {
+    val stream = EntropyStream(seed)
+    val active = cryptoShuffled(order.filter { slots[it].item.enabled }) { stream.uniformInt(it) }.iterator()
+    return order.map { if (slots[it].item.enabled) active.next() else it }
+}
+
+internal fun calculateShuffleOffsets(previousSlotOrder: List<Int>, slotOrder: List<Int>): List<Int> {
+    val previousPositions = previousSlotOrder.withIndex().associate { it.value to it.index }
+    val size = slotOrder.size
+    return slotOrder.mapIndexed { index, slot ->
+        val offset = previousPositions.getValue(slot) - index
+        when {
+            offset > size / 2 -> offset - size
+            offset < -size / 2 -> offset + size
+            else -> offset
+        }
     }
 }

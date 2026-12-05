@@ -18,22 +18,19 @@ data class SpinCosmetics(
 
 /**
  * One pending draw. The ViewModel picks the winning [targetItem] FIRST; the 3D wheel
- * in the View then locates that item in the displayed (shuffled) list, animates the
+ * in the View then locates that item in the displayed list, animates the
  * ring until its slot sits at the center and calls back via finishSpin(). [listId]
  * ties the target to the list it was drawn from, guarding against list changes
  * during a spin. [requestId] makes every roll a distinct key even when the same
  * item is drawn twice in a row.
  *
- * [cosmetics] and [shuffleSeed] come from the same entropy cocktail as the
- * winner, so the whole performance — ordem dos cartões, distância percorrida,
- * se a roda passa do ponto, quão rápido o som bate — é um só acaso, não vários
- * ruídos independentes.
+ * [cosmetics] comes from the same entropy stream as the winner. The visual
+ * order is independent of the draw.
  */
 data class SpinTarget(
     val targetItem: RaffleItem,
     val listId: Long,
     val requestId: Long,
-    val cosmetics: SpinCosmetics,
-    val shuffleSeed: Long
+    val cosmetics: SpinCosmetics
 )
 
