@@ -14,7 +14,7 @@ Padronize a estrutura e os comportamentos equivalentes, preserve a personalidade
 
 ## 2. Tema, cores e tipografia
 
-A identidade atual é Prisma Neon. O tema central é `AppRandomizadorTheme`, em `core/ui/theme/Theme.kt`, com paletas em `Color.kt`, tipografia em `Type.kt` e seleção em `ThemeMode.kt`.
+A identidade padrão é Prisma Neon. O tema central é `AppRandomizadorTheme`, em `core/ui/theme/Theme.kt`, com paleta independente (`ThemePalette.kt`, `Color.kt`) e luminosidade (`ThemeMode.kt`). A tela de aparência usa cartões de prévia e aplicação imediata. Material You usa as cores dinâmicas do Android 12+, com Prisma Neon como alternativa em versões incompatíveis. As cores persistidas dos itens e a tipografia (`Type.kt`) não mudam com a paleta.
 
 - Respeite os quatro modos existentes: sistema, claro, escuro e AMOLED. AMOLED deriva do tema escuro com superfícies próprias.
 - Use os papéis semânticos de `MaterialTheme.colorScheme` para superfícies, textos, ações, bordas e erros. Combine cores de superfície com seus papéis `on*` correspondentes; não copie hexadecimais do tema para telas.

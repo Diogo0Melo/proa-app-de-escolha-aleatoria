@@ -87,6 +87,7 @@ import com.ogos.apprandomizador.core.ui.component.TopBar
 import com.ogos.apprandomizador.core.ui.component.TopBarAction
 import com.ogos.apprandomizador.core.ui.component.TopBarState
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
+import com.ogos.apprandomizador.core.ui.theme.ThemePalette
 import com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsRoute
 import com.ogos.apprandomizador.features.ai_settings.ui.AiSettingsViewModel
 import com.ogos.apprandomizador.features.fingers.ui.FingersRoute
@@ -129,6 +130,8 @@ fun AppNavigation(
     onSetStartupScreen: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    themePalette: ThemePalette = ThemePalette.PRISMA_NEON,
+    onThemePaletteChange: (ThemePalette) -> Unit = {},
     soundEnabled: Boolean = true,
     onSoundToggle: (Boolean) -> Unit = {},
     fingersVoiceEnabled: Boolean = true,
@@ -563,6 +566,8 @@ fun AppNavigation(
                             AppearanceSettingsScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
+                                palette = themePalette,
+                                onPaletteChange = onThemePaletteChange,
                                 modifier = Modifier.padding(paddingValues)
                             )
                         }

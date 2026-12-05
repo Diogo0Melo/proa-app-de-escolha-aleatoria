@@ -9,6 +9,7 @@ import com.ogos.apprandomizador.core.data.NavigationPreferences
 import com.ogos.apprandomizador.core.entropy.EntropySource
 import com.ogos.apprandomizador.core.surprise.domain.drawSurpriseMode
 import com.ogos.apprandomizador.core.ui.theme.ThemeMode
+import com.ogos.apprandomizador.core.ui.theme.ThemePalette
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +44,13 @@ class MainViewModel(
 
     fun setStartupScreen(modeId: String) {
         viewModelScope.launch { appSettings.saveStartupScreen(modeId) }
+    }
+
+    val themePalette = appSettings.themePalette.map { ThemePalette.fromKey(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemePalette.PRISMA_NEON)
+
+    fun setThemePalette(palette: ThemePalette) {
+        viewModelScope.launch { appSettings.saveThemePalette(palette.key) }
     }
 
     val themeMode: StateFlow<ThemeMode?> = appSettings.themeMode
