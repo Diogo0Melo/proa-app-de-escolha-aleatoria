@@ -1,5 +1,12 @@
 package com.ogos.apprandomizador.features.oracle.history.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogos.apprandomizador.R
@@ -44,8 +57,7 @@ import java.time.ZoneId
 @Composable
 fun OracleHistoryRoute(
     viewModel: OracleHistoryViewModel,
-    showClearConfirm: Boolean,
-    onDismissClearConfirm: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     historyLocked: Boolean,
     onHistoryRevealed: () -> Unit,
@@ -66,36 +78,59 @@ fun OracleHistoryRoute(
         state = visibleState,
         onReveal = if (historyLocked) ({ authenticate(onHistoryRevealed) }) else null,
         onDelete = viewModel::delete,
-        showClearConfirm = showClearConfirm,
+        onDeleteMany = viewModel::deleteMany,
         onClearAll = viewModel::clearAll,
-        onDismissClearConfirm = onDismissClearConfirm,
+        onBack = onBack,
         modifier = modifier
     )
 }
 
 /**
- * Lista do histórico. O botão de limpar fica na barra superior, controlado pela navegação;
- * aqui só se mostra a confirmação. A seleção do item é estado de tela, não do ViewModel.
+ * O histórico controla sua barra contextual e a seleção permanece como estado de tela.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OracleHistoryScreen(
     state: OracleHistoryUiState,
     onDelete: (Long) -> Unit,
-    showClearConfirm: Boolean,
     onClearAll: () -> Unit,
-    onDismissClearConfirm: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     wallClock: WallClock = SystemWallClock,
-    onReveal: (() -> Unit)? = null
+    onReveal: (() -> Unit)? = null,
+    onDeleteMany: (Set<Long>) -> Unit = {}
 ) {
+    var showClearConfirm by remember { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isEmpty = state.items.isEmpty()
     val hasRecords = !isEmpty || state.unreadable
 
-    val canDelete = onReveal == null
-    LaunchedEffect(showClearConfirm, hasRecords, canDelete) {
-        if (showClearConfirm && (!hasRecords || !canDelete)) onDismissClearConfirm()
+    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
+    var pendingIds by remember { mutableStateOf<Set<Long>?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var active by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        active = false
+        selectedIds = emptySet()
+        pendingIds = null
+        pendingDeleteId = null
+        showClearConfirm = false
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { active = true }
+    val canDelete = onReveal == null && active && !state.deleting
+    val currentCanDelete by rememberUpdatedState(canDelete)
+    fun canConfirm() = currentCanDelete && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    val selecting = canDelete && selectedIds.isNotEmpty()
+    BackHandler(selecting) { selectedIds = emptySet(); pendingIds = null }
+    LaunchedEffect(state.items) {
+        selectedIds = selectedIds.intersect(state.items.map { it.id }.toSet())
+    }
+    LaunchedEffect(canDelete) {
+        if (!canDelete) { selectedIds = emptySet(); pendingIds = null }
+    }
+    LaunchedEffect(showClearConfirm, hasRecords, canDelete, selecting) {
+        if (showClearConfirm && (!hasRecords || !canDelete || selecting)) showClearConfirm = false
         if (!canDelete) pendingDeleteId = null
     }
 
@@ -105,8 +140,33 @@ fun OracleHistoryScreen(
     // Derivado da lista atual: se o item sumir, a folha fecha sozinha.
     val selected = state.items.firstOrNull { it.id == selectedId }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = {
+                    Text(if (selecting) pluralStringResource(R.plurals.history_selected, selectedIds.size, selectedIds.size)
+                        else stringResource(R.string.oracle_history_title), fontWeight = FontWeight.SemiBold)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { if (selecting) selectedIds = emptySet() else onBack() }) {
+                        Icon(if (selecting) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(if (selecting) R.string.close else R.string.back))
+                    }
+                },
+                actions = {
+                    IconButton(enabled = canDelete && hasRecords && !state.deleting, onClick = {
+                        if (selecting) pendingIds = selectedIds else showClearConfirm = true
+                    }) {
+                        Icon(Icons.Filled.DeleteSweep, stringResource(if (selecting) R.string.delete else R.string.oracle_history_clear_all))
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.isLoading -> Unit
                 isEmpty -> HistoryEmptyState(
@@ -120,6 +180,11 @@ fun OracleHistoryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    if (state.deleteFailed) {
+                        item(key = "write-error") {
+                            Text(stringResource(R.string.history_write_error), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                     if (state.unreadable) {
                         item(key = "read-error") {
                             Text(
@@ -147,20 +212,40 @@ fun OracleHistoryScreen(
                             HistoryCard(
                                 item = item,
                                 timeLabel = historyTimeLabel(item.drawnAt, now, zone),
-                                onClick = { selectedId = item.id }
+                                onClick = {
+                                    if (selecting) selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
+                                    else selectedId = item.id
+                                },
+                                selecting = selecting,
+                                isSelected = item.id in selectedIds,
+                                onLongClick = if (canDelete) ({ selectedId = null; selectedIds = selectedIds + item.id }) else null
                             )
                         }
                     }
                 }
             }
-        }
 
-        if (onReveal != null && hasRecords) {
-            HistoryRevealFab(
-                onClick = onReveal,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
-            )
+            if (onReveal != null && hasRecords) {
+                HistoryRevealFab(
+                    onClick = onReveal,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
+                )
+            }
         }
+    }
+
+    pendingIds?.takeIf { canDelete }?.let { ids ->
+        ConfirmationDialog(
+            title = pluralStringResource(R.plurals.history_confirm_selected, ids.size, ids.size),
+            message = stringResource(R.string.oracle_history_delete_many_body),
+            confirmLabel = stringResource(R.string.delete), dismissLabel = stringResource(R.string.cancel),
+            onConfirm = {
+                if (canConfirm()) onDeleteMany(ids)
+                pendingIds = null
+                selectedIds = emptySet()
+            },
+            onDismiss = { pendingIds = null }
+        )
     }
 
     selected?.let { item ->
@@ -182,20 +267,20 @@ fun OracleHistoryScreen(
             onConfirm = {
                 pendingDeleteId = null
                 selectedId = null
-                onDelete(id)
+                if (canConfirm()) onDelete(id)
             },
             onDismiss = { pendingDeleteId = null }
         )
     }
 
-    if (showClearConfirm && hasRecords && canDelete) {
+    if (showClearConfirm && hasRecords && canDelete && !selecting) {
         ClearConfirmDialog(
             onConfirm = {
-                onClearAll()
-                onDismissClearConfirm()
+                if (canConfirm()) onClearAll()
+                showClearConfirm = false
                 selectedId = null
             },
-            onDismiss = onDismissClearConfirm
+            onDismiss = { showClearConfirm = false }
         )
     }
 }

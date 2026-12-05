@@ -145,7 +145,6 @@ fun AppNavigation(
     val currentHistoryProtectionChange by rememberUpdatedState(onHistoryProtectionChange)
     val navController = rememberNavController()
     var lastRandomizeNavTime by remember { mutableLongStateOf(0L) }
-    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry = navController.currentBackStackEntryAsState().value
     val destination = navBackStackEntry?.destination
     val slots = navigationPreferences.shortcuts
@@ -351,7 +350,7 @@ fun AppNavigation(
             val frame = rememberUpdatedState<DestinationFrame>({ entry, animationScope, content ->
                 val entryDockSelection = entry.dockSelection(slots)
                 animationScope.TrackDockTransition(entry.id, entryDockSelection, dockTransitions)
-                if (entry.destination.hasRoute<Routes.TarotHistory>()) {
+                if (entry.destination.hasRoute<Routes.TarotHistory>() || entry.destination.hasRoute<Routes.OracleHistory>()) {
                     // This destination owns its own scaffold and contextual top bar.
                     content(dockPadding)
                 } else {
@@ -359,8 +358,6 @@ fun AppNavigation(
                         entry = entry,
                         navController = navController,
                         factory = factory,
-                        historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
-                        onClearHistory = { showClearHistoryConfirm = true },
                         isSurpriseActive = { currentSurpriseActive() }
                     )
                     val entryHasDock = entryDockSelection != null
@@ -588,18 +585,16 @@ fun AppNavigation(
                                 bottomContentPadding = paddingValues.calculateBottomPadding()
                             )
                         }
-                        screen<Routes.OracleHistory>(frame) { entry, paddingValues ->
+                        screen<Routes.OracleHistory>(frame) { entry, _ ->
                             val viewModel: OracleHistoryViewModel = viewModel(factory = factory)
                             OracleHistoryRoute(
                                 viewModel = viewModel,
-                                showClearConfirm = showClearHistoryConfirm,
                                 historyLocked = currentHistoryProtection && revealedHistoryEntryId != entry.id,
                                 onHistoryRevealed = { revealedHistoryEntryId = entry.id },
                                 onHistorySessionEnded = {
                                     if (revealedHistoryEntryId == entry.id) revealedHistoryEntryId = null
                                 },
-                                onDismissClearConfirm = { showClearHistoryConfirm = false },
-                                modifier = Modifier.padding(paddingValues)
+                                onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
                             )
                         }
                         screen<Routes.TarotHistory>(frame) { entry, _ ->
@@ -731,8 +726,6 @@ private fun destinationTopBarState(
     entry: NavBackStackEntry,
     navController: NavHostController,
     factory: ViewModelProvider.Factory,
-    historyLocked: Boolean,
-    onClearHistory: () -> Unit,
     isSurpriseActive: () -> Boolean
 ): TopBarState {
     val destination = entry.destination
@@ -755,7 +748,7 @@ private fun destinationTopBarState(
             enabled = editorState?.let { !it.isLoading && !it.isSaving && !it.notFound && it.aiSheet == null } == true,
             onClick = vm::openAiSheet)
     }
-    return remember(destination, randomizeList, navController, backDispatcher, historyLocked, isTab, entry.id, onClearHistory, editorAiAction, isSurpriseActive) {
+    return remember(destination, randomizeList, navController, backDispatcher, isTab, entry.id, editorAiAction, isSurpriseActive) {
         val state = when {
             destination.hasRoute<Routes.HomeRandomize>() -> TopBarState(
                 titleRes = R.string.draw_item_from_list,
@@ -834,21 +827,6 @@ private fun destinationTopBarState(
                 actions = listOf(
                     TopBarAction(Icons.Filled.History, R.string.oracle_history_action) {
                         navController.navigate(Routes.OracleHistory)
-                    }
-                )
-            )
-
-            destination.hasRoute<Routes.OracleHistory>() -> TopBarState(
-                titleRes = R.string.oracle_history_title,
-                showBackButton = true,
-                onBackClick = { navController.popBackStack() },
-                actions = listOf(
-                    TopBarAction(
-                        Icons.Filled.DeleteSweep,
-                        R.string.oracle_history_clear_all,
-                        enabled = !historyLocked
-                    ) {
-                        onClearHistory()
                     }
                 )
             )

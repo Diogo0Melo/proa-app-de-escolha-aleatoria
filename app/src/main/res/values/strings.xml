@@ -329,8 +329,6 @@
     <string name="history_auth_unavailable">Configure um bloqueio de tela no Android para autenticar.</string>
     <string name="tarot_history_action">Abrir histórico do Tarô</string>
     <string name="tarot_history_title">Histórico do Tarô</string>
-    <string name="tarot_history_search">Buscar tiragens…</string>
-    <string name="tarot_history_locked_search">Busca bloqueada</string>
     <string name="tarot_history_locked_question">Pergunta protegida</string>
     <string name="tarot_history_no_question">Sem pergunta</string>
     <string name="tarot_history_filter">Filtrar tiragens</string>
@@ -351,31 +349,29 @@
     <string name="tarot_history_reset_filters">Limpar filtros</string>
     <string name="tarot_history_apply">Aplicar filtros</string>
     <string name="tarot_history_offline">Interpretação offline</string>
-    <plurals name="tarot_history_confirm_selected">
+    <plurals name="history_confirm_selected">
         <item quantity="one">Excluir %d tiragem selecionada?</item>
         <item quantity="other">Excluir %d tiragens selecionadas?</item>
     </plurals>
     <string name="tarot_history_delete_body">A remoção é permanente.</string>
-    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente, inclusive fora dos filtros.</string>
+    <string name="tarot_history_clear_body">Todas as tiragens do Tarô serão removidas permanentemente.</string>
     <string name="tarot_history_empty">Nenhuma tiragem ainda</string>
     <string name="tarot_history_empty_body">Suas tiragens concluídas aparecerão aqui.</string>
     <string name="tarot_history_no_match">Nenhuma tiragem encontrada</string>
-    <string name="tarot_history_no_match_body">Tente outra pergunta ou limpe os filtros.</string>
-    <string name="tarot_history_reset_search">Limpar busca e filtros</string>
+    <string name="tarot_history_no_match_body">Altere ou limpe os filtros.</string>
     <string name="tarot_history_read_error">Algumas tiragens estão indisponíveis ou o histórico não pôde ser consultado.</string>
     <string name="tarot_history_write_error">Não foi possível excluir as tiragens.</string>
     <string name="tarot_history_save_error">Não foi possível salvar o resultado no histórico.</string>
     <string name="tarot_history_retry">Tentar novamente</string>
     <string name="tarot_history_unknown">Carta indisponível</string>
-    <string name="tarot_history_select">Selecionar registro</string>
-    <string name="tarot_history_clear_search">Limpar busca</string>
+    <string name="history_select">Selecionar registro</string>
     <string name="tarot_history_model">Modelo: %1$s</string>
     <string name="tarot_history_metadata">%1$s · %2$s</string>
     <plurals name="tarot_history_count">
         <item quantity="one">%d tiragem</item>
         <item quantity="other">%d tiragens</item>
     </plurals>
-    <plurals name="tarot_history_selected">
+    <plurals name="history_selected">
         <item quantity="one">%d selecionada</item>
         <item quantity="other">%d selecionadas</item>
     </plurals>
@@ -434,6 +430,11 @@
     <string name="roulette_shuffle">Embaralhar roleta</string>
     <string name="oracle_history_unavailable_title">Histórico indisponível</string>
     <string name="oracle_history_read_error">Algumas leituras não puderam ser abertas. Os registros continuam armazenados.</string>
+    <string name="history_clear_filtered">Limpar resultados filtrados</string>
+    <string name="history_clear_filtered_title">Limpar resultados filtrados?</string>
+    <string name="history_clear_filtered_body">%1$d registros correspondentes aos filtros atuais serão removidos permanentemente. Os demais serão mantidos.</string>
+    <string name="oracle_history_delete_many_body">Os registros selecionados serão removidos permanentemente.</string>
     <string name="usage_write_failed_title">Não foi possível registrar o resultado</string>
     <string name="usage_write_failed_body">O resultado não foi salvo no histórico de utilização. Seus registros anteriores foram preservados.</string>
+    <string name="history_write_error">Não foi possível excluir os registros. Tente novamente.</string>
 </resources>
